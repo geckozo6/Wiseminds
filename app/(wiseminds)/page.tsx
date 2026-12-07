@@ -20,18 +20,12 @@ export default function Home() {
           <span className="tag">[ WISEMINDS ]</span>
         </div>
         <div className="wrap hero-inner">
-          <p className="tag kicker">|| Web, contenido y datos para tu negocio ||</p>
-          <h1 className="display">
-            Tu consulta, en línea.
-            <br />
-            Lista para que te encuentren.
-          </h1>
-          <p className="lead">
-            Página web con agenda, cobro en línea y alta en Google Business para profesionales de la salud.
-          </p>
+          <p className="tag kicker">|| Monitoreo · Automatización · Agentes de IA ||</p>
+          <h1 className="wordmark">Wiseminds</h1>
+          <p className="lead">Monitoreo de plataformas, automatización y agentes de IA para tu negocio.</p>
           <div className="actions">
-            <a href="#salud" className="btn btn-primary">Ver el plan</a>
-            <Link href="/directorio/" className="btn btn-ghost">Ver ejemplos</Link>
+            <a href="#servicios" className="btn btn-primary">Ver servicios</a>
+            <a href="#contacto" className="btn btn-ghost">Contacto</a>
           </div>
         </div>
       </section>

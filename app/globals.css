@@ -87,3 +87,4 @@ p { margin: 0 0 1em; }
 .footer-name { font-size: 1.25rem; font-weight: 500; }
 .footer-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
 .footer-base { display: flex; justify-content: space-between; margin-top: 48px; }
+.wordmark { font-size: clamp(3.6rem, 15vw, 15rem); line-height: 0.9; letter-spacing: -0.06em; font-weight: 500; text-transform: uppercase; text-shadow: 0 4px 40px rgba(0,0,0,0.55); }

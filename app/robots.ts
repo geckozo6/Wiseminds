@@ -5,6 +5,7 @@ export const dynamic = "force-static";
 
 // Páginas técnicas que no deben aparecer en buscadores (por ahora ninguna).
 const disallow: string[] = [];
+// /sitiolisto/ está en validación: no se bloquea aquí para que Google vea su "noindex".
 
 // Rastreadores de IA y buscadores con nombre propio. Se listan explícitamente para dejar claro que
 // pueden leer el sitio; un bot con su propia regla ignora la general, por eso cada uno repite el disallow.
