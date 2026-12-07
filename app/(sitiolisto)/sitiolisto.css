@@ -175,3 +175,4 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .pv-shot-5 { background: linear-gradient(30deg, #4a3a2a, #e0b07a); }
 .pv-galeria .pv-shot { filter: grayscale(1); }
 .pv-fotografos .pv-facts { background: color-mix(in srgb, var(--p-ink) 10%, transparent); }
+.q-legal { font-size: 0.85rem; color: var(--sl-muted); }

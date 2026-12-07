@@ -9,11 +9,11 @@ const org = {
   "@type": ["Organization", "ProfessionalService"],
   "@id": ids.org,
   name: site.name,
-  legalName: site.legalName,
+  ...(site.legalName ? { legalName: site.legalName } : {}),
   url: site.url,
   description: site.description,
   email: site.email,
-  telephone: site.phone,
+  ...(site.phone ? { telephone: site.phone } : {}),
   areaServed: { "@type": "Country", name: "México" },
   address: { "@type": "PostalAddress", addressLocality: site.city, addressCountry: site.country },
   makesOffer: servicios.map((s) => ({

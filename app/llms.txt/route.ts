@@ -17,8 +17,7 @@ ${servicios.map((s) => `- ${s.name}: ${s.summary}`).join("\n")}
 ## Contacto
 
 - Correo: ${site.email}
-- Teléfono: ${site.phone}
-${site.profiles.map((p) => `- ${p.name}: ${p.url}`).join("\n")}
+${site.phone ? `- Teléfono: ${site.phone}\n` : ""}${site.profiles.map((p) => `- ${p.name}: ${p.url}`).join("\n")}
 
 ## Preguntas frecuentes
 

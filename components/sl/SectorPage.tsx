@@ -131,7 +131,11 @@ export default function SectorPage({ id }: { id: Sector["id"] }) {
             <p className="sl-brand"><span className="sl-logo" aria-hidden="true">✓</span>{sl.name}</p>
             <p className="sl-muted">Tu página web, agenda y cobro, listos para recibir clientes.</p>
           </div>
-          <div><p className="sl-label">Contacto</p><p className="sl-muted">{sl.contactEmail}</p></div>
+          <div>
+            <p className="sl-label">Contacto</p>
+            <p><a className="sl-muted" href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>
+            <p><Link className="sl-muted" href="/aviso-de-privacidad/">Aviso de privacidad</Link></p>
+          </div>
         </div>
       </footer>
     </div>

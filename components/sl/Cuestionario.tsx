@@ -126,7 +126,10 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
                   {sl.formEndpoint ? "Recibimos tus datos. Te contactamos para el siguiente paso." : "Prototipo: tus respuestas se guardaron solo en este navegador; todavía no se envían."}
                 </p>
               ) : (
-                <button type="button" className="sl-btn sl-btn-primary" disabled={avance < 100} onClick={enviar}>Enviar mis datos</button>
+                <>
+                  <p className="q-legal">Al enviar aceptas el <a href="/aviso-de-privacidad/" target="_blank">aviso de privacidad</a>.</p>
+                  <button type="button" className="sl-btn sl-btn-primary" disabled={avance < 100} onClick={enviar}>Enviar mis datos</button>
+                </>
               )}
             </div>
           )}

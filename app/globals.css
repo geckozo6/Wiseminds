@@ -99,3 +99,6 @@ p { margin: 0 0 1em; }
 .cycle li:not(:last-child)::after { content: "→"; color: var(--muted); }
 .cycle li:last-child::after { content: "↺"; color: #7f9cff; margin-left: 4px; }
 .lead.left { margin-left: 0; max-width: 760px; }
+.prose ul { padding-left: 1.2rem; color: #c3cbdc; }
+.prose li { margin-bottom: 0.4rem; }
+.prose .h3 { margin-top: 2.2rem; }

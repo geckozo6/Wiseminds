@@ -1,14 +1,13 @@
 // Sitio Listo: páginas web por suscripción para profesionales. En validación dentro de wiseminds.mx
 // (/consultorio/, /legal/, /fotografos/), sin índice en Google. Cada sector es solo configuración:
 // textos, preguntas del cuestionario, plantillas y reglas de publicidad.
-import { PENDIENTE } from "@/lib/site";
 
 export const sl = {
   name: "Sitio Listo",
   domain: "sitiolisto.mx", // Aún no comprado.
   // Adónde se envían las respuestas (Formspree, Tally…). Vacío = prototipo: solo se guardan en el navegador.
   formEndpoint: "",
-  contactEmail: PENDIENTE("correo de Sitio Listo"),
+  contactEmail: "contacto@wiseminds.mx",
 };
 
 export type Datos = Record<string, string>;
@@ -138,8 +137,9 @@ export const sectores: Sector[] = [
       "Alta y configuración de tu ficha en Google Business",
       "Preguntas frecuentes listas para Google y asistentes de IA",
     ],
-    setup: null,
-    monthly: null,
+    // Propuesta inicial (por ajustar): ticket más alto que salud por más contenido (áreas de práctica).
+    setup: 3500,
+    monthly: 850,
     aviso: "Tu página mostrará tu cédula profesional. No se publica ninguna promesa sobre el resultado de un asunto.",
     pasos: [
       {
@@ -193,8 +193,9 @@ export const sectores: Sector[] = [
       "Renta de tu estudio o locación por horas (opcional)",
       "Alta y configuración de tu ficha en Google Business",
     ],
-    setup: null,
-    monthly: null,
+    // Propuesta inicial (por ajustar): portafolio con más imágenes y módulo opcional de renta de locación.
+    setup: 3000,
+    monthly: 750,
     pasos: [
       {
         title: "Tu trabajo",

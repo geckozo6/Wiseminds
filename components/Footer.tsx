@@ -7,13 +7,13 @@ export default function Footer() {
       <div className="wrap footer-grid">
         <div>
           <p className="footer-name">{site.name}</p>
-          <p className="muted small">{site.legalName}</p>
+          {site.legalName && <p className="muted small">{site.legalName}</p>}
         </div>
         <div>
           <p className="label">Contacto</p>
           <ul className="footer-list">
             <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-            <li>{site.phone}</li>
+            {site.phone && <li>{site.phone}</li>}
             {whatsappUrl && <li><a href={whatsappUrl} target="_blank" rel="noopener">WhatsApp</a></li>}
             {site.profiles.map((p) => (
               <li key={p.url}><a href={p.url} target="_blank" rel="noopener">{p.name}</a></li>

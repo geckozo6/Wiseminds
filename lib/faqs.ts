@@ -26,7 +26,7 @@ export const faqs: Faq[] = [
     group: "Cómo trabajamos",
     home: true,
     q: "¿Cuánto cuesta?",
-    a: ["[CONFIRMAR: ¿todo se cotiza según el alcance o hay paquetes con precio?]"],
+    a: [`Cada proyecto se cotiza según su alcance. Escríbenos a ${site.email} y te respondemos con una propuesta.`],
   },
 ];
 

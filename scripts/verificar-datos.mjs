@@ -58,8 +58,9 @@ for (const p of preciosPortada) {
   if (!portada.texto.includes(visible)) falla(`Portada: falta el precio "${visible}"`);
   if (!llms.includes(visible)) falla(`llms.txt: falta el precio "${visible}"`);
 }
+if (!org.email) falla("Falta el correo en lib/site.ts");
 for (const [dato, valor] of Object.entries({ correo: org.email, teléfono: org.telephone })) {
-  if (!valor) { falla(`Falta ${dato} en lib/site.ts`); continue; }
+  if (!valor) continue; // El teléfono es opcional mientras no haya uno real.
   if (!portada.texto.includes(valor)) falla(`Portada: falta ${dato} "${valor}"`);
   if (!llms.includes(valor)) falla(`llms.txt: falta ${dato} "${valor}"`);
 }

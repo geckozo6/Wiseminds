@@ -6,7 +6,7 @@ export const PENDIENTE = (dato: string) => `[PENDIENTE: ${dato}]`;
 
 export const site = {
   name: "Wiseminds",
-  legalName: PENDIENTE("razón social"),
+  legalName: "", // Razón social. Vacío = no se muestra.
   domain: "wiseminds.mx",
   url: "https://wiseminds.mx",
   // Título de la portada en Google (máx. ~60 caracteres).
@@ -14,8 +14,8 @@ export const site = {
   // Descripción en Google (máx. ~155 caracteres).
   description:
     "Monitoreo de plataformas, automatización de procesos, agentes de IA, contenido con IA y medición de prospectos para empresas en México.",
-  email: PENDIENTE("correo"),
-  phone: PENDIENTE("teléfono"),
+  email: "contacto@wiseminds.mx",
+  phone: "", // Con lada: "+52 55 …". Vacío = no se muestra (no usar números de prueba).
   whatsappNumber: "", // Solo dígitos con lada, p. ej. 5255… Vacío = no se muestra WhatsApp.
   whatsappMessage: "Hola, vengo de wiseminds.mx y me interesa una página web.",
   city: "Ciudad de México", // [CONFIRMAR] ciudad base / área de servicio
