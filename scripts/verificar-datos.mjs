@@ -1,0 +1,127 @@
+// Verifica que los datos del sitio sean consistentes antes de publicar. Corre después de `npm run build`
+// (lee out/). Si algo no cuadra, sale con error y la publicación se detiene.
+// Referencia: los datos estructurados (JSON-LD) de la portada, que salen de lib/site.ts.
+
+import fs from "node:fs";
+import path from "node:path";
+
+const OUT = process.env.OUT_DIR ?? "out";
+const errores = [];
+const falla = (msg) => errores.push(msg);
+const leer = (rel) => fs.readFileSync(path.join(OUT, rel), "utf8");
+
+function paginas(dir = OUT) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return paginas(p);
+    return e.name === "index.html" ? [path.relative(OUT, p)] : [];
+  });
+}
+
+const decode = (s) =>
+  s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+const plano = (h) => decode(h.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+const sinEspacios = (s) => s.replace(/\s+/g, "");
+const deMarkdown = (s) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, "");
+
+function analizar(rel) {
+  const raw = leer(rel);
+  const ld = [...raw.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    try { return JSON.parse(m[1])["@graph"]; } catch { falla(`${rel}: JSON-LD inválido`); return []; }
+  });
+  const texto = plano(raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " "));
+  return { raw, ld, texto };
+}
+
+// --- Referencia ---
+const portada = analizar("index.html");
+const org = portada.ld.find((n) => Array.isArray(n["@type"]) && n["@type"].includes("Organization"));
+if (!org) { console.error("No se encontró Organization en la portada."); process.exit(1); }
+const precios = org.makesOffer.filter((o) => o.price).map((o) => Number(o.price));
+const llms = leer("llms.txt");
+const llmsTexto = deMarkdown(llms);
+const fuentes = [...paginas().map((rel) => [rel, analizar(rel).texto]), ["llms.txt", llmsTexto]];
+
+// 0. Datos pendientes: no se publica nada con "[PENDIENTE…]" o "[CONFIRMAR…]".
+for (const [rel, texto] of fuentes) {
+  for (const m of texto.matchAll(/\[(PENDIENTE|CONFIRMAR)[^\]]*\]/g)) falla(`${rel}: dato pendiente → ${m[0]}`);
+}
+
+// 1. Precios y contacto oficiales visibles en la portada y en llms.txt.
+for (const p of precios) {
+  const visible = `$${p.toLocaleString("en-US")} MXN`;
+  if (!portada.texto.includes(visible)) falla(`Portada: falta el precio "${visible}"`);
+  if (!llms.includes(visible)) falla(`llms.txt: falta el precio "${visible}"`);
+}
+for (const [dato, valor] of Object.entries({ correo: org.email, teléfono: org.telephone })) {
+  if (!valor) { falla(`Falta ${dato} en lib/site.ts`); continue; }
+  if (!portada.texto.includes(valor)) falla(`Portada: falta ${dato} "${valor}"`);
+  if (!llms.includes(valor)) falla(`llms.txt: falta ${dato} "${valor}"`);
+}
+
+// 2. Preguntas frecuentes: idénticas en su página, en el esquema, en la portada y en llms.txt.
+const RUTA_FAQ = "preguntas-frecuentes/index.html";
+const faqPagina = analizar(RUTA_FAQ);
+const faqLd = faqPagina.ld.find((n) => n["@type"] === "FAQPage");
+if (!faqLd) falla("/preguntas-frecuentes/: falta FAQPage");
+const preguntas = (faqLd?.mainEntity ?? []).map((q) => ({ q: q.name, a: plano(q.acceptedAnswer.text) }));
+for (const { q, a } of preguntas) {
+  if (!faqPagina.texto.includes(q)) falla(`Pregunta no visible en su página: ${q}`);
+  if (!faqPagina.texto.includes(a)) falla(`Respuesta distinta entre esquema y página: ${q}`);
+  if (!llmsTexto.includes(q) || !sinEspacios(llmsTexto).includes(sinEspacios(a))) falla(`llms.txt no coincide en: ${q}`);
+}
+const enPortada = [...portada.raw.matchAll(/<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map((m) => ({ q: plano(m[1]), a: plano(m[2]) }));
+for (const { q, a } of enPortada) {
+  const ref = preguntas.find((p) => p.q === q);
+  if (!ref) falla(`Pregunta de la portada que no está en /preguntas-frecuentes/: ${q}`);
+  else if (ref.a !== a) falla(`Respuesta distinta en portada y página de preguntas: ${q}`);
+}
+if (!portada.raw.includes('href="/preguntas-frecuentes/"')) falla("Portada: falta el enlace a /preguntas-frecuentes/");
+for (const rel of paginas()) {
+  if (rel !== RUTA_FAQ && analizar(rel).ld.some((n) => n["@type"] === "FAQPage")) falla(`${rel}: tiene FAQPage (solo va en /preguntas-frecuentes/)`);
+}
+
+// 3. Reglas en todas las páginas y llms.txt.
+const telefonoOk = (org.telephone ?? "").replace(/\D/g, "");
+for (const [rel, texto] of fuentes) {
+  // Precios siempre con MXN y solo los oficiales.
+  for (const m of texto.matchAll(/\$\s?(\d[\d,]*)(?!\d)(\s?MXN)?/g)) {
+    if (!m[2]) falla(`${rel}: precio sin "MXN" → "${m[0]}"`);
+    else if (!precios.includes(Number(m[1].replace(/,/g, "")))) falla(`${rel}: precio que no es oficial → "${m[0]}"`);
+  }
+  // Solo el correo oficial.
+  for (const m of texto.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) {
+    if (m[0].toLowerCase() !== String(org.email).toLowerCase()) falla(`${rel}: correo que no es oficial → "${m[0]}"`);
+  }
+  // Solo el teléfono oficial.
+  for (const m of texto.matchAll(/(?<![\w/])\+?\d[\d .-]{6,}\d(?![\w/])/g)) {
+    const dig = m[0].replace(/\D/g, "");
+    if (dig.length < 8 || dig.length > 13) continue;
+    if (!telefonoOk || !(dig === telefonoOk || telefonoOk.endsWith(dig))) falla(`${rel}: teléfono que no es oficial → "${m[0].trim()}"`);
+  }
+  // Reglas del negocio: la suscripción siempre se presenta como mensual y nada "gratis".
+  for (const m of texto.matchAll(/[^.]{0,40}(gratuit|gratis|sin costo)[^.]{0,30}/gi)) falla(`${rel}: menciona algo gratuito → "${m[0].trim()}"`);
+}
+
+// 4. Enlaces internos y sitemap.
+for (const rel of paginas()) {
+  for (const m of leer(rel).matchAll(/<a[^>]+href="(\/[^"#?]*)/g)) {
+    const ruta = decodeURI(m[1]);
+    if (ruta.startsWith("//")) continue;
+    const destino = path.join(OUT, ruta);
+    const existe = path.extname(ruta) ? fs.existsSync(destino) : fs.existsSync(path.join(destino, "index.html"));
+    if (!existe) falla(`${rel}: enlace a una página que no existe → ${m[1]}`);
+  }
+}
+const sitemap = leer("sitemap.xml");
+for (const m of sitemap.matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)) {
+  if (!fs.existsSync(path.join(OUT, m[1], "index.html"))) falla(`sitemap.xml apunta a una página que no existe: /${m[1]}`);
+}
+
+if (errores.length) {
+  console.error(`✗ ${errores.length} inconsistencia(s):\n- ${errores.join("\n- ")}`);
+  if (process.env.GITHUB_ACTIONS) for (const e of errores) console.log(`::error title=Verificación de datos::${e}`);
+  process.exit(1);
+}
+console.log(`✓ Datos consistentes: ${preguntas.length} preguntas (${enPortada.length} en portada), ${fuentes.length} fuentes revisadas.`);
