@@ -1,4 +1,4 @@
-import { planSalud, servicios, site } from "@/lib/site";
+import { servicios, site } from "@/lib/site";
 import { answerHtml, faqs } from "@/lib/faqs";
 
 // Datos estructurados (schema.org). Todo sale de lib/site.ts.
@@ -16,29 +16,10 @@ const org = {
   telephone: site.phone,
   areaServed: { "@type": "Country", name: "México" },
   address: { "@type": "PostalAddress", addressLocality: site.city, addressCountry: site.country },
-  makesOffer: [
-    {
-      "@type": "Offer",
-      name: `${planSalud.name}: configuración inicial`,
-      price: String(planSalud.setup),
-      priceCurrency: planSalud.currency,
-    },
-    {
-      "@type": "Offer",
-      name: `${planSalud.name}: suscripción mensual`,
-      price: String(planSalud.monthly),
-      priceCurrency: planSalud.currency,
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: String(planSalud.monthly),
-        priceCurrency: planSalud.currency,
-        unitCode: "MON",
-      },
-    },
-    ...servicios
-      .filter((s) => s.publicar)
-      .map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.name, description: s.summary } })),
-  ],
+  makesOffer: servicios.map((s) => ({
+    "@type": "Offer",
+    itemOffered: { "@type": "Service", name: s.name, description: s.summary, provider: { "@id": ids.org } },
+  })),
   ...(sameAs.length ? { sameAs } : {}),
 };
 

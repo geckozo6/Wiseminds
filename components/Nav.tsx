@@ -1,9 +1,8 @@
 import Link from "next/link";
 
 const links = [
-  { href: "/#salud", label: "Salud" },
   { href: "/#servicios", label: "Servicios" },
-  { href: "/directorio/", label: "Directorio" },
+  { href: "/#como-trabajamos", label: "Cómo trabajamos" },
   { href: "/preguntas-frecuentes/", label: "Preguntas" },
 ];
 

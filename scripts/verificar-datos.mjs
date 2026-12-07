@@ -38,7 +38,11 @@ function analizar(rel) {
 const portada = analizar("index.html");
 const org = portada.ld.find((n) => Array.isArray(n["@type"]) && n["@type"].includes("Organization"));
 if (!org) { console.error("No se encontró Organization en la portada."); process.exit(1); }
-const precios = org.makesOffer.filter((o) => o.price).map((o) => Number(o.price));
+// Precios oficiales: las ofertas con precio de los datos estructurados de cualquier página
+// (Wiseminds se cotiza; Sitio Listo publica sus precios por sector).
+const ofertas = (n) => [...(n.makesOffer ?? []), ...(n.offers ?? [])];
+const precios = [...new Set(paginas().flatMap((rel) => analizar(rel).ld.flatMap(ofertas)).filter((o) => o.price).map((o) => Number(o.price)))];
+const preciosPortada = ofertas(org).filter((o) => o.price).map((o) => Number(o.price));
 const llms = leer("llms.txt");
 const llmsTexto = deMarkdown(llms);
 const fuentes = [...paginas().map((rel) => [rel, analizar(rel).texto]), ["llms.txt", llmsTexto]];
@@ -49,7 +53,7 @@ for (const [rel, texto] of fuentes) {
 }
 
 // 1. Precios y contacto oficiales visibles en la portada y en llms.txt.
-for (const p of precios) {
+for (const p of preciosPortada) {
   const visible = `$${p.toLocaleString("en-US")} MXN`;
   if (!portada.texto.includes(visible)) falla(`Portada: falta el precio "${visible}"`);
   if (!llms.includes(visible)) falla(`llms.txt: falta el precio "${visible}"`);

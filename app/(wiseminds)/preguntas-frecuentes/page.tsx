@@ -6,7 +6,7 @@ import { faqSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Preguntas frecuentes",
-  description: "Qué incluye la página web para profesionales de la salud de Wiseminds, cuánto cuesta y cómo empezar.",
+  description: "Qué servicios ofrece Wiseminds, cómo se combinan y cómo se cotizan.",
   alternates: { canonical: "/preguntas-frecuentes/" },
 };
 

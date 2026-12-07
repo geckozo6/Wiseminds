@@ -3,13 +3,13 @@ import Link from "next/link";
 import BlackHole from "@/components/BlackHole";
 import FaqAnswer from "@/components/FaqAnswer";
 import { homeFaqs } from "@/lib/faqs";
-import { money, planSalud, servicios } from "@/lib/site";
-import { directorio } from "@/lib/directorio";
+import { servicios } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
+const ciclo = ["Atraer", "Medir", "Atender", "Automatizar", "Vigilar"];
+
 export default function Home() {
-  const publicados = servicios.filter((s) => s.publicar);
   return (
     <>
       <section className="hero">
@@ -30,50 +30,38 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="salud" className="section">
-        <div className="wrap">
-          <div className="section-head">
-            <span className="tag">[ 02 / 04 ]</span>
-            <span className="tag">[ SALUD ]</span>
-          </div>
-          <h2 className="h2">{planSalud.name}</h2>
-          <div className="plan">
-            <ul className="plan-list">
-              {planSalud.includes.map((i) => <li key={i}>{i}</li>)}
-            </ul>
-            <dl className="plan-price">
-              <div><dt>{money(planSalud.setup)}</dt><dd>configuración inicial</dd></div>
-              <div><dt>{money(planSalud.monthly)}</dt><dd>al mes</dd></div>
-            </dl>
-          </div>
-        </div>
-      </section>
-
       <section id="servicios" className="section">
         <div className="wrap">
-          <div className="section-head">
-            <span className="tag">[ 03 / 04 ]</span>
-            <span className="tag">[ SERVICIOS ]</span>
-          </div>
-          <h2 className="h2">También para tus campañas</h2>
-          <div className="cards">
-            {publicados.map((s) => (
-              <article key={s.id} className="card">
+          <div className="section-head"><span className="tag">[ 02 / 04 ]</span><span className="tag">[ SERVICIOS ]</span></div>
+          <h2 className="h2">Cinco servicios, un mismo sistema</h2>
+          <div className="svc">
+            {servicios.map((s, i) => (
+              <article key={s.id} className="svc-item">
+                <span className="tag svc-n">{String(i + 1).padStart(2, "0")} · {s.etapa}</span>
                 <h3>{s.name}</h3>
                 <p className="muted">{s.summary}</p>
-                <p className="tag">{s.price ? money(s.price) : "Se cotiza"}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
+      <section id="como-trabajamos" className="section">
+        <div className="wrap">
+          <div className="section-head"><span className="tag">[ 03 / 04 ]</span><span className="tag">[ CÓMO CONVIVEN ]</span></div>
+          <h2 className="h2">Cada servicio alimenta al siguiente</h2>
+          <ol className="cycle">
+            {ciclo.map((c) => <li key={c}><span className="tag">{c}</span></li>)}
+          </ol>
+          <p className="lead left">
+            El contenido atrae visitas; la medición te dice qué funciona; los agentes atienden a quien llega; la automatización da el seguimiento; el monitoreo cuida que todo siga arriba.
+          </p>
+        </div>
+      </section>
+
       <section id="preguntas" className="section">
         <div className="wrap narrow">
-          <div className="section-head">
-            <span className="tag">[ 04 / 04 ]</span>
-            <span className="tag">[ PREGUNTAS ]</span>
-          </div>
+          <div className="section-head"><span className="tag">[ 04 / 04 ]</span><span className="tag">[ PREGUNTAS ]</span></div>
           <h2 className="h2">Preguntas frecuentes</h2>
           {homeFaqs.map((f) => (
             <details key={f.id} className="faq">
@@ -82,7 +70,6 @@ export default function Home() {
             </details>
           ))}
           <p><Link href="/preguntas-frecuentes/">Ver todas las preguntas</Link></p>
-          <p className="muted small">{directorio.length} sitio(s) en el directorio.</p>
         </div>
       </section>
     </>

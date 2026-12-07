@@ -1,36 +1,36 @@
-import { money, planSalud, site } from "@/lib/site";
+import { servicios, site } from "@/lib/site";
 
-// Preguntas frecuentes. Mismo texto en /preguntas-frecuentes/ (con FAQPage), portada (las `home`) y llms.txt.
+// Preguntas frecuentes de Wiseminds. Mismo texto en /preguntas-frecuentes/ (con FAQPage), portada (las `home`) y llms.txt.
 export type Parte = string | { text: string; href: string };
 export type Faq = { id: string; group: string; q: string; a: Parte[]; home?: boolean };
 
-export const faqGroups = ["El servicio", "Costos y pagos", "Cómo empezar"] as const;
+export const faqGroups = ["Servicios", "Cómo trabajamos"] as const;
 
 export const faqs: Faq[] = [
   {
-    id: "que-incluye",
-    group: "El servicio",
+    id: "que-servicios-ofrece",
+    group: "Servicios",
     home: true,
-    q: "¿Qué incluye la página web para profesionales de la salud?",
-    a: [`${planSalud.includes.join(", ")}.`],
+    q: "¿Qué servicios ofrece Wiseminds?",
+    a: [`${servicios.map((s) => s.name).join(", ")}.`],
+  },
+  {
+    id: "puedo-contratar-solo-uno",
+    group: "Servicios",
+    home: true,
+    q: "¿Puedo contratar solo un servicio?",
+    a: ["Sí. Cada servicio funciona por separado, y se conectan entre sí cuando los combinas."],
   },
   {
     id: "cuanto-cuesta",
-    group: "Costos y pagos",
+    group: "Cómo trabajamos",
     home: true,
     q: "¿Cuánto cuesta?",
-    a: [`La configuración inicial cuesta ${money(planSalud.setup)} y la suscripción ${money(planSalud.monthly)} al mes.`],
-  },
-  {
-    id: "ejemplo",
-    group: "Cómo empezar",
-    home: true,
-    q: "¿Puedo ver un ejemplo?",
-    a: ["Sí. Revisa los sitios del ", { text: "directorio", href: "/directorio/" }, "."],
+    a: ["[CONFIRMAR: ¿todo se cotiza según el alcance o hay paquetes con precio?]"],
   },
 ];
 
-const homeOrder = ["que-incluye", "cuanto-cuesta", "ejemplo"];
+const homeOrder = ["que-servicios-ofrece", "puedo-contratar-solo-uno", "cuanto-cuesta"];
 export const homeFaqs = homeOrder.map((id) => faqs.find((f) => f.id === id)!);
 
 const absoluta = (href: string) => (href.startsWith("/") ? `${site.url}${href}` : href);

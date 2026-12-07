@@ -10,10 +10,10 @@ export const site = {
   domain: "wiseminds.mx",
   url: "https://wiseminds.mx",
   // Título de la portada en Google (máx. ~60 caracteres).
-  title: "Páginas web para profesionales de la salud | Wiseminds",
+  title: "Monitoreo, automatización y agentes de IA | Wiseminds",
   // Descripción en Google (máx. ~155 caracteres).
   description:
-    "Página web con agenda, cobro en línea y alta en Google Business para profesionales de la salud en México. Configuración inicial y suscripción mensual.",
+    "Monitoreo de plataformas, automatización de procesos, agentes de IA, contenido con IA y medición de prospectos para empresas en México.",
   email: PENDIENTE("correo"),
   phone: PENDIENTE("teléfono"),
   whatsappNumber: "", // Solo dígitos con lada, p. ej. 5255… Vacío = no se muestra WhatsApp.
@@ -26,44 +26,38 @@ export const site = {
   gtmId: "",
 };
 
-// Plan para profesionales de la salud (precios dados por el negocio).
-export const planSalud = {
-  name: "Página web para profesionales de la salud",
-  setup: 2500,
-  monthly: 650,
-  currency: "MXN",
-  includes: [
-    "Página web propia con tu dominio",
-    "Agenda en línea para que tus pacientes reserven",
-    "Cobro de sesiones en línea al agendar",
-    "Alta y configuración de tu ficha en Google Business",
-    "Preguntas frecuentes y datos listos para Google y asistentes de IA",
-    "Ficha en el directorio de Wiseminds",
-  ],
-};
-
-// Otras líneas de servicio. Precio null = se cotiza. Se publican solo las que tengan `publicar: true`.
+// Servicios de Wiseminds. Conviven en un ciclo: medir → automatizar → atender → vigilar.
+// Precio null = se cotiza según el alcance.
 export const servicios = [
+  {
+    id: "monitoreo",
+    name: "Monitoreo de plataformas",
+    summary: "Vigilamos que tus sistemas y plataformas estén arriba y respondan bien, con alertas antes de que tus clientes lo noten.",
+    etapa: "Vigilar",
+  },
+  {
+    id: "automatizacion",
+    name: "Automatización de procesos",
+    summary: "Conectamos tus herramientas para que las tareas repetitivas (reportes, altas, seguimientos) pasen solas.",
+    etapa: "Automatizar",
+  },
+  {
+    id: "agentes",
+    name: "Agentes de IA",
+    summary: "Asistentes que responden, agendan y dan seguimiento por WhatsApp o en tu web, con tus reglas y tu información.",
+    etapa: "Atender",
+  },
   {
     id: "contenido-ia",
     name: "Contenido con IA para campañas",
     summary: "Imágenes, video y textos para tus campañas, producidos con IA y revisados por personas.",
-    price: null as number | null,
-    publicar: true,
+    etapa: "Atraer",
   },
   {
-    id: "tracking-leads",
+    id: "medicion",
     name: "Medición y seguimiento de prospectos",
     summary: "Qué hacen las visitas en tu sitio (clics, mapas de calor, grabaciones) y de dónde viene cada prospecto.",
-    price: null as number | null,
-    publicar: true,
-  },
-  {
-    id: "monitoreo",
-    name: "Monitoreo de plataformas",
-    summary: PENDIENTE("definir con el partner qué se monitorea"),
-    price: null as number | null,
-    publicar: false,
+    etapa: "Medir",
   },
 ];
 
