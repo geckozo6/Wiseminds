@@ -35,6 +35,7 @@ foreach ($filas as $c) {
   $pag = $c['pagina_slug'] ? ($paginas[$c['pagina_slug']] ?? null) : null;
   $spots = (int)$c['spots']; $fotos = (int)$c['fotos']; $datos = (int)$c['n_datos'];
   $d = json_decode((string)$c['datos'], true) ?: [];
+  if (!empty($d['oculto'])) continue;
   if (!$pag && $spots + $fotos + $datos === 0 && empty($d['sesiones']) && empty($d['avatar'])) continue;
   // Foto de la tarjeta: la portada que eligió en su perfil; si no, la de su página; si no, su foto más reciente.
   $foto = '';

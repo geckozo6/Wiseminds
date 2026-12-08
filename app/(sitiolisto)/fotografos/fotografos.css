@@ -1067,3 +1067,60 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-ejes .fx-eje h2 { font-size: 1.55rem !important; }
 @media (max-width: 1100px) { .fx-ejes-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .fx-ejes-grid { grid-template-columns: 1fr; } }
+.fx-ejemplo-nota { margin: 6px 0 0; font-family: var(--font-mono), monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; }
+
+/* Spots en portada: fotos reales de la comunidad arriba del mapa */
+.fx-spots-fotos { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 12px; grid-template-columns: 2fr 1fr 1fr; grid-auto-rows: 180px; }
+.fx-spots-fotos li:first-child { grid-row: span 2; }
+.fx-spots-fotos-1 { grid-template-columns: 1fr; grid-auto-rows: 320px; }
+.fx-spots-fotos-2 { grid-template-columns: 1fr 1fr; grid-auto-rows: 300px; }
+.fx-spots-fotos-2 li:first-child, .fx-spots-fotos-1 li:first-child { grid-row: auto; }
+.fx-spots-fotos-3 { grid-template-columns: 2fr 1fr; }
+.fx-spots-fotos-4 li:last-child { grid-column: span 2; }
+.fx-spots-fotos a { position: relative; display: block; height: 100%; border-radius: 12px; overflow: hidden; color: #f4ede3; text-decoration: none; }
+.fx-spots-fotos img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.fx-spots-fotos a:hover img { transform: scale(1.04); }
+.fx-spots-fotos span { position: absolute; inset: auto 0 0; display: grid; padding: 28px 14px 12px; background: linear-gradient(180deg, transparent, rgba(12,10,9,.75)); line-height: 1.25; }
+.fx-spots-fotos b { font-weight: 500; }
+.fx-spots-fotos small { opacity: .8; font-size: .78rem; }
+.fx-zona-sinfoto { grid-column: span 2; }
+.fx-zona-sinfoto a { padding: 10px 12px; border: 1px solid var(--sl-line); border-radius: 10px; }
+@media (max-width: 700px) {
+  .fx-spots-fotos { grid-auto-flow: column; grid-template-columns: none !important; grid-auto-columns: 78%; grid-auto-rows: 240px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .fx-spots-fotos li { grid-row: auto !important; grid-column: auto !important; scroll-snap-align: start; }
+  .fx-zona-sinfoto { grid-column: auto; }
+}
+
+/* Para fotógrafos: sitio de ejemplo y sus 5 diseños */
+.fx-disenos { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(40px, 6vw, 72px); }
+.fx-disenos-grande { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--sl-line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); transition: transform .4s ease; }
+.fx-disenos-grande:hover { transform: translateY(-4px); }
+.fx-disenos-grande img { display: block; width: 100%; height: auto; }
+.fx-disenos-barra { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #1c1917; }
+.fx-disenos-barra i { width: 10px; height: 10px; border-radius: 50%; background: #44403c; }
+.fx-disenos-barra em { margin-left: 12px; font-style: normal; font-family: var(--font-mono), monospace; font-size: .72rem; color: #a8a29e; }
+.fx-disenos-t { font-family: var(--font-display, serif); font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 400; line-height: 1.15; margin: 0 0 18px; }
+.fx-disenos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fx-disenos-lista a { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; color: inherit; text-decoration: none; padding: 6px; border-radius: 10px; transition: background .2s; }
+.fx-disenos-lista a:hover { background: rgba(255,255,255,.05); }
+.fx-disenos-lista img { width: 104px; height: 65px; object-fit: cover; object-position: top; border-radius: 6px; border: 1px solid var(--sl-line); }
+.fx-disenos-lista span { display: grid; line-height: 1.3; }
+.fx-disenos-lista b { font-weight: 500; }
+.fx-disenos-lista small { color: var(--sl-muted); font-size: .8rem; }
+.fx-disenos-lista a:hover b { color: var(--sl-accent); }
+@media (max-width: 900px) { .fx-disenos { grid-template-columns: 1fr; } }
+
+/* Espacios: bloque para dueños dentro de la misma sección */
+.fx-dueno { display: grid; grid-template-columns: 1fr 1.4fr; gap: clamp(24px, 4vw, 56px); margin-top: clamp(40px, 6vw, 64px); padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--sl-line); }
+.fx-dueno-t { font-family: var(--font-display, serif); font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 400; line-height: 1.15; margin: 0 0 20px; }
+.fx-dueno-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.fx-dueno-pasos li { display: grid; gap: 6px; align-content: start; }
+.fx-dueno-pasos .fx-muted { font-size: .9rem; }
+@media (max-width: 900px) { .fx-dueno, .fx-dueno-pasos { grid-template-columns: 1fr; } }
+/* Cierre */
+.fx-cifras-cierre { font-family: var(--font-mono), monospace; letter-spacing: .06em; text-transform: uppercase; font-size: .82rem; color: #ffd9a8; margin: 0 0 4px; }
+.fx-cifras-cierre span { text-transform: none; color: rgba(244,237,227,.75); }
+.fx-cta-otros { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 22px 0 18px; font-size: .92rem; }
+.fx-cta-otros a { color: #f4ede3; text-decoration: none; border-bottom: 1px solid rgba(244,237,227,.35); }
+.fx-cta-otros a:hover { border-color: #f4ede3; }
+.fx-cta .fx-actions, .fx-cta .fx-cta-otros { justify-content: center; }

@@ -8,7 +8,7 @@ import { reducir } from "./reducir";
 
 type Perfil = {
   slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string;
-  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; portada: number; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
+  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; oculto?: boolean; portada: number; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
 };
 
 const errores: Record<string, string> = {
@@ -29,16 +29,16 @@ async function enviar(campos: Record<string, string | Blob>): Promise<{ j: (Perf
 // Perfil de comunidad: cómo te acreditamos, tus ligas verificadas y tu firma en las fotos.
 export default function MiPerfil() {
   const [p, setP] = useState<Perfil | null>(null);
-  const [form, setForm] = useState({ nombre: "", bio: "", firma: false, sesiones: [] as string[], portada: 0, ciudad: "", entidad: "", disponible: false });
+  const [form, setForm] = useState({ nombre: "", bio: "", firma: false, sesiones: [] as string[], portada: 0, ciudad: "", entidad: "", disponible: false, oculto: false });
   const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
-  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible }); if (j.aviso) setMsg(j.aviso); };
+  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
   useEffect(() => { fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j && tomar(j)).catch(() => {}); }, []);
   if (!p) return null;
 
   const guardar = async () => {
-    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0", sesiones: form.sesiones.join(","), portada: String(form.portada), ciudad: form.ciudad, entidad: form.entidad, disponible: form.disponible ? "1" : "0" });
+    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0", sesiones: form.sesiones.join(","), portada: String(form.portada), ciudad: form.ciudad, entidad: form.entidad, disponible: form.disponible ? "1" : "0", oculto: form.oculto ? "1" : "0" });
     if (ok && j) { tomar(j); setMsg("Guardado."); } else setMsg(errores[j?.error ?? ""] ?? "No se pudo guardar.");
   };
   const agregar = async (e: React.FormEvent) => {
@@ -99,6 +99,7 @@ export default function MiPerfil() {
             <p className="fx-muted fx-small">Salen en tu perfil y en el directorio, y sirven para que un cliente te encuentre.</p>
             <div className="fx-chips">{Object.entries(tiposSesion).map(([k, v]) => <button type="button" key={k} className={form.sesiones.includes(k) ? "is-on" : ""} aria-pressed={form.sesiones.includes(k)} onClick={() => sesion(k)}>{v}</button>)}</div>
             {form.sesiones.length > 0 && <label className="fx-check"><input type="checkbox" checked={form.disponible} onChange={(e) => setForm({ ...form, disponible: e.target.checked })} /> Estoy tomando sesiones ahora (sale el sello «Disponible» en tu perfil)</label>}
+            <label className="fx-check"><input type="checkbox" checked={form.oculto} onChange={(e) => setForm({ ...form, oculto: e.target.checked })} /> No mostrarme en la lista de la comunidad (tu perfil sigue abierto para quien tenga tu liga)</label>
           </fieldset>
           {p.misFotos.length > 0 && (
             <fieldset className="fx-portada-editar">

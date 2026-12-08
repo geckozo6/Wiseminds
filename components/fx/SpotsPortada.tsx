@@ -57,10 +57,22 @@ export default function SpotsPortada() {
     .sort((a, b) => peso(b) - peso(a)), [spots, caja]);
   const conFoto = enVista.filter((s) => s.mini);
   const estados = new Set(spots.map((s) => s.entidad).filter(Boolean)).size;
-  const tarjetas = (conFoto.length ? conFoto : enVista).slice(0, 6);
+  const tarjetas = [...conFoto, ...enVista.filter((x) => !x.mini)].slice(0, 6);
+  // Las fotos más recientes/valoradas de todo México: aunque haya pocas, la sección abre con fotos reales.
+  const galeria = useMemo(() => spots.filter((s) => s.mini).sort((a, b) => peso(b) - peso(a)).slice(0, 5), [spots]);
 
   return (
     <div className="fx-spots-portada">
+      {galeria.length > 0 && (
+        <ul className={`fx-spots-fotos fx-spots-fotos-${galeria.length}`} aria-label="Fotos de la comunidad">
+          {galeria.map((s) => (
+            <li key={s.id}><Link href={`/fotografos/spots/${s.slug}/`}>
+              <img src={s.mini} alt="" loading="lazy" />
+              <span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span>
+            </Link></li>
+          ))}
+        </ul>
+      )}
       <div className="fx-zona">
         <aside className="fx-zona-lista" aria-live="polite">
           <div className="fx-zona-head">
@@ -74,9 +86,9 @@ export default function SpotsPortada() {
           {tarjetas.length === 0 ? <p className="fx-muted fx-small">{spots.length ? "Mueve el mapa para ver los spots de otra zona." : "Cargando spots…"}</p> : (
             <ul className="fx-zona-spots">
               {tarjetas.map((s) => (
-                <li key={s.id} onMouseEnter={() => setActivo(String(s.id))} onMouseLeave={() => setActivo(undefined)}>
+                <li key={s.id} className={s.mini ? undefined : "fx-zona-sinfoto"} onMouseEnter={() => setActivo(String(s.id))} onMouseLeave={() => setActivo(undefined)}>
                   <Link href={`/fotografos/spots/${s.slug}/`}>
-                    {s.mini ? <img src={s.mini} alt="" loading="lazy" width={240} height={160} /> : <span className="fx-spot-sinfoto" />}
+                    {s.mini && <img src={s.mini} alt="" loading="lazy" width={240} height={160} />}
                     <span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span>
                   </Link>
                 </li>

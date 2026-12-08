@@ -3,9 +3,10 @@ import JsonLd from "@/components/JsonLd";
 import Locaciones from "./Locaciones";
 import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
+import Cifras from "./Cifras";
 import HeroFotos from "./HeroFotos";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
-import { fx, locaciones, perfiles } from "@/lib/fotografos";
+import { fx, locaciones, perfiles, plantillas } from "@/lib/fotografos";
 import { money } from "@/lib/site";
 import { sector, sl } from "@/lib/sitiolisto";
 
@@ -75,20 +76,20 @@ export default function FotografosPage() {
 
         <section id="comunidad" className="fx-section fx-claro">
           <div className="fx-wrap">
-            <ComunidadPortada etiqueta={<Ejemplo>Perfiles de muestra</Ejemplo>} muestra={
-            <div className="fx-people">
-              {perfiles.map((p) => (
-                <article key={p.slug} className="fx-person">
+            <ComunidadPortada relleno={perfiles.map((p) => (
+              <article key={p.slug} className="fx-person fx-miembro fx-person-ejemplo">
+                <span className="fx-miembro-foto">
                   <img src={p.img} alt={p.alt} loading="lazy" width={592} height={658} />
-                  <div>
-                    <h3>{p.name}</h3>
-                    <p className="fx-muted">{p.specialty} · {p.city}</p>
-                    <p className="fx-small">Sesiones desde <b data-ejemplo="">{money(p.desde)}</b></p>
-                  </div>
-                </article>
-              ))}
-            </div>
-            } />
+                  <span className="fx-miembro-sello">● Disponible</span>
+                </span>
+                <div>
+                  <h3>{p.name}</h3>
+                  <p className="fx-muted">{p.specialty} · {p.city}</p>
+                  <p className="fx-small">Sesiones desde <b data-ejemplo="">{money(p.desde)}</b></p>
+                  <p className="fx-ejemplo-nota">Perfil de ejemplo</p>
+                </div>
+              </article>
+            ))} />
           </div>
         </section>
 
@@ -122,6 +123,24 @@ export default function FotografosPage() {
               <Link href="/fotografos/ejemplo/" className="fx-price-ejemplo">Ver un sitio de ejemplo y sus 5 diseños →</Link>
             </div>
           </div>
+          <div className="fx-wrap fx-disenos">
+            <Link href="/fotografos/ejemplo/" className="fx-disenos-grande">
+              <span className="fx-disenos-barra" aria-hidden="true"><i /><i /><i /><em>marianarios.mx</em></span>
+              <img src="/img/fotografos/ejemplo-sitio.webp" alt="Sitio de ejemplo de una fotógrafa, con portada, galería y botón para reservar" loading="lazy" width={960} height={600} />
+            </Link>
+            <div>
+              <p className="fx-eyebrow">5 diseños</p>
+              <h3 className="fx-disenos-t">Elige cómo se ve. <em>Cámbialo cuando quieras.</em></h3>
+              <ul className="fx-disenos-lista">
+                {plantillas.map((t) => (
+                  <li key={t.id}><Link href={`/fotografos/ejemplo/?tpl=${t.id}`}>
+                    <img src={`/img/fotografos/disenos/${t.id}.webp`} alt="" loading="lazy" width={320} height={200} />
+                    <span><b>{t.nombre}</b><small>{t.para}</small></span>
+                  </Link></li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section id="locaciones" className="fx-section fx-alt">
@@ -134,61 +153,35 @@ export default function FotografosPage() {
               <Ejemplo>Espacios de muestra</Ejemplo>
             </div>
             <Locaciones items={locaciones} />
-          </div>
-        </section>
-
-        <section id="renta-tu-espacio" className="fx-section fx-alt fx-para-dueno">
-          <div className="fx-wrap">
-            <p className="fx-eyebrow">Renta tu espacio</p>
-            <h2 className="fx-h2">¿Tienes una azotea, terraza o estudio fotogénico? <em>Réntalo a fotógrafos por hora.</em></h2>
-            <ol className="fx-steps">
-              {pasosDuenos.map((p, i) => (
-                <li key={p.t}><span className="fx-num">0{i + 1}</span><h3>{p.t}</h3><p className="fx-muted">{p.d}</p></li>
-              ))}
-            </ol>
-            <p className="fx-q"><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
-          </div>
-        </section>
-
-        <section id="unete" className="fx-section">
-          <div className="fx-wrap">
-            <p className="fx-eyebrow">Únete</p>
-            <h2 className="fx-h2">¿Qué quieres hacer?</h2>
-            <div className="fx-elige">
-              <Link href="/fotografos/spots/agregar/" className="fx-elige-op fx-para-comunidad">
-                <img src="/img/fotografos/bernal-ig.webp" alt="" loading="lazy" />
-                <span className="fx-sello">Comunidad</span>
-                <b>Quiero compartir mis spots y que me encuentren</b>
-                <span className="fx-muted">Sube lugares y fotos al mapa con tu crédito y tus redes verificadas. Basta tu nombre y correo.</span>
-                <span className="fx-elige-ir">Crear mi cuenta →</span>
-              </Link>
-              <Link href="/fotografos/empezar/" className="fx-elige-op fx-para-foto">
-                <img src="/img/fotografos/iglesia.webp" alt="" loading="lazy" />
-                <span className="fx-sello">Soy fotógrafo</span>
-                <b>Quiero mi sitio con dominio y reservas</b>
-                <span className="fx-muted">Portafolio con tu dominio, reservas de sesión y panel para tus fotos.</span>
-                <span className="fx-elige-ir">Armar mi sitio →</span>
-              </Link>
-              <Link href="/fotografos/publicar-locacion/" className="fx-elige-op fx-para-dueno">
-                <img src="/img/fotografos/loc-terraza.webp" alt="" loading="lazy" />
-                <span className="fx-sello">Tengo un espacio</span>
-                <b>Quiero rentar mi espacio a fotógrafos por hora</b>
-                <span className="fx-muted">Azotea, terraza, estudio, casa o patio, con tus reglas, horarios y precio.</span>
-                <span className="fx-elige-ir">Publicar mi espacio →</span>
-              </Link>
+            <div id="renta-tu-espacio" className="fx-dueno">
+              <div>
+                <p className="fx-eyebrow">¿El espacio es tuyo?</p>
+                <h3 className="fx-dueno-t">Tu azotea, terraza o estudio <em>también puede estar aquí.</em></h3>
+                <p><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
+              </div>
+              <ol className="fx-dueno-pasos">
+                {pasosDuenos.map((p, i) => (
+                  <li key={p.t}><span className="fx-num">0{i + 1}</span><b>{p.t}</b><span className="fx-muted">{p.d}</span></li>
+                ))}
+              </ol>
             </div>
-            <Link href="/fotografos/cuenta/" className="fx-ya-miembro">
-              <span><b>¿Ya eres miembro?</b> Entra con tu correo a tus spots, tu perfil, tu página o tu espacio.</span>
-              <span className="fx-btn fx-btn-chico">Entrar a mi panel →</span>
-            </Link>
           </div>
         </section>
 
-        <section className="fx-cta">
+        <section id="unete" className="fx-cta">
           <img src="/img/fotografos/playa.webp" alt="" loading="lazy" />
           <div className="fx-wrap">
             <h2 className="fx-display fx-display-sm">Sal a buscar <em>la hora dorada.</em></h2>
-            <p><Link href="/fotografos/spots/" className="fx-btn fx-btn-light">Ver el mapa de spots</Link></p>
+            <Cifras />
+            <div className="fx-actions">
+              <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-light">Únete a la comunidad</Link>
+              <Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link>
+            </div>
+            <p className="fx-cta-otros">
+              <Link href="/fotografos/empezar/">¿Eres fotógrafo? Arma tu sitio →</Link>
+              <Link href="/fotografos/publicar-locacion/">¿Tienes un espacio? Publícalo →</Link>
+              <Link href="/fotografos/cuenta/">¿Ya eres miembro? Entra a tu panel →</Link>
+            </p>
             <p className="fx-small fx-muted">¿Dudas? Escríbenos a <a href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>
           </div>
         </section>

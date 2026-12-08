@@ -346,8 +346,31 @@ function Completar({ spots, accion }: { spots: SpotBo[]; accion: (b: Record<stri
     }
     setProgreso(`Listo.${sinTipo ? ` ${sinTipo} spots quedaron sin tipo: no se pudo adivinar por el nombre, ponlo a mano.` : ""}`);
   };
+  // CSV revisado (columnas google, nombre, ciudad, estado, categoria): se empata por la liga de Google o por el nombre
+  // y solo llena lo vacío, igual que «Completar».
+  const cargarCsv = async (archivo: File) => {
+    const t = leerCsv(await archivo.text());
+    const cab = t[0].map((c) => c.trim().toLowerCase());
+    const col = (n: string) => cab.indexOf(n);
+    const [iG, iN, iC, iE, iT] = [col("google"), col("nombre"), col("ciudad"), col("estado"), col("categoria")];
+    if (iE < 0 || (iG < 0 && iN < 0)) return alert("El CSV debe traer las columnas google o nombre, y estado.");
+    const porLiga = new Map(spots.filter((x) => x.google).map((x) => [x.google.trim(), x]));
+    const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const porNombre = new Map(spots.map((x) => [norm(x.nombre), x]));
+    const filas = t.slice(1).map((r) => {
+      const sp = porLiga.get((r[iG] ?? "").trim()) ?? porNombre.get(norm(r[iN] ?? ""));
+      return sp && { id: sp.id, ciudad: (r[iC] ?? "").trim(), entidad: (r[iE] ?? "").trim(), categoria: (r[iT] ?? "").trim() };
+    }).filter(Boolean) as Record<string, unknown>[];
+    if (!confirm(`Encontré ${filas.length} de ${t.length - 1} filas del CSV en los spots. Solo se llenan los datos vacíos. ¿Sigo?`)) return;
+    for (let i = 0; i < filas.length; i += 50) {
+      setProgreso(`Cargando ${Math.min(i + 50, filas.length)} de ${filas.length}…`);
+      await accion({ accion: "completar", filas: filas.slice(i, i + 50) });
+    }
+    setProgreso(`Listo: ${filas.length} spots revisados.`);
+  };
   return (
     <span className="bo-completar">
+      {!progreso && <label className="sl-btn sl-btn-ghost">Cargar CSV revisado<input type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && cargarCsv(e.target.files[0])} /></label>}
       {progreso ? <span className="sl-muted">{progreso}</span> : (
         <button className="sl-btn sl-btn-ghost" onClick={correr}>Completar lo que falta ({faltan.filter((s) => !s.entidad).length} sin estado, {faltan.filter((s) => !s.categoria).length} sin tipo)</button>
       )}
