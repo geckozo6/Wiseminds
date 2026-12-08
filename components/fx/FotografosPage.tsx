@@ -56,7 +56,7 @@ export default function FotografosPage() {
               <a href="#para-fotografos" className="fx-btn fx-btn-light">Soy fotógrafo</a>
               <Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link>
             </div>
-            <p className="fx-ya-cliente">¿Ya eres cliente? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
+            <p className="fx-ya-cliente">¿Ya eres miembro? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
           </div>
           <p className="fx-credit">Peña de Bernal, Querétaro · 7:12 p. m.</p>
         </section>
@@ -154,10 +154,17 @@ export default function FotografosPage() {
             <p className="fx-eyebrow">Únete</p>
             <h2 className="fx-h2">¿Qué quieres hacer?</h2>
             <div className="fx-elige">
+              <Link href="/fotografos/spots/agregar/" className="fx-elige-op fx-para-comunidad">
+                <img src="/img/fotografos/bernal-ig.webp" alt="" loading="lazy" />
+                <span className="fx-sello">Comunidad</span>
+                <b>Quiero compartir mis spots y que me encuentren</b>
+                <span className="fx-muted">Sube lugares y fotos al mapa con tu crédito y tus redes verificadas. Basta tu nombre y correo.</span>
+                <span className="fx-elige-ir">Crear mi cuenta →</span>
+              </Link>
               <Link href="/fotografos/empezar/" className="fx-elige-op fx-para-foto">
                 <img src="/img/fotografos/iglesia.webp" alt="" loading="lazy" />
                 <span className="fx-sello">Soy fotógrafo</span>
-                <b>Quiero mi sitio y mi perfil en la comunidad</b>
+                <b>Quiero mi sitio con dominio y reservas</b>
                 <span className="fx-muted">Portafolio con tu dominio, reservas de sesión y panel para tus fotos.</span>
                 <span className="fx-elige-ir">Armar mi sitio →</span>
               </Link>
@@ -169,13 +176,9 @@ export default function FotografosPage() {
                 <span className="fx-elige-ir">Publicar mi espacio →</span>
               </Link>
             </div>
-            <Link href="/fotografos/spots/agregar/" className="fx-elige-cliente">
-              <span><b>Solo quiero compartir spots</b> Solo tu nombre y correo para subir lugares y fotos al mapa.</span>
-              <span className="fx-elige-ir">Crear mi cuenta →</span>
-            </Link>
-            <Link href="/fotografos/cuenta/" className="fx-elige-cliente">
-              <span><b>Ya soy cliente</b> Administra tu página, tus fotos y tus reservas.</span>
-              <span className="fx-elige-ir">Entrar a mi panel →</span>
+            <Link href="/fotografos/cuenta/" className="fx-ya-miembro">
+              <span><b>¿Ya eres miembro?</b> Entra con tu correo a tus spots, tu perfil, tu página o tu espacio.</span>
+              <span className="fx-btn fx-btn-chico">Entrar a mi panel →</span>
             </Link>
           </div>
         </section>
