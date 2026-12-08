@@ -6,6 +6,7 @@ import { accesos, categorias, entidades, errSpot, luces } from "@/lib/spots";
 import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
+import TusDerechos from "./TusDerechos";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 380 }} /> });
 
@@ -102,6 +103,7 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
           </ul>
         )}
         <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
+        <TusDerechos />
         <label className="fx-check"><input type="checkbox" checked={anonimo} onChange={(e) => setAnonimo(e.target.checked)} /> Publicar como anónimo: en el sitio sale «Un miembro de la comunidad» en lugar de tu nombre. Nosotros sí sabemos quién lo compartió.</label>
       </fieldset>
       {error && <p className="q-alert" role="alert">{error}</p>}

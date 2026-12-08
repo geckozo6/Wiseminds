@@ -613,7 +613,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-mosaico button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .fx-mosaico img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .fx-mosaico figure:hover img { transform: scale(1.03); }
-.fx-mosaico figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 9px; font-size: .76rem; color: #f3ede4; background: linear-gradient(transparent, rgba(0,0,0,.65)); pointer-events: none; }
+.fx-mosaico figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 9px; font-size: .76rem; color: #f3ede4; background: linear-gradient(transparent, rgba(0,0,0,.65)); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30%; }
 .fx-mosaico figcaption a { color: inherit; pointer-events: auto; }
 /* 1 foto: grande, respeta su proporción sin pasar de 72% de la pantalla */
 .fx-mosaico-1 img { height: auto; max-height: min(72vh, 640px); }
@@ -696,3 +696,43 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-ligas-spots a:hover { color: var(--sl-accent); }
 .fx-ligas-spots span { color: var(--sl-accent); }
 @media (max-width: 700px) { .fx-ligas-spots { grid-template-columns: 1fr; } }
+/* Puente hacia los fotógrafos: crédito, perfil y ligas */
+.fx-red { color: var(--sl-accent) !important; text-decoration: none; white-space: nowrap; }
+.fx-red span { font-size: .8em; }
+.fx-mosaico figcaption .fx-red { color: #ffd9a8 !important; }
+.fx-spot-fotografos li { display: inline-flex; gap: 8px; align-items: center; }
+.fx-spot-fotografos li .fx-red { font-size: .85rem; }
+.fx-mosaico img, .fx-perfil-fotos img, .tp-visor img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fx-visor-pie a { color: #ffd9a8; }
+.fx-derechos { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sl-soft); font-size: .82rem; color: var(--sl-muted); line-height: 1.5; }
+.fx-derechos b { color: var(--sl-accent); }
+.fx-derechos a { color: var(--sl-accent); }
+.fx-mi-perfil { margin: 0 0 36px; padding: 22px; border: 1px solid var(--sl-line); border-radius: 18px; background: var(--sl-surface); display: grid; gap: 14px; }
+.fx-mi-perfil .fx-h3 { margin: 0; }
+.fx-visitas { margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(95,191,149,.12); color: #9fe0c0; }
+.fx-perfil-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px; }
+.fx-perfil-datos { display: grid; gap: 12px; align-content: start; }
+.fx-perfil-datos label:not(.fx-check) { display: grid; gap: 6px; font-size: .85rem; color: var(--sl-muted); }
+.fx-perfil-datos input:not([type=checkbox]), .fx-perfil-datos textarea, .fx-nueva-liga input, .fx-nueva-liga select { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 10px; padding: 10px 12px; color-scheme: dark; }
+.fx-firma-muestra { position: relative; height: 110px; border-radius: 10px; background: linear-gradient(135deg, #e8a05c, #4a2a4a); }
+.fx-firma-muestra span { position: absolute; right: 10px; bottom: 8px; color: rgba(255,255,255,.85); font-weight: 700; font-size: .8rem; text-shadow: 1px 1px 2px rgba(0,0,0,.5); }
+.fx-perfil-ligas { display: grid; gap: 10px; align-content: start; }
+.fx-perfil-ligas .fx-h4 { margin: 0; }
+.fx-ligas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.fx-ligas > li { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sl-line); border-radius: 12px; }
+.fx-ligas > li > div:first-child { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fx-ligas a { color: var(--sl-accent); }
+.fx-ligas .fx-link { justify-self: start; }
+.fx-verificar { display: grid; gap: 8px; }
+.fx-verificar p { margin: 0; color: var(--sl-muted); }
+.fx-codigo { justify-self: start; font-family: var(--font-mono), monospace; font-size: 1.05rem; letter-spacing: .08em; padding: 6px 12px; border-radius: 8px; background: var(--sl-bg); border: 1px dashed var(--sl-accent); color: var(--sl-accent); user-select: all; }
+.fx-nueva-liga { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; }
+.fx-perfil-head .fx-insignias { margin-top: 14px; }
+.fx-perfil-acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.fx-liga-btn small { color: var(--sl-muted); font-size: .72rem; margin-right: 4px; }
+.fx-liga-btn span { color: var(--sl-accent); }
+.fx-perfil-seccion { margin-top: 44px; }
+.fx-perfil-fotos { list-style: none; padding: 0; margin: 18px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.fx-perfil-fotos li { display: grid; gap: 6px; }
+.fx-perfil-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; }
+@media (max-width: 800px) { .fx-perfil-grid { grid-template-columns: 1fr; } .fx-nueva-liga { grid-template-columns: 1fr; } }

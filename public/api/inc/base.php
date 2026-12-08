@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '10';
+  $VERSION = '11';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -259,6 +259,16 @@ function migrar(PDO $pdo): void {
   ) DEFAULT CHARSET=utf8mb4");
   if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'destacado'")->fetch()) {
     $pdo->exec("ALTER TABLE spots ADD COLUMN destacado TINYINT(1) NOT NULL DEFAULT 0");
+  }
+  // v11: puente hacia los fotógrafos. Sus ligas (Instagram, web…) se muestran solo cuando se verifica que son suyas;
+  // los clics que les mandamos se cuentan. Cada miembro tiene dirección propia (slug) para su perfil de comunidad.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS perfil_ligas (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo VARCHAR(12) NOT NULL, url VARCHAR(300) NOT NULL,
+    codigo VARCHAR(12) NOT NULL, revisar TINYINT(1) NOT NULL DEFAULT 0, verificada DATETIME NULL, clics INT NOT NULL DEFAULT 0,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY cliente (cliente_id), KEY revisar (revisar)
+  ) DEFAULT CHARSET=utf8mb4");
+  foreach ($pdo->query("SELECT id, nombre, correo FROM clientes WHERE (slug IS NULL OR slug = '') AND sector = 'comunidad'")->fetchAll() as $m) {
+    $pdo->prepare('UPDATE clientes SET slug = ? WHERE id = ?')->execute([slug_miembro_libre($pdo, (string)($m['nombre'] ?: strtok((string)$m['correo'], '@'))), $m['id']]);
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -531,8 +541,15 @@ const ANONIMO = 'Un miembro de la comunidad';
 
 // $real: el admin (y la propia persona) ven el nombre real aunque sea anónimo.
 function foto_spot(array $f, bool $real = false): array {
+  // Si su autor pidió firma, la dirección cambia con el texto de la firma (las fotos se guardan en caché un año).
+  $v = '';
+  if (!empty($f['cliente_id']) && empty($f['credito']) && ($pdo = db())) {
+    $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
+    $firma = firma_de($d, (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? ''), (int)$f['cliente_id'], $pdo);
+    if ($firma !== '' && !(!empty($f['spot_anonimo']) && (int)$f['cliente_id'] === (int)($f['spot_autor'] ?? 0))) $v = '&v=' . substr(md5($firma), 0, 8);
+  }
   return [
-    'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'],
+    'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'] . $v, 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'] . $v,
     'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f, $real),
   ];
 }
@@ -554,8 +571,12 @@ function autor_de(array $f, bool $real = false): array {
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
   $nombre = (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo');
   if ($anonimo) return ['nombre' => "$nombre (anónimo)", 'url' => ''];
-  $url = ($f['autor_sector'] ?? '') === 'fotografos' && in_array($f['autor_estado'] ?? '', ESTADOS_PUBLICOS, true) && !empty($f['autor_slug']) ? '/f/' . $f['autor_slug'] . '/' : '';
-  return ['nombre' => $nombre, 'url' => $url];
+  // Su página de fotógrafo (si la tiene publicada) o su perfil de comunidad; y su primera liga verificada (Instagram, web…).
+  $pagina = ($f['autor_sector'] ?? '') === 'fotografos' && in_array($f['autor_estado'] ?? '', ESTADOS_PUBLICOS, true) && !empty($f['autor_slug']) ? '/f/' . $f['autor_slug'] . '/' : '';
+  $url = $pagina ?: (!empty($f['autor_slug']) ? '/fotografos/comunidad/' . $f['autor_slug'] . '/' : '');
+  $pdo = db();
+  $red = $pdo ? (ligas_de($pdo, (int)$f['cliente_id'])[0] ?? null) : null;
+  return ['nombre' => $nombre, 'url' => $url, 'red' => $red ? ['id' => $red['id'], 'url' => $red['url'], 'etiqueta' => $red['etiqueta'], 'tipo' => $red['tipo']] : null];
 }
 
 function spot_publico(array $s): array {
@@ -566,6 +587,122 @@ function spot_publico(array $s): array {
     'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
     'anonimo' => !empty($s['anonimo']), 'destacado' => !empty($s['destacado']),
   ];
+}
+
+// ── Puente hacia los fotógrafos: ligas verificadas, firma en sus fotos y perfil de comunidad ──
+const TIPOS_LIGA = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'behance' => 'Behance', 'facebook' => 'Facebook', 'youtube' => 'YouTube', 'web' => 'Sitio web'];
+const HOSTS_LIGA = ['instagram' => 'instagram.com', 'tiktok' => 'tiktok.com', 'behance' => 'behance.net', 'facebook' => 'facebook.com', 'youtube' => 'youtube.com'];
+const MAX_LIGAS = 5;
+
+function slug_miembro_libre(PDO $pdo, string $nombre): string {
+  $base = substr(slug_de($nombre), 0, 36) ?: 'miembro';
+  if (in_array($base, ['perfil', 'spot'], true)) $base .= '-foto';
+  $q = $pdo->prepare('SELECT COUNT(*) FROM clientes WHERE slug = ?');
+  for ($i = 1; ; $i++) {
+    $s = $i === 1 ? $base : "$base-$i";
+    $q->execute([$s]);
+    if ((int)$q->fetchColumn() === 0) return $s;
+  }
+}
+
+// Todo miembro que aporta necesita dirección propia para su perfil de comunidad.
+function asegurar_slug(PDO $pdo, array $c): string {
+  if (!empty($c['slug'])) return (string)$c['slug'];
+  $s = slug_miembro_libre($pdo, (string)(perfil($c)['nombre'] ?: strtok((string)$c['correo'], '@')));
+  $pdo->prepare('UPDATE clientes SET slug = ? WHERE id = ?')->execute([$s, $c['id']]);
+  return $s;
+}
+
+// Convierte lo que escribe la persona (@usuario, liga…) en una liga limpia. Devuelve [url, error].
+function normalizar_liga(string $tipo, string $valor): array {
+  $v = trim($valor);
+  if (!isset(TIPOS_LIGA[$tipo]) || $v === '') return [null, 'liga'];
+  if ($tipo !== 'web' && preg_match('/^@?([A-Za-z0-9._-]{2,40})$/', $v, $m)) {
+    $pre = ['instagram' => 'https://www.instagram.com/', 'tiktok' => 'https://www.tiktok.com/@', 'behance' => 'https://www.behance.net/', 'facebook' => 'https://www.facebook.com/', 'youtube' => 'https://www.youtube.com/@'][$tipo];
+    return [$pre . $m[1], null];
+  }
+  if (!preg_match('#^https?://#i', $v)) $v = 'https://' . $v;
+  $u = parse_url($v);
+  $host = strtolower((string)($u['host'] ?? ''));
+  if (!$host || !str_contains($host, '.') || strlen($v) > 300 || !filter_var($v, FILTER_VALIDATE_URL)) return [null, 'liga'];
+  if ($tipo !== 'web' && !str_ends_with($host, HOSTS_LIGA[$tipo])) return [null, 'red'];
+  return [$v, null];
+}
+
+// Texto corto para mostrar una liga: @usuario en redes, el dominio en sitios web.
+function etiqueta_liga(string $tipo, string $url): string {
+  $u = parse_url($url);
+  if ($tipo === 'web') return preg_replace('/^www\./', '', strtolower((string)($u['host'] ?? $url)));
+  $p = trim((string)($u['path'] ?? ''), '/');
+  return '@' . ltrim(explode('/', $p)[0] ?: $url, '@');
+}
+
+function ligas_de(PDO $pdo, int $cliente, bool $soloVerificadas = true): array {
+  static $cache = [];
+  $k = "$cliente-" . (int)$soloVerificadas;
+  if (isset($cache[$k])) return $cache[$k];
+  $q = $pdo->prepare('SELECT * FROM perfil_ligas WHERE cliente_id = ?' . ($soloVerificadas ? ' AND verificada IS NOT NULL' : '') . ' ORDER BY verificada IS NULL, id');
+  $q->execute([$cliente]);
+  return $cache[$k] = array_map(fn($l) => [
+    'id' => (int)$l['id'], 'tipo' => $l['tipo'], 'red' => TIPOS_LIGA[$l['tipo']] ?? $l['tipo'], 'url' => $l['url'], 'etiqueta' => etiqueta_liga($l['tipo'], $l['url']),
+    'verificada' => $l['verificada'] !== null,
+  ] + ($soloVerificadas ? [] : ['codigo' => $l['codigo'], 'revisar' => (bool)$l['revisar'], 'clics' => (int)$l['clics']]), $q->fetchAll());
+}
+
+// Firma que la persona pidió poner en sus fotos («© Nombre · @usuario»), o '' si no la quiere.
+function firma_de(array $datos, string $nombre, int $cliente, PDO $pdo): string {
+  if (empty($datos['firma'])) return '';
+  $ig = array_values(array_filter(ligas_de($pdo, $cliente), fn($l) => $l['tipo'] !== 'web'))[0]['etiqueta'] ?? '';
+  return '© ' . $nombre . ($ig ? " · $ig" : '');
+}
+
+// Pone la firma abajo a la derecha, con sombra para que se lea en cualquier foto. Devuelve la ruta del archivo firmado (en caché).
+function foto_firmada(string $ruta, string $firma): string {
+  $dest = $ruta . '-f' . substr(md5($firma), 0, 8);
+  if (is_file($dest)) return $dest;
+  $fuente = __DIR__ . '/firma.ttf';
+  $img = @imagecreatefromstring((string)file_get_contents($ruta));
+  if (!$img || !is_file($fuente)) return $ruta;
+  $w = imagesx($img); $h = imagesy($img);
+  $tam = max(9, (int)round(min($w, $h) * 0.028));
+  $caja = imagettfbbox($tam, 0, $fuente, $firma);
+  $tw = abs($caja[2] - $caja[0]);
+  $x = max(6, $w - $tw - (int)($tam * 1.2)); $y = $h - (int)($tam * 1.1);
+  imagettftext($img, $tam, 0, $x + 1, $y + 1, imagecolorallocatealpha($img, 0, 0, 0, 50), $fuente, $firma);
+  imagettftext($img, $tam, 0, $x, $y, imagecolorallocatealpha($img, 255, 255, 255, 25), $fuente, $firma);
+  imagewebp($img, $dest, 86);
+  imagedestroy($img);
+  return is_file($dest) ? $dest : $ruta;
+}
+
+// Descarga una página pública para verificar una liga. Solo http(s) a IPs públicas (nada interno), sin seguir
+// redirecciones a otro sitio, hasta 1 MB y 8 s. Devuelve el HTML o null.
+function descargar_publico(string $url, int $saltos = 3): ?string {
+  if (!function_exists('curl_init')) return null;
+  for ($i = 0; $i <= $saltos; $i++) {
+    $u = parse_url($url);
+    $host = strtolower((string)($u['host'] ?? ''));
+    if (!in_array(strtolower((string)($u['scheme'] ?? '')), ['http', 'https'], true) || $host === '') return null;
+    $ip = gethostbyname($host);
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    $puerto = (int)($u['port'] ?? (strtolower($u['scheme']) === 'https' ? 443 : 80));
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 8, CURLOPT_MAXFILESIZE => 1000000,
+      CURLOPT_RESOLVE => ["$host:$puerto:$ip"], CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'HoraDorada-verificacion/1.0']);
+    $cuerpo = curl_exec($ch);
+    $codigo = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $destino = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+    curl_close($ch);
+    if ($codigo >= 300 && $codigo < 400 && $destino) {
+      // Solo dentro del mismo sitio (con o sin www, http→https).
+      $nuevo = strtolower((string)parse_url($destino, PHP_URL_HOST));
+      if (preg_replace('/^www\./', '', $nuevo) !== preg_replace('/^www\./', '', $host)) return null;
+      $url = $destino;
+      continue;
+    }
+    return $codigo === 200 && is_string($cuerpo) ? substr($cuerpo, 0, 1000000) : null;
+  }
+  return null;
 }
 
 // Datos prácticos que la comunidad aporta de cada spot: campo => valores válidos (null = texto libre corto).

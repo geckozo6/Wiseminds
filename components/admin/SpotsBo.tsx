@@ -48,6 +48,7 @@ export default function SpotsBo() {
       {vista === "importar" && <Importar alTerminar={(j) => { setD(j); setVista("todos"); }} />}
       {vista === "revisar" && (
         <>
+          <LigasPorVerificar />
           {pendientes.length === 0 && d.fotos.length === 0 && <p className="sl-muted">Nada pendiente.</p>}
           {pendientes.map((s) => <Editor key={s.id} s={s} accion={accion} subir={subir} />)}
           {d.fotos.length > 0 && <h3>Fotos nuevas en spots publicados</h3>}
@@ -344,5 +345,40 @@ function Completar({ spots, accion }: { spots: SpotBo[]; accion: (b: Record<stri
         <button className="sl-btn sl-btn-ghost" onClick={correr}>Completar lo que falta ({faltan.filter((s) => !s.entidad).length} sin estado, {faltan.filter((s) => !s.categoria).length} sin tipo)</button>
       )}
     </span>
+  );
+}
+
+// Ligas de redes que piden verificación: abre el perfil, busca el código en la bio y confirma.
+type LigaBo = { id: number; red: string; url: string; codigo: string; nombre: string; correo: string; slug: string };
+function LigasPorVerificar() {
+  const [ligas, setLigas] = useState<LigaBo[]>([]);
+  useEffect(() => { api("ligas.php").then((r) => r.json()).then((j) => j.ok && setLigas(j.ligas)).catch(() => {}); }, []);
+  const decidir = async (id: number, accion: string) => {
+    const r = await api("ligas.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, accion }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (j?.ok) setLigas(j.ligas); else alert("No se pudo.");
+  };
+  if (!ligas.length) return null;
+  return (
+    <div className="sl-card bo-ligas">
+      <h3>Cuentas por verificar <b>{ligas.length}</b></h3>
+      <p className="sl-muted">Abre la cuenta y confirma que el código aparece en su presentación (bio). Así nadie se hace pasar por otro fotógrafo.</p>
+      <table className="bo-tabla">
+        <thead><tr><th>Persona</th><th>Cuenta</th><th>Código que debe tener</th><th></th></tr></thead>
+        <tbody>
+          {ligas.map((l) => (
+            <tr key={l.id}>
+              <td>{l.nombre}<br /><span className="sl-muted">{l.correo}</span></td>
+              <td>{l.red}: <a href={l.url} target="_blank" rel="noopener noreferrer">{l.url.replace(/^https?:\/\/(www\.)?/, "")} ↗</a></td>
+              <td><code>{l.codigo}</code></td>
+              <td className="bo-acciones">
+                <button className="sl-btn sl-btn-primary" onClick={() => decidir(l.id, "verificar")}>Sí está: verificar</button>
+                <button className="sl-btn sl-btn-ghost" onClick={() => decidir(l.id, "rechazar")}>No lo encuentro</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

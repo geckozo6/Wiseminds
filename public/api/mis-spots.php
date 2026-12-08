@@ -10,6 +10,7 @@ const MAX_FOTOS_SPOT = 6;
 $pdo = exigir_db();
 $c = exigir_miembro($pdo);
 $id = (int)$c['id'];
+asegurar_slug($pdo, $c); // dirección de su perfil de comunidad, para darle crédito en lo que comparta
 
 $mios = function () use ($pdo, $id): array {
   $q = $pdo->prepare('SELECT * FROM spots WHERE cliente_id = ? ORDER BY creado DESC');

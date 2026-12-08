@@ -2,9 +2,16 @@
 export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
-  mini?: string; fotos?: number | SpotFoto[]; autor?: { nombre: string; url: string }; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
+  mini?: string; fotos?: number | SpotFoto[]; autor?: Autor; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
 };
-export type SpotFoto = { id: number; url: string; mini: string; ancho: number; alto: number; estado: string; autor: { nombre: string; url: string } };
+export type Red = { id: number; url: string; etiqueta: string; tipo: string };
+export type Autor = { nombre: string; url: string; red?: Red | null };
+export type SpotFoto = { id: number; url: string; mini: string; ancho: number; alto: number; estado: string; autor: Autor };
+export type Liga = Red & { red: string; verificada: boolean; codigo?: string; revisar?: boolean; clics?: number };
+export const tiposLiga: Record<string, string> = { instagram: "Instagram", web: "Sitio web", tiktok: "TikTok", behance: "Behance", facebook: "Facebook", youtube: "YouTube" };
+
+// Cuenta la visita que le mandamos a un fotógrafo (sin frenar el clic).
+export const contarSalida = (id: number) => { try { navigator.sendBeacon("/api/salida.php", new URLSearchParams({ l: String(id) })); } catch { /* nada */ } };
 
 export const entidades = ["Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Chiapas", "Chihuahua", "Ciudad de México", "Coahuila", "Colima", "Durango", "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas"];
 export const categorias: Record<string, string> = { urbano: "Urbano", naturaleza: "Naturaleza", arte: "Murales y arte", arquitectura: "Arquitectura", playa: "Playa y agua", mirador: "Mirador", pueblo: "Pueblo", otro: "Otro" };

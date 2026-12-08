@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
 import type { Spot, SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
+import MiPerfil from "./MiPerfil";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";
 
@@ -60,6 +62,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
 
   return (
     <div className="fx-mis-spots">
+      <MiPerfil />
       <div className="fx-fila-entre">
         <div>
           <h2 className="fx-h3">Tus spots</h2>
@@ -169,6 +172,7 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
               titulo="Sube más fotos a este spot" ayuda={`Arrastra aquí o haz clic · te quedan ${MAX - orden.length}`} />
           )}
           <label className="fx-check fx-small"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
+          <TusDerechos />
         </div>
       )}
     </section>

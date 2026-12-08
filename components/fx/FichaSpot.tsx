@@ -2,11 +2,13 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
-import { accesos, categorias, comoLlegar, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
+import { accesos, categorias, comoLlegar, contarSalida, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
+import Credito from "./Credito";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
 
@@ -36,8 +38,8 @@ export default function FichaSpot() {
   const lugar = [s.ciudad, s.entidad].filter(Boolean).join(", ");
   // Quienes subieron fotos aquí y tienen página de fotógrafo publicada (sin repetir).
   const fotografos = [...new Map(s.fotos.filter((f) => f.autor.url).map((f) => [f.autor.url, f.autor])).values()];
+  const conPagina = fotografos.some((a) => a.url.startsWith("/f/"));
 
-  const credito = (f: SpotFoto) => (f.autor.url ? <a href={f.autor.url}>{f.autor.nombre}</a> : f.autor.nombre);
   return (
     <>
       {previa && <p className="fx-nota-panel">Vista previa: este spot todavía no está publicado. Solo tú (admin) lo ves.</p>}
@@ -47,7 +49,7 @@ export default function FichaSpot() {
           <p className="fx-eyebrow">{lugar || "México"}{s.categoria && ` · ${categorias[s.categoria]}`}</p>
           <h1 className="fx-h1">{s.nombre}</h1>
           <p className="fx-muted fx-small">
-            Compartido por {s.autor?.url ? <a href={s.autor.url}>{s.autor.nombre}</a> : s.autor?.nombre ?? "Hora Dorada"}
+            Compartido por {s.autor ? <Credito autor={s.autor} /> : "Hora Dorada"}
             {s.fotos.length > 0 && <> · {s.fotos.length} {s.fotos.length === 1 ? "foto" : "fotos"} de {s.personas} {s.personas === 1 ? "persona" : "personas"}</>}
           </p>
         </div>
@@ -63,9 +65,9 @@ export default function FichaSpot() {
               {s.fotos.slice(0, 5).map((f, i) => (
                 <figure key={f.id}>
                   <button onClick={() => setGrande(i)} aria-label={`Ver foto de ${f.autor.nombre}`}>
-                    <img src={s.fotos.length === 1 ? f.url : f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} />
+                    <img src={s.fotos.length === 1 ? f.url : f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} draggable={false} onContextMenu={(e) => e.preventDefault()} />
                   </button>
-                  <figcaption>{credito(f)}{f.estado === "pendiente" && " · pendiente"}</figcaption>
+                  <figcaption>© <Credito autor={f.autor} red={false} />{f.estado === "pendiente" && " · pendiente"}</figcaption>
                   {i === 4 && s.fotos.length > 5 && <button className="fx-mosaico-mas" onClick={() => setGrande(4)}>+{s.fotos.length - 5} {s.fotos.length - 5 === 1 ? "foto" : "fotos"}</button>}
                 </figure>
               ))}
@@ -74,9 +76,9 @@ export default function FichaSpot() {
           {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p></div>}
           {fotografos.length > 0 && (
             <div className="fx-spot-fotografos">
-              <h2 className="fx-h4">Fotógrafos que han trabajado aquí</h2>
-              <ul>{fotografos.map((a) => <li key={a.url}><a href={a.url}>{a.nombre}</a></li>)}</ul>
-              <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>
+              <h2 className="fx-h4">Quiénes han fotografiado aquí</h2>
+              <ul>{fotografos.map((a) => <li key={a.url}><Link href={a.url}>{a.nombre}</Link>{a.red && <a href={a.red.url} target="_blank" rel="noopener" className="fx-red" onClick={() => contarSalida(a.red!.id)}>{a.red.etiqueta} ✓</a>}</li>)}</ul>
+              {conPagina && <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>}
             </div>
           )}
           <SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} />
@@ -119,6 +121,7 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => setArchivo(f[0])} />
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
+        <TusDerechos />
       <button className="fx-btn fx-btn-accent" disabled={!archivo}>Subir foto</button>
       <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
       {msg && <p role="status" className="fx-small">{msg}</p>}
@@ -139,12 +142,12 @@ function Visor({ fotos, i, nombre, cambiar }: { fotos: SpotFoto[]; i: number; no
     <div className="tp-visor" role="dialog" aria-modal="true" aria-label={`Fotos de ${nombre}`} onClick={() => cambiar(null)}>
       <div className="tp-visor-foto">
         <button className="tp-visor-x" aria-label="Cerrar">✕</button>
-        <img src={f.url} alt={`${nombre}, foto de ${f.autor.nombre}`} onClick={(e) => e.stopPropagation()} />
+        <img src={f.url} alt={`${nombre}, foto de ${f.autor.nombre}`} onClick={(e) => e.stopPropagation()} draggable={false} onContextMenu={(e) => e.preventDefault()} />
         {fotos.length > 1 && <>
           <button className="tp-visor-nav is-prev" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); ir(-1); }}>‹</button>
           <button className="tp-visor-nav is-next" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); ir(1); }}>›</button>
         </>}
-        <p className="fx-visor-pie">Foto: {f.autor.nombre}{fotos.length > 1 && ` · ${i + 1} de ${fotos.length}`}</p>
+        <p className="fx-visor-pie" onClick={(e) => e.stopPropagation()}>© <Credito autor={f.autor} /> · Todos los derechos son de su autor{fotos.length > 1 && ` · ${i + 1} de ${fotos.length}`}</p>
       </div>
     </div>
   );
