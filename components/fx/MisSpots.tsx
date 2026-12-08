@@ -9,14 +9,21 @@ const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado:
 
 // Pestaña del panel: los spots que propuso la persona y las fotos que sumó a spots de otros.
 export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean }) {
-  const [datos, setDatos] = useState<{ spots: Spot[]; aportes: { estado: string; nombre: string; slug: string }[] } | null>(null);
+  type MiFoto = { id: number; mini: string; estado: string; spot: string; slug: string };
+  const [datos, setDatos] = useState<{ spots: Spot[]; fotos: MiFoto[] } | null>(null);
   const [form, setForm] = useState(abrirForm);
   const [aviso, setAviso] = useState("");
   const cargar = async () => {
     const r = await fetch("/api/mis-spots.php", { credentials: "same-origin" }).catch(() => null);
-    setDatos(r?.ok ? await r.json() : { spots: [], aportes: [] });
+    setDatos(r?.ok ? await r.json() : { spots: [], fotos: [] });
   };
   useEffect(() => { cargar(); }, []);
+  const borrar = async (id: number) => {
+    if (!confirm("¿Borrar esta foto? Se quita del spot y no se puede recuperar.")) return;
+    const f = new FormData(); f.append("accion", "borrar_foto"); f.append("id", String(id));
+    const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
+    if (r?.ok) setDatos(await r.json()); else alert("No se pudo borrar.");
+  };
   if (!datos) return <p className="fx-muted">Cargando…</p>;
 
   if (form) return (
@@ -56,13 +63,19 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
           })}
         </ul>
       )}
-      {datos.aportes.length > 0 && (
-        <>
-          <h3 className="fx-h4">Fotos que sumaste a otros spots</h3>
-          <ul className="fx-spot-lista fx-spot-lista-mini">
-            {datos.aportes.map((a, i) => <li key={i}><Link href={`/fotografos/spots/${a.slug}/`}>{a.nombre}</Link><span className={`fx-estado fx-estado-${a.estado}`}>{etiqueta[a.estado] ?? a.estado}</span></li>)}
-          </ul>
-        </>
+      <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
+      <p className="fx-muted fx-small">Todas las que has subido, en tus spots y en los de otros. Solo tú (y nosotros, si algo no cumple) puedes borrarlas; las de otras personas no las puedes tocar.</p>
+      {datos.fotos.length === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
+        <ul className="fx-mis-fotos">
+          {datos.fotos.map((f) => (
+            <li key={f.id}>
+              <img src={f.mini} alt="" loading="lazy" />
+              <span className="fx-small">{f.slug ? <Link href={`/fotografos/spots/${f.slug}/`}>{f.spot}</Link> : f.spot}</span>
+              <span className={`fx-estado fx-estado-${f.estado}`}>{etiqueta[f.estado] ?? f.estado}</span>
+              <button className="fx-btn fx-btn-ghost" onClick={() => borrar(f.id)}>Borrar</button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

@@ -587,3 +587,8 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-spot-fotos figure button { margin: 0; }
 .fx-spot-fotos figcaption { font-size: .8rem; color: var(--sl-muted); margin-top: 6px; }
 .fx-spot-fotos figcaption a, .fx-detail-head a { color: var(--sl-accent); }
+.fx-mis-fotos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.fx-mis-fotos li { display: grid; gap: 6px; align-content: start; }
+.fx-mis-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.fx-mis-fotos .fx-estado { justify-self: start; }
+.fx-mis-fotos .fx-btn { padding: 6px 12px; font-size: .85rem; justify-self: start; }

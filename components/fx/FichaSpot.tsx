@@ -106,6 +106,7 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => setArchivo(f[0])} />
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
       <button className="fx-btn fx-btn-accent" disabled={!archivo}>Subir foto</button>
+      <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
       {msg && <p role="status" className="fx-small">{msg}</p>}
     </form>
   );

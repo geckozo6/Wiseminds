@@ -15,10 +15,13 @@ $mios = function () use ($pdo, $id): array {
   $q = $pdo->prepare('SELECT * FROM spots WHERE cliente_id = ? ORDER BY creado DESC');
   $q->execute([$id]);
   $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true)], $q->fetchAll());
-  // Fotos que subió a spots de otros.
-  $q = $pdo->prepare("SELECT f.estado, s.nombre, s.slug FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND (s.cliente_id IS NULL OR s.cliente_id <> ?) ORDER BY f.id DESC LIMIT 50");
-  $q->execute([$id, $id]);
-  return ['spots' => $spots, 'aportes' => $q->fetchAll()];
+  // Todas las fotos que subió (en sus spots y en los de otros): son las únicas que puede borrar.
+  $q = $pdo->prepare("SELECT f.id, f.archivo, f.estado, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+    WHERE f.cliente_id = ? AND f.estado <> 'rechazada' ORDER BY f.id DESC LIMIT 300");
+  $q->execute([$id]);
+  $fotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'], 'estado' => $f['estado'],
+    'spot' => $f['nombre'], 'slug' => $f['spot_estado'] === 'publicado' ? $f['slug'] : ''], $q->fetchAll());
+  return ['spots' => $spots, 'fotos' => $fotos];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $mios());
 
@@ -77,6 +80,19 @@ if ($accion === 'foto') {
   if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
   $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2]]);
   evento($pdo, $id, 'spot_foto', $s['nombre']);
+  responder(200, ['ok' => true] + $mios());
+}
+
+if ($accion === 'borrar_foto') {
+  // Solo sus propias fotos: la condición cliente_id = yo impide tocar las de otros, aunque el spot sea suyo.
+  $q = $pdo->prepare('SELECT id, archivo FROM spot_fotos WHERE id = ? AND cliente_id = ?');
+  $q->execute([(int)($_POST['id'] ?? 0), $id]);
+  $f = $q->fetch();
+  if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
+  $pdo->prepare('DELETE FROM spot_fotos WHERE id = ?')->execute([$f['id']]);
+  $base = dir_datos() . '/spots/' . $f['archivo'];
+  @unlink($base); @unlink("$base-t");
+  evento($pdo, $id, 'spot_foto_borrada');
   responder(200, ['ok' => true] + $mios());
 }
 
