@@ -533,9 +533,9 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 .fx-dot-libre { background: #e9a35a; } .fx-dot-renta { background: #2f7a5b; }
 .fx-spot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 18px; margin: 30px 0 10px; }
-.fx-spot-card { position: relative; display: grid; gap: 10px; }
+.fx-spot-card { position: relative; display: grid; gap: 10px; align-content: start; grid-template-columns: minmax(0, 1fr); }
 .fx-spot-card img, 
-.fx-spot-card .fx-spot-sinfoto { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; }
+.fx-spot-card .fx-spot-sinfoto { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; align-self: start; min-width: 0; }
 .fx-spot-sinfoto { display: grid; place-items: center; background: var(--sl-soft); color: var(--sl-muted); font-size: .82rem; border-radius: 12px; }
 .fx-spot-card h3 { font-family: var(--fx-display); font-weight: 400; font-size: 1.35rem; margin: 2px 0 0; line-height: 1.15; }
 .fx-spot-card .fx-stretch { color: inherit; text-decoration: none; }
