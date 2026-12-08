@@ -1,0 +1,81 @@
+<?php
+// Backoffice de spots: revisar lo pendiente, editar (incluida la ubicación), aprobar o rechazar, e importar la lista de Google.
+declare(strict_types=1);
+require dirname(__DIR__) . '/inc/base.php';
+
+$pdo = exigir_db();
+exigir_admin($pdo);
+$lista = function () use ($pdo): array {
+  $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id
+    ORDER BY s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
+  $fotos = $pdo->query("SELECT f.*, s.nombre AS spot, c.nombre AS autor, c.datos FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+    LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'pendiente' AND s.estado = 'publicado' ORDER BY f.id")->fetchAll();
+  return [
+    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de($s), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
+      'fotos' => $s['estado'] === 'pendiente' ? fotos_spot($pdo, (int)$s['id'], true) : []], $spots),
+    'fotos' => array_map(fn($f) => ['id' => (int)$f['id'], 'spot' => $f['spot'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'autor' => autor_de($f)], $fotos),
+  ];
+};
+if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $lista());
+
+exigir_post();
+$d = cuerpo_json(400000);
+$accion = (string)($d['accion'] ?? '');
+$spot = function (int $sid) use ($pdo): array {
+  $q = $pdo->prepare('SELECT s.*, c.correo FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.id = ?');
+  $q->execute([$sid]);
+  $s = $q->fetch();
+  if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
+  return $s;
+};
+
+if ($accion === 'resolver') {
+  $co = coords_de_google(mb_substr(trim((string)($d['url'] ?? '')), 0, 500));
+  responder(200, ['ok' => true, 'lat' => $co[0] ?? null, 'lng' => $co[1] ?? null]);
+}
+
+if ($accion === 'editar') {
+  $s = $spot((int)($d['id'] ?? 0));
+  [$n, $err] = leer_spot($d, true);
+  if ($err) responder(400, ['ok' => false, 'error' => $err]);
+  $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=? WHERE id=?')
+    ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $s['id']]);
+} elseif (in_array($accion, ['aprobar', 'rechazar', 'ocultar'], true)) {
+  $s = $spot((int)($d['id'] ?? 0));
+  if ($accion === 'aprobar' && ($s['lat'] === null || $s['lng'] === null)) responder(400, ['ok' => false, 'error' => 'ubicacion']);
+  $estado = ['aprobar' => 'publicado', 'rechazar' => 'rechazado', 'ocultar' => 'oculto'][$accion];
+  $motivo = mb_substr(trim((string)($d['motivo'] ?? '')), 0, 1000);
+  $pdo->prepare('UPDATE spots SET estado = ?, motivo = ? WHERE id = ?')->execute([$estado, $motivo ?: null, $s['id']]);
+  if ($accion === 'aprobar') $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada' WHERE spot_id = ? AND estado = 'pendiente' AND cliente_id <=> ?")->execute([$s['id'], $s['cliente_id']]);
+  if ($s['correo'] && $s['estado'] === 'pendiente' && $accion !== 'ocultar') {
+    $txt = $accion === 'aprobar'
+      ? "Tu spot «{$s['nombre']}» ya está en el mapa de Hora Dorada:\n\n" . url_base() . "/fotografos/spots/{$s['slug']}/\n\nGracias por compartirlo."
+      : "Revisamos tu spot «{$s['nombre']}» y por ahora no lo publicamos." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nSi quieres, corrígelo y vuelve a proponerlo desde tu panel.";
+    enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
+  }
+  evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
+} elseif ($accion === 'foto') {
+  $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
+  $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);
+} elseif ($accion === 'importar') {
+  // Filas ya revisadas en el navegador: {nombre, nota, lat, lng, ciudad, entidad, google}. Se publican directo (las curó el admin).
+  $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 500);
+  $ins = $pdo->prepare("INSERT INTO spots (slug, nombre, lat, lng, ciudad, entidad, descripcion, google, estado) VALUES (?,?,?,?,?,?,?,?,?)");
+  $ya = $pdo->prepare('SELECT COUNT(*) FROM spots WHERE google = ? OR (ABS(lat - ?) < 0.0003 AND ABS(lng - ?) < 0.0003)');
+  $hechos = 0; $repetidos = 0;
+  foreach ($filas as $f) {
+    if (!is_array($f)) continue;
+    $f['entidad'] = in_array($f['entidad'] ?? '', ENTIDADES, true) ? $f['entidad'] : '';
+    [$n, $err] = leer_spot(['nombre' => $f['nombre'] ?? '', 'lat' => $f['lat'] ?? null, 'lng' => $f['lng'] ?? null, 'ciudad' => $f['ciudad'] ?? '', 'entidad' => $f['entidad'], 'descripcion' => $f['nota'] ?? ''], true);
+    if ($err) continue;
+    $g = mb_substr(trim((string)($f['google'] ?? '')), 0, 500);
+    $ya->execute([$g ?: '-', $n['lat'] ?? 999, $n['lng'] ?? 999]);
+    if ((int)$ya->fetchColumn() > 0) { $repetidos++; continue; }
+    $ins->execute([slug_libre($pdo, $n['nombre']), $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['descripcion'], $g ?: null, $n['lat'] === null ? 'pendiente' : 'publicado']);
+    $hechos++;
+  }
+  responder(200, ['ok' => true, 'importados' => $hechos, 'repetidos' => $repetidos] + $lista());
+} else {
+  responder(400, ['ok' => false, 'error' => 'accion']);
+}
+responder(200, ['ok' => true] + $lista());

@@ -27,13 +27,13 @@ export default async function Page({ params }: Props) {
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/#locaciones">Locaciones</Link> / <span>{l.name}</span></nav>
+          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <Link href="/fotografos/#locaciones">En renta</Link> / <span>{l.name}</span></nav>
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">{l.zona}</p>
               <h1 className="fx-h1">{l.name}</h1>
             </div>
-            <div className="fx-detail-actions"><Ejemplo>Locación de muestra</Ejemplo><Guardar slug={l.slug} name={l.name} /></div>
+            <div className="fx-detail-actions"><Ejemplo>Espacio de muestra</Ejemplo><Guardar slug={l.slug} name={l.name} /></div>
           </div>
           <img className="fx-detail-img" src={l.img} alt={l.alt} width={800} height={584} />
           <div className="fx-detail-grid">

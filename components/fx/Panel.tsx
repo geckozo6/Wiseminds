@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/lib/fotografos";
 import { revisarTexto, sector } from "@/lib/sitiolisto";
+import { reducir } from "./reducir";
+import MisSpots from "./MisSpots";
 
 type Perfil = Record<string, string>;
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
 type Album = { id: number; nombre: string };
-type Yo = { correo: string; estado: string; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[] };
+type Yo = { correo: string; estado: string; sector: string; panel: boolean; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[] };
 
 const mxn = (v: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(v);
 
@@ -23,17 +25,6 @@ const errores: Record<string, string> = {
   tipo: "Solo fotos JPG, PNG o WebP.",
   margen: "El margen va en números, de 0 a 300.",
 };
-
-// Reduce la foto en el navegador antes de subirla (más rápido y sin chocar con los límites del hosting).
-async function reducir(archivo: File, lado = 2400): Promise<Blob> {
-  const bmp = await createImageBitmap(archivo);
-  const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k);
-  c.height = Math.round(bmp.height * k);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("imagen"))), "image/jpeg", 0.9));
-}
 
 export default function Panel() {
   const [yo, setYo] = useState<Yo | null | undefined>(undefined);
@@ -70,7 +61,7 @@ function Entrar({ aviso }: { aviso: string }) {
         <p className="fx-eyebrow">Panel de clientes</p>
         <h1 className="fx-h1">Administra <em>tu página</em></h1>
         {listo ? (
-          <p className="fx-lead fx-lead-dark" role="status">Te mandamos un correo. Si tu panel ya está abierto, trae un enlace para entrar (vence en 15 minutos); si tu registro sigue en revisión, te explicamos en qué va. Revisa también tu carpeta de spam.</p>
+          <p className="fx-lead fx-lead-dark" role="status">Si tu correo está registrado, te llegó un enlace para entrar. Vence en 15 minutos. Revisa también tu carpeta de spam.</p>
         ) : (
           <form onSubmit={enviar} className="fx-book">
             <p className="fx-muted">Escribe el correo con el que te registraste y te mandamos un enlace para entrar, sin contraseña.</p>
@@ -87,27 +78,44 @@ function Entrar({ aviso }: { aviso: string }) {
           <span className="fx-sello">Fotógrafos</span>
           <p>Con tu plan activo: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
         </div>
-        <div className="fx-acceso-op fx-para-dueno">
-          <span className="fx-sello">Dueños de locaciones</span>
-          <p>Todavía no hay panel para dueños. Las solicitudes de reserva de tu espacio te llegan por correo y las confirmamos contigo.</p>
+        <div className="fx-acceso-op">
+          <span className="fx-sello">Comunidad</span>
+          <p>Cualquiera que se registre: propones spots y subes tus fotos al mapa. ¿No tienes cuenta? <Link href="/fotografos/spots/agregar/">Créala aquí</Link>.</p>
         </div>
-        <p className="fx-muted fx-small">¿Aún no eres cliente? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">publica tu locación</Link>.</p>
+        <div className="fx-acceso-op fx-para-dueno">
+          <span className="fx-sello">Espacios en renta</span>
+          <p>Todavía no hay panel para quien renta su espacio. Las solicitudes de reserva te llegan por correo y las confirmamos contigo.</p>
+        </div>
+        <p className="fx-muted fx-small">¿Aún no eres cliente? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">renta tu espacio</Link>.</p>
       </aside>
     </div>
   );
 }
 
+// Aviso para quien entra sin página habilitada (comunidad, registro en revisión o espacio en renta).
+function AvisoSinPanel({ yo }: { yo: Yo }) {
+  const t = yo.sector === "fotografos"
+    ? <>Tu registro de fotógrafo está en revisión. Tu página se habilita aquí mismo cuando confirmemos tu plan; mientras, ya puedes compartir spots.</>
+    : yo.sector === "locaciones"
+      ? <>Estamos revisando tu espacio en renta; las solicitudes de reserva te llegan por correo. Mientras, puedes compartir spots.</>
+      : <>Eres parte de la comunidad. ¿Quieres tu propia página de fotógrafo con reservas? <Link href="/fotografos/empezar/">Arma tu sitio</Link>.</>;
+  return <p className="fx-nota-panel">{t}</p>;
+}
+
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
-  const [tab, setTab] = useState<Tab>("resumen");
+  const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
+  const [tab, setTab] = useState<Tab>(!yo.panel ? "spots" : inicial ?? "resumen");
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
-  const enlace = yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
-  const tabs: [Tab, string, number?][] = [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"]];
+  const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
+  const tabs: [Tab, string, number?][] = yo.panel
+    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["spots", "Spots"]]
+    : [["spots", "Mis spots"]];
   return (
     <div>
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{yo.correo}</p>
-          <h1 className="fx-h1">{yo.perfil.nombre || "Tu panel"}</h1>
+          <h1 className="fx-h1">{yo.perfil.nombre || "Tu cuenta"}</h1>
         </div>
         <div className="fx-detail-actions">
           {enlace && <a className="fx-btn fx-btn-ghost" href={`/fotografos/perfil/?u=${yo.perfil.slug}`} target="_blank">{yo.publico ? "Ver mi página" : "Vista previa"}</a>}
@@ -119,7 +127,9 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
-      {tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
+      {!yo.panel && <AvisoSinPanel yo={yo} />}
+      {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
+      {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}
       {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
@@ -129,7 +139,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "fotos" | "diseno" | "impresiones";
+type Tab = "resumen" | "reservas" | "perfil" | "fotos" | "diseno" | "impresiones" | "spots";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {

@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import SpotsBo from "./SpotsBo";
 
 type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
 type Detalle = { cliente: Cliente & { datos: Record<string, string>; notas: string | null }; eventos: { tipo: string; detalle: string | null; creado: string }[]; fotos: { id: number; mini: string; portada: boolean }[] };
 
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
 const post = (ruta: string, body: unknown) => api(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const sectores: Record<string, string> = { fotografos: "Fotógrafos", locaciones: "Locaciones", consultorio: "Salud", legal: "Legal" };
+const sectores: Record<string, string> = { fotografos: "Fotógrafos", locaciones: "Espacios en renta", comunidad: "Comunidad", consultorio: "Salud", legal: "Legal" };
 const fecha = (s: string) => new Date(s.replace(" ", "T")).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Backoffice() {
@@ -43,18 +44,19 @@ function Entrar() {
 }
 
 function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
-  const [vista, setVista] = useState<"clientes" | "reservas">("clientes");
+  const [vista, setVista] = useState<"clientes" | "reservas" | "spots">("clientes");
   return (
     <div className="bo">
       <div className="bo-top">
         <div className="bo-vistas" role="tablist">
           <button role="tab" aria-selected={vista === "clientes"} onClick={() => setVista("clientes")}>Clientes</button>
           <button role="tab" aria-selected={vista === "reservas"} onClick={() => setVista("reservas")}>Reservas</button>
+          <button role="tab" aria-selected={vista === "spots"} onClick={() => setVista("spots")}>Spots</button>
         </div>
         <span className="sl-muted">{props.admin}</span>
         <button className="sl-btn sl-btn-ghost" onClick={props.salir}>Salir</button>
       </div>
-      {vista === "clientes" ? <Clientes {...props} /> : <ReservasBo />}
+      {vista === "clientes" ? <Clientes {...props} /> : vista === "reservas" ? <ReservasBo /> : <SpotsBo />}
     </div>
   );
 }

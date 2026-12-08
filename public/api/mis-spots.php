@@ -1,0 +1,83 @@
+<?php
+// Spots de quien tiene sesión: verlos, proponer uno nuevo (con fotos) y sumar fotos a un spot publicado.
+// Todo lo nuevo queda "pendiente" hasta que el admin lo aprueba.
+declare(strict_types=1);
+require __DIR__ . '/inc/base.php';
+
+const AVISOS = 'contacto@wiseminds.mx';
+const MAX_FOTOS_SPOT = 6;
+
+$pdo = exigir_db();
+$c = exigir_miembro($pdo);
+$id = (int)$c['id'];
+
+$mios = function () use ($pdo, $id): array {
+  $q = $pdo->prepare('SELECT * FROM spots WHERE cliente_id = ? ORDER BY creado DESC');
+  $q->execute([$id]);
+  $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true)], $q->fetchAll());
+  // Fotos que subió a spots de otros.
+  $q = $pdo->prepare("SELECT f.estado, s.nombre, s.slug FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND (s.cliente_id IS NULL OR s.cliente_id <> ?) ORDER BY f.id DESC LIMIT 50");
+  $q->execute([$id, $id]);
+  return ['spots' => $spots, 'aportes' => $q->fetchAll()];
+};
+if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $mios());
+
+exigir_post();
+$accion = (string)($_POST['accion'] ?? '');
+$nombre = perfil($c)['nombre'] ?: $c['correo'];
+
+if ($accion === 'resolver') {
+  // Liga de Google Maps -> coordenadas, para poner el pin.
+  if (!limite_ip('resolver', 30)) responder(429, ['ok' => false, 'error' => 'limite']);
+  $co = coords_de_google(mb_substr(trim((string)($_POST['url'] ?? '')), 0, 500));
+  if (!$co) responder(400, ['ok' => false, 'error' => 'liga']);
+  if (!en_mexico($co[0], $co[1])) responder(400, ['ok' => false, 'error' => 'fuera']);
+  responder(200, ['ok' => true, 'lat' => $co[0], 'lng' => $co[1]]);
+}
+
+if ($accion === 'crear') {
+  if (!limite_ip('spots', 10)) responder(429, ['ok' => false, 'error' => 'limite']);
+  if (($_POST['derechos'] ?? '') !== '1') responder(400, ['ok' => false, 'error' => 'derechos']);
+  [$s, $err] = leer_spot($_POST);
+  if ($err) responder(400, ['ok' => false, 'error' => $err]);
+  $archivos = $_FILES['fotos'] ?? null;
+  $n = is_array($archivos['name'] ?? null) ? count($archivos['name']) : 0;
+  if ($n < 1) responder(400, ['ok' => false, 'error' => 'fotos']);
+  // Evita duplicados obvios: otro spot a menos de ~80 m.
+  $q = $pdo->prepare("SELECT slug FROM spots WHERE estado <> 'rechazado' AND ABS(lat - ?) < 0.0008 AND ABS(lng - ?) < 0.0008 LIMIT 1");
+  $q->execute([$s['lat'], $s['lng']]);
+  if ($dup = $q->fetchColumn()) responder(400, ['ok' => false, 'error' => 'duplicado', 'slug' => $dup]);
+  $pdo->prepare('INSERT INTO spots (slug, cliente_id, nombre, lat, lng, ciudad, entidad, categoria, luz, acceso, costo, descripcion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    ->execute([slug_libre($pdo, $s['nombre']), $id, $s['nombre'], $s['lat'], $s['lng'], $s['ciudad'], $s['entidad'], $s['categoria'], $s['luz'], $s['acceso'], $s['costo'], $s['descripcion']]);
+  $spot = (int)$pdo->lastInsertId();
+  $subidas = 0;
+  for ($i = 0; $i < min($n, MAX_FOTOS_SPOT); $i++) {
+    $r = guardar_foto_spot(['error' => $archivos['error'][$i], 'tmp_name' => $archivos['tmp_name'][$i]]);
+    if (!is_array($r)) continue;
+    $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$spot, $id, $r[0], $r[1], $r[2]]);
+    $subidas++;
+  }
+  if (!$subidas) { $pdo->prepare('DELETE FROM spots WHERE id = ?')->execute([$spot]); responder(400, ['ok' => false, 'error' => 'tipo']); }
+  evento($pdo, $id, 'spot_propuesto', $s['nombre']);
+  enviar_correo(AVISOS, "Spot nuevo por revisar: {$s['nombre']}", "$nombre ({$c['correo']}) propuso el spot «{$s['nombre']}» ({$s['ciudad']}, {$s['entidad']}) con $subidas foto(s).\n\nRevísalo en el backoffice: " . url_base() . "/admin/");
+  responder(200, ['ok' => true] + $mios());
+}
+
+if ($accion === 'foto') {
+  if (!limite_ip('spot_fotos', 20)) responder(429, ['ok' => false, 'error' => 'limite']);
+  if (($_POST['derechos'] ?? '') !== '1') responder(400, ['ok' => false, 'error' => 'derechos']);
+  $q = $pdo->prepare("SELECT id, nombre, cliente_id FROM spots WHERE id = ? AND (estado = 'publicado' OR cliente_id = ?)");
+  $q->execute([(int)($_POST['spot'] ?? 0), $id]);
+  $s = $q->fetch();
+  if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
+  $n = $pdo->prepare('SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND cliente_id = ?');
+  $n->execute([$s['id'], $id]);
+  if ((int)$n->fetchColumn() >= MAX_FOTOS_SPOT) responder(400, ['ok' => false, 'error' => 'maximo']);
+  $r = guardar_foto_spot($_FILES['foto'] ?? []);
+  if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
+  $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2]]);
+  evento($pdo, $id, 'spot_foto', $s['nombre']);
+  responder(200, ['ok' => true] + $mios());
+}
+
+responder(400, ['ok' => false, 'error' => 'accion']);

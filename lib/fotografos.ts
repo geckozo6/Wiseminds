@@ -13,6 +13,8 @@ export type Locacion = {
   slug: string;
   name: string;
   zona: string;
+  lat: number; // Aproximada (zona), para el mapa de spots.
+  lng: number;
   img: string;
   alt: string;
   precioHora: number;
@@ -41,6 +43,7 @@ export const locaciones: Locacion[] = [
     slug: "terraza-pena-de-bernal",
     name: "Terraza con vista a la Peña",
     zona: "Bernal, Querétaro",
+    lat: 20.7403, lng: -99.9416,
     img: img("loc-terraza"),
     alt: "Terraza con mesas y sombrillas sobre los techos de un pueblo",
     precioHora: 900,
@@ -66,6 +69,7 @@ export const locaciones: Locacion[] = [
     slug: "escalera-de-concreto",
     name: "Escalera de concreto y ladrillo",
     zona: "Coyoacán, Ciudad de México",
+    lat: 19.3500, lng: -99.1620,
     img: img("loc-loft"),
     alt: "Escalera de concreto aparente junto a un muro de ladrillo",
     precioHora: 600,
@@ -83,6 +87,7 @@ export const locaciones: Locacion[] = [
     slug: "azotea-chapultepec",
     name: "Azotea con vista a Chapultepec",
     zona: "Polanco, Ciudad de México",
+    lat: 19.4330, lng: -99.1960,
     img: img("loc-skyline"),
     alt: "Vista al atardecer del bosque, la rueda de la fortuna y los edificios de la ciudad",
     precioHora: 1200,
@@ -100,6 +105,7 @@ export const locaciones: Locacion[] = [
     slug: "patio-de-murales",
     name: "Patio de murales",
     zona: "Centro, Ciudad de México",
+    lat: 19.4326, lng: -99.1332,
     img: img("mural-1"),
     alt: "Mural en rojo, amarillo y verde con bocinas pintadas",
     precioHora: 450,

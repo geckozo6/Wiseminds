@@ -13,12 +13,12 @@ export default function Locaciones({ items }: { items: Locacion[] }) {
   const lista = vista === "todas" ? items : items.filter((l) => guardadas.includes(l.slug));
   return (
     <>
-      <div className="fx-tabs" role="tablist" aria-label="Filtrar locaciones">
+      <div className="fx-tabs" role="tablist" aria-label="Filtrar espacios">
         <button role="tab" aria-selected={vista === "todas"} onClick={() => setVista("todas")}>Todas <span>{items.length}</span></button>
         <button role="tab" aria-selected={vista === "guardadas"} onClick={() => setVista("guardadas")}>Guardadas <span>{guardadas.length}</span></button>
       </div>
       {lista.length === 0 ? (
-        <p className="fx-empty">Aún no guardas ninguna. Toca el corazón de una locación para tenerla a la mano.</p>
+        <p className="fx-empty">Aún no guardas ninguna. Toca el corazón de un espacio para tenerla a la mano.</p>
       ) : (
         <div className="fx-loc-grid">
           {lista.map((l) => (

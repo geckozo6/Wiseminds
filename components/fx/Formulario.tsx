@@ -18,8 +18,8 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
         ["Tiempo", `${pasos} pasos, unos 5 minutos`],
       ]
     : [
-        ["Es para", "Dueños de azoteas, terrazas, estudios o patios"],
-        ["Obtienes", "Tu espacio en el catálogo, rentado por hora"],
+        ["Es para", "Quien tiene una azotea, terraza, estudio, casa o patio fotogénico"],
+        ["Obtienes", "Tu espacio en el mapa de spots, rentado por hora"],
         ["Condiciones", "Te las enviamos al revisar tu espacio"],
         ["Tiempo", `${pasos} pasos, unos 4 minutos`],
       ];
@@ -28,10 +28,10 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
       <Encabezado />
       <main id="contenido" className="fx-form-pagina">
         <div className="fx-wrap">
-          <nav className="fx-migas" aria-label="Ruta"><Link href="/fotografos/">Hora Dorada</Link> <span>›</span> {foto ? "Para fotógrafos" : "Para dueños de locaciones"}</nav>
+          <nav className="fx-migas" aria-label="Ruta"><Link href="/fotografos/">Hora Dorada</Link> <span>›</span> {foto ? "Para fotógrafos" : "Renta tu espacio"}</nav>
           <header className="fx-form-cabeza">
-            <span className="fx-sello">{foto ? "Formulario para fotógrafos" : "Formulario para dueños de locaciones"}</span>
-            <h1 className="fx-h1">{foto ? <>Arma tu sitio <em>de fotógrafo</em></> : <>Publica tu <em>locación</em></>}</h1>
+            <span className="fx-sello">{foto ? "Formulario para fotógrafos" : "Formulario para rentar tu espacio"}</span>
+            <h1 className="fx-h1">{foto ? <>Arma tu sitio <em>de fotógrafo</em></> : <>Renta tu <em>espacio</em></>}</h1>
             <p className="fx-lead fx-lead-dark">
               {foto
                 ? "Contesta las preguntas y a la derecha ves cómo queda tu página. Al enviar, te contactamos para el pago y la publicación."
@@ -42,7 +42,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
             </dl>
             <p className="fx-otro">
               {foto ? "¿Tienes un espacio para rentar y no eres fotógrafo?" : "¿Eres fotógrafo y quieres tu propio sitio?"}{" "}
-              <Link href={foto ? "/fotografos/publicar-locacion/" : "/fotografos/empezar/"}>{foto ? "Ve al formulario de locaciones →" : "Ve al formulario de fotógrafos →"}</Link>
+              <Link href={foto ? "/fotografos/publicar-locacion/" : "/fotografos/empezar/"}>{foto ? "Ve al formulario para rentar tu espacio →" : "Ve al formulario de fotógrafos →"}</Link>
               <br />¿Ya te registraste? No llenes esto otra vez: <Link href="/fotografos/cuenta/">entra a tu panel →</Link>
             </p>
           </header>

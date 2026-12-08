@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '5';
+  $VERSION = '6';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -195,6 +195,43 @@ function migrar(PDO $pdo): void {
     KEY estado (estado),
     KEY fecha (fecha)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v6: spots de la comunidad (lugares para fotografiar) y sus fotos. Se publican cuando el admin los aprueba.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spots (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(90) NOT NULL,
+    cliente_id INT UNSIGNED NULL,
+    estado VARCHAR(12) NOT NULL DEFAULT 'pendiente',
+    nombre VARCHAR(120) NOT NULL,
+    lat DECIMAL(9,6) NULL,
+    lng DECIMAL(9,6) NULL,
+    ciudad VARCHAR(80) NULL,
+    entidad VARCHAR(40) NULL,
+    categoria VARCHAR(20) NULL,
+    luz VARCHAR(20) NULL,
+    acceso VARCHAR(20) NULL,
+    costo VARCHAR(120) NULL,
+    descripcion TEXT NULL,
+    google VARCHAR(500) NULL,
+    motivo TEXT NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY slug (slug),
+    KEY estado (estado),
+    KEY cliente (cliente_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_fotos (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    spot_id INT UNSIGNED NOT NULL,
+    cliente_id INT UNSIGNED NULL,
+    archivo VARCHAR(40) NOT NULL,
+    ancho INT UNSIGNED NOT NULL,
+    alto INT UNSIGNED NOT NULL,
+    estado VARCHAR(12) NOT NULL DEFAULT 'pendiente',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY archivo (archivo),
+    KEY spot (spot_id),
+    KEY estado (estado)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -227,8 +264,8 @@ function exigir_post(): void {
   if (!es_local() && !in_array($_SERVER['HTTP_ORIGIN'] ?? '', ORIGENES_OK, true)) responder(403, ['ok' => false, 'error' => 'origen']);
 }
 
-function cuerpo_json(): array {
-  $d = json_decode((string)file_get_contents('php://input', false, null, 0, 50000), true);
+function cuerpo_json(int $max = 50000): array {
+  $d = json_decode((string)file_get_contents('php://input', false, null, 0, $max), true);
   return is_array($d) ? $d : [];
 }
 
@@ -245,14 +282,29 @@ function crear_sesion(PDO $pdo, int $cliente): void {
   setcookie(COOKIE, $codigo, ['expires' => $vence, 'path' => '/', 'secure' => !es_local(), 'httponly' => true, 'samesite' => 'Lax']);
 }
 
-// Cliente con sesión abierta, o null.
-function cliente_actual(PDO $pdo): ?array {
+// Cualquier persona registrada con sesión abierta (comunidad, registros en revisión o clientes), o null.
+function miembro_actual(PDO $pdo): ?array {
   $codigo = $_COOKIE[COOKIE] ?? '';
   if (!is_string($codigo) || !preg_match('/^[a-f0-9]{64}$/', $codigo)) return null;
   $q = $pdo->prepare('SELECT c.* FROM sesiones s JOIN clientes c ON c.id = s.cliente_id WHERE s.hash = ? AND s.vence > NOW()');
   $q->execute([hash('sha256', $codigo)]);
   $c = $q->fetch();
-  if (!$c || !in_array($c['estado'], ESTADOS_PANEL, true)) return null;
+  return $c && $c['estado'] !== 'cancelado' ? $c : null;
+}
+
+function tiene_panel(array $c): bool {
+  return $c['sector'] === 'fotografos' && in_array($c['estado'], ESTADOS_PANEL, true);
+}
+
+// Fotógrafo con panel de su página abierto, o null.
+function cliente_actual(PDO $pdo): ?array {
+  $c = miembro_actual($pdo);
+  return $c && tiene_panel($c) ? $c : null;
+}
+
+function exigir_miembro(PDO $pdo): array {
+  $c = miembro_actual($pdo);
+  if (!$c) responder(401, ['ok' => false, 'error' => 'sesion']);
   return $c;
 }
 
@@ -404,4 +456,139 @@ function exigir_admin(PDO $pdo): string {
   $a = admin_actual($pdo);
   if (!$a) responder(401, ['ok' => false, 'error' => 'sesion']);
   return $a;
+}
+
+// ---- Spots ----
+const ENTIDADES = ['Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua', 'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero', 'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos', 'Nayarit', 'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas'];
+const CATEGORIAS = ['urbano', 'naturaleza', 'arte', 'arquitectura', 'playa', 'mirador', 'pueblo', 'otro'];
+const LUCES = ['amanecer', 'manana', 'tarde', 'atardecer', 'noche', 'todo'];
+const ACCESOS = ['libre', 'entrada', 'permiso'];
+
+// México continental aproximado: sirve para descartar puntos fuera del país.
+function en_mexico(float $lat, float $lng): bool {
+  return $lat >= 14.3 && $lat <= 32.8 && $lng >= -118.6 && $lng <= -86.5;
+}
+
+function slug_de(string $texto): string {
+  $t = mb_strtolower(trim($texto));
+  $t = strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+  $t = trim((string)preg_replace('/[^a-z0-9]+/', '-', $t), '-');
+  return substr($t !== '' ? $t : 'spot', 0, 70);
+}
+
+function slug_libre(PDO $pdo, string $nombre): string {
+  $base = slug_de($nombre);
+  $q = $pdo->prepare('SELECT COUNT(*) FROM spots WHERE slug = ?');
+  for ($i = 1; ; $i++) {
+    $s = $i === 1 ? $base : "$base-$i";
+    $q->execute([$s]);
+    if ((int)$q->fetchColumn() === 0) return $s;
+  }
+}
+
+// Fotos de un spot: aprobadas (o todas, para el admin y el autor).
+function fotos_spot(PDO $pdo, int $spot, bool $todas = false): array {
+  $q = $pdo->prepare('SELECT f.id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, c.nombre AS autor, c.datos FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.spot_id = ?' . ($todas ? '' : " AND f.estado = 'publicada'") . ' ORDER BY f.id');
+  $q->execute([$spot]);
+  return array_map(fn($f) => [
+    'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'],
+    'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f),
+  ], $q->fetchAll());
+}
+
+// Nombre público de quien subió algo, con liga a su página si es fotógrafo publicado.
+function autor_de(array $f): array {
+  if (!$f['cliente_id']) return ['nombre' => 'Hora Dorada', 'url' => ''];
+  $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
+  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo'), 'url' => ''];
+}
+
+function spot_publico(array $s): array {
+  return [
+    'id' => (int)$s['id'], 'slug' => $s['slug'], 'nombre' => $s['nombre'], 'estado' => $s['estado'],
+    'lat' => $s['lat'] !== null ? (float)$s['lat'] : null, 'lng' => $s['lng'] !== null ? (float)$s['lng'] : null,
+    'ciudad' => (string)$s['ciudad'], 'entidad' => (string)$s['entidad'], 'categoria' => (string)$s['categoria'],
+    'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
+  ];
+}
+
+// Valida los campos de un spot que manda un miembro o el admin. Devuelve [datos, error].
+function leer_spot(array $d, bool $admin = false): array {
+  $t = fn($k, $max) => mb_substr(trim(strip_tags((string)($d[$k] ?? ''))), 0, $max);
+  $s = [
+    'nombre' => $t('nombre', 120), 'ciudad' => $t('ciudad', 80), 'entidad' => $t('entidad', 40), 'categoria' => $t('categoria', 20),
+    'luz' => $t('luz', 20), 'acceso' => $t('acceso', 20), 'costo' => $t('costo', 120), 'descripcion' => $t('descripcion', 2000),
+  ];
+  $lat = is_numeric($d['lat'] ?? null) ? (float)$d['lat'] : null;
+  $lng = is_numeric($d['lng'] ?? null) ? (float)$d['lng'] : null;
+  if (mb_strlen($s['nombre']) < 3) return [null, 'nombre'];
+  if ($lat === null || $lng === null || !en_mexico($lat, $lng)) { if (!$admin) return [null, 'ubicacion']; $lat = $lng = null; }
+  foreach (['entidad' => ENTIDADES, 'categoria' => CATEGORIAS, 'luz' => LUCES, 'acceso' => ACCESOS] as $k => $ok) {
+    if ($s[$k] !== '' && !in_array($s[$k], $ok, true)) return [null, $k];
+  }
+  if (!$admin && ($s['entidad'] === '' || $s['categoria'] === '' || $s['acceso'] === '')) return [null, 'faltan'];
+  if (!$admin && mb_strlen($s['descripcion']) < 40) return [null, 'descripcion'];
+  $s['lat'] = $lat; $s['lng'] = $lng;
+  return [$s, ''];
+}
+
+// Guarda una foto subida para un spot (re-codificada, sin EXIF). Devuelve [archivo, ancho, alto] o un error.
+function guardar_foto_spot(array $f): array|string {
+  if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
+  $info = @getimagesize($f['tmp_name']);
+  if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) return 'tipo';
+  $img = @imagecreatefromstring((string)file_get_contents($f['tmp_name']));
+  if (!$img) return 'imagen';
+  $esc = function (GdImage $i, int $max): GdImage {
+    $w = imagesx($i); $h = imagesy($i); $k = min(1, $max / max($w, $h));
+    if ($k >= 1) return $i;
+    $n = imagecreatetruecolor((int)round($w * $k), (int)round($h * $k));
+    imagecopyresampled($n, $i, 0, 0, 0, 0, imagesx($n), imagesy($n), $w, $h);
+    return $n;
+  };
+  $g = $esc($img, 2000);
+  $nombre = bin2hex(random_bytes(12));
+  $dir = dir_datos() . '/spots';
+  if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  $ok = fn(GdImage $i, string $r) => function_exists('imagewebp') ? imagewebp($i, $r, 80) : imagejpeg($i, $r, 85);
+  if (!$ok($g, "$dir/$nombre") || !$ok($esc($g, 640), "$dir/$nombre-t")) return 'guardar';
+  return [$nombre, imagesx($g), imagesy($g)];
+}
+
+// Coordenadas desde una liga de Google Maps (larga o corta). Sigue redirecciones solo dentro de Google.
+function coords_de_google(string $url): ?array {
+  $buscar = function (string $t): ?array {
+    foreach (['/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/', '/@(-?\d+\.\d+),(-?\d+\.\d+)/', '/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/', '/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/'] as $re) {
+      if (preg_match($re, $t, $m)) return [(float)$m[1], (float)$m[2]];
+    }
+    return null;
+  };
+  if ($c = $buscar($url)) return $c;
+  if (!function_exists('curl_init')) return null;
+  $permitido = fn(string $u) => (bool)preg_match('#^https://(maps\.app\.goo\.gl|goo\.gl|(www\.)?google\.com(\.mx)?|maps\.google\.com(\.mx)?)/#', $u);
+  for ($i = 0; $i < 5 && $permitido($url); $i++) {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 8, CURLOPT_MAXFILESIZE => 2000000,
+      CURLOPT_HTTPHEADER => ['Accept-Language: es-MX'], CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; HoraDorada/1.0)']);
+    $cuerpo = (string)curl_exec($ch);
+    $destino = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+    curl_close($ch);
+    if ($destino) { if ($c = $buscar($destino)) return $c; $url = $destino; continue; }
+    return $buscar(substr($cuerpo, 0, 2000000));
+  }
+  return null;
+}
+
+
+// Manda un enlace de entrada (máximo 3 cada 15 minutos por persona).
+function enviar_enlace(PDO $pdo, int $id, string $correo, string $intro = 'Entra a Hora Dorada con este enlace.'): void {
+  $r = $pdo->prepare('SELECT COUNT(*) FROM accesos WHERE cliente_id = ? AND creado > NOW() - INTERVAL 15 MINUTE');
+  $r->execute([$id]);
+  if ((int)$r->fetchColumn() >= 3) return;
+  $codigo = bin2hex(random_bytes(32));
+  $pdo->prepare('INSERT INTO accesos (cliente_id, hash, vence) VALUES (?, ?, NOW() + INTERVAL 15 MINUTE)')->execute([$id, hash('sha256', $codigo)]);
+  $enlace = url_base() . '/api/entrar.php?t=' . $codigo;
+  enviar_correo($correo, 'Tu enlace para entrar a Hora Dorada',
+    "Hola:\n\n$intro Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nPara volver después: wiseminds.mx/panel\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
+  evento($pdo, $id, 'acceso_solicitado');
 }

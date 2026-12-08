@@ -193,7 +193,7 @@ export const sectores: Sector[] = [
       "Tus paquetes y precios desde, claros",
       "Solicitudes de sesión: confirmas y apartas con anticipo",
       "Tu perfil en la comunidad, donde te encuentran clientes",
-      "Reserva de locaciones de la comunidad para tus sesiones",
+      "Mapa de spots de la comunidad y espacios en renta para tus sesiones",
       "Alta y configuración de tu ficha en Google Business",
     ],
     // Propuesta inicial (por ajustar): portafolio con más imágenes y módulo opcional de renta de locación.
@@ -243,10 +243,10 @@ export const sectores: Sector[] = [
   {
     id: "locaciones",
     label: "Locaciones",
-    kicker: "Para dueños de espacios",
+    kicker: "Renta tu espacio",
     title: "Renta tu espacio a fotógrafos, por hora",
-    lead: "Publicas tu locación con tus reglas, horarios y precio. Los fotógrafos te mandan su solicitud; tú confirmas y se aparta con anticipo.",
-    who: "Dueños de azoteas, terrazas, casas, estudios y patios",
+    lead: "Publicas tu espacio con tus reglas, horarios y precio. Los fotógrafos te mandan su solicitud; tú confirmas y se aparta con anticipo.",
+    who: "Quien tiene una azotea, terraza, casa, estudio o patio fotogénico",
     incluye: [],
     setup: null,
     monthly: null,
@@ -254,7 +254,7 @@ export const sectores: Sector[] = [
       {
         title: "Tu espacio",
         campos: [
-          { k: "nombre", label: "Nombre de la locación", placeholder: "Ej. Terraza con vista a la Peña" },
+          { k: "nombre", label: "Nombre del espacio", placeholder: "Ej. Terraza con vista a la Peña" },
           { k: "tipo", label: "Tipo", type: "select", options: ["Azotea o terraza", "Casa", "Estudio", "Patio o jardín", "Otro"] },
           { k: "zona", label: "Zona", placeholder: "Ej. Bernal, Querétaro", help: "La dirección exacta solo se comparte al confirmar la reserva." },
           { k: "foto", label: "Foto de portada", type: "select", options: ["Terraza", "Concreto", "Azotea", "Murales"], help: "En el prototipo eliges una de muestra; después subes tus fotos." },
@@ -284,7 +284,7 @@ export const sectores: Sector[] = [
     siguiente: [
       { quien: "Nosotros", que: "revisamos tu espacio y te llamamos para validarlo." },
       { quien: "Tú", que: "nos mandas tus fotos y abres tu cuenta de cobro." },
-      { quien: "Juntos", que: "publicamos tu locación y la abrimos a reservas." },
+      { quien: "Juntos", que: "publicamos tu espacio y lo abrimos a reservas." },
     ],
   },
 ];

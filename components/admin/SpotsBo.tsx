@@ -1,0 +1,246 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
+import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from "@/lib/spots";
+
+const Mapa = dynamic(() => import("@/components/fx/Mapa"), { ssr: false });
+const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
+const post = (body: unknown) => api("spots.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+type SpotBo = Spot & { correo: string; google: string; fotos: SpotFoto[] };
+type FotoBo = { id: number; spot: string; mini: string; url: string; autor: { nombre: string } };
+type Datos = { spots: SpotBo[]; fotos: FotoBo[] };
+
+export default function SpotsBo() {
+  const [d, setD] = useState<Datos | null>(null);
+  const [vista, setVista] = useState<"revisar" | "todos" | "importar">("revisar");
+  const [abierto, setAbierto] = useState<number | null>(null);
+  const cargar = async () => { const r = await api("spots.php").catch(() => null); if (r?.ok) setD(await r.json()); };
+  useEffect(() => { cargar(); }, []);
+  const accion = async (body: Record<string, unknown>) => {
+    const r = await post(body).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (j?.ok) setD(j); else alert(j?.error === "ubicacion" ? "Primero ponle ubicación (pin en el mapa)." : "No se pudo guardar.");
+    return !!j?.ok;
+  };
+  if (!d) return <p className="sl-muted">Cargando…</p>;
+  const pendientes = d.spots.filter((s) => s.estado === "pendiente");
+
+  return (
+    <div>
+      <div className="bo-filtros">
+        <button className={vista === "revisar" ? "is-on" : ""} onClick={() => setVista("revisar")}>Por revisar <b>{pendientes.length + d.fotos.length}</b></button>
+        <button className={vista === "todos" ? "is-on" : ""} onClick={() => setVista("todos")}>Todos <b>{d.spots.length}</b></button>
+        <button className={vista === "importar" ? "is-on" : ""} onClick={() => setVista("importar")}>Importar lista de Google</button>
+      </div>
+      {vista === "importar" && <Importar alTerminar={(j) => { setD(j); setVista("todos"); }} />}
+      {vista === "revisar" && (
+        <>
+          {pendientes.length === 0 && d.fotos.length === 0 && <p className="sl-muted">Nada pendiente.</p>}
+          {pendientes.map((s) => <Editor key={s.id} s={s} accion={accion} />)}
+          {d.fotos.length > 0 && <h3>Fotos nuevas en spots publicados</h3>}
+          <div className="bo-spot-fotos">
+            {d.fotos.map((f) => (
+              <figure key={f.id}>
+                <a href={f.url} target="_blank"><img src={f.mini} alt="" /></a>
+                <figcaption>{f.spot} · {f.autor.nombre}</figcaption>
+                <div className="bo-acciones">
+                  <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "foto", id: f.id, estado: "publicada" })}>Aprobar</button>
+                  <button className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "foto", id: f.id, estado: "rechazada" })}>Rechazar</button>
+                </div>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
+      {vista === "todos" && <Todos spots={d.spots} abierto={abierto} setAbierto={setAbierto} accion={accion} />}
+    </div>
+  );
+}
+
+function Todos({ spots, abierto, setAbierto, accion }: { spots: SpotBo[]; abierto: number | null; setAbierto: (n: number | null) => void; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const [q, setQ] = useState("");
+  const [estado, setEstado] = useState("");
+  const lista = useMemo(() => spots.filter((s) => (!estado || s.estado === estado) && (!q || `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(q.toLowerCase()))), [spots, q, estado]);
+  const sinUbicacion = spots.filter((s) => s.lat === null).length;
+  return (
+    <>
+      <div className="bo-filtros">
+        <input placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="">Todos los estados</option>{["publicado", "pendiente", "rechazado", "oculto"].map((x) => <option key={x}>{x}</option>)}
+        </select>
+        {sinUbicacion > 0 && <span className="sl-muted">{sinUbicacion} sin ubicación</span>}
+      </div>
+      <table className="bo-tabla">
+        <thead><tr><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Autor</th><th>Estado</th></tr></thead>
+        <tbody>
+          {lista.map((s) => (
+            <Fragment key={s.id}>
+              <tr onClick={() => setAbierto(abierto === s.id ? null : s.id)} className="bo-fila">
+                <td>{s.nombre}{s.lat === null && " ⚠"}</td><td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td>
+                <td>{categorias[s.categoria] ?? "—"}</td><td>{s.autor?.nombre}</td><td>{s.estado}</td>
+              </tr>
+              {abierto === s.id && <tr><td colSpan={5}><Editor s={s} accion={accion} /></td></tr>}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+// Revisión/edición de un spot: datos, pin arrastrable, fotos y botones de estado.
+function Editor({ s, accion }: { s: SpotBo; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, luz: s.luz, acceso: s.acceso, costo: s.costo, descripcion: s.descripcion });
+  const [pin, setPin] = useState<[number, number] | null>(s.lat !== null ? [s.lat, s.lng!] : null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const guardar = () => accion({ accion: "editar", id: s.id, ...f, lat: pin?.[0] ?? null, lng: pin?.[1] ?? null });
+  const estado = async (a: string) => {
+    const motivo = a === "rechazar" ? prompt("Motivo (se le manda a quien lo propuso):") ?? "" : "";
+    if (await guardar()) accion({ accion: a, id: s.id, motivo });
+  };
+  return (
+    <div className="bo-spot sl-card">
+      <div className="bo-spot-grid">
+        <div>
+          <label>Nombre<input value={f.nombre} onChange={set("nombre")} /></label>
+          <div className="bo-dos">
+            <label>Ciudad<input value={f.ciudad} onChange={set("ciudad")} /></label>
+            <label>Estado<select value={f.entidad} onChange={set("entidad")}><option value="">—</option>{entidades.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label>Tipo<select value={f.categoria} onChange={set("categoria")}><option value="">—</option>{Object.entries(categorias).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Luz<select value={f.luz} onChange={set("luz")}><option value="">—</option>{Object.entries(luces).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Acceso<select value={f.acceso} onChange={set("acceso")}><option value="">—</option>{Object.entries(accesos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Costo/permiso<input value={f.costo} onChange={set("costo")} /></label>
+          </div>
+          <label>Tips<textarea rows={4} value={f.descripcion} onChange={set("descripcion")} /></label>
+          <p className="sl-muted">{s.autor?.nombre}{s.correo && ` · ${s.correo}`}{s.google && <> · <a href={s.google} target="_blank">ver en Google</a></>}</p>
+          {s.fotos.length > 0 && <div className="bo-spot-mini">{s.fotos.map((x) => <a key={x.id} href={x.url} target="_blank"><img src={x.mini} alt="" /></a>)}</div>}
+        </div>
+        <div>
+          <Mapa pin={pin} onPin={(lat, lng) => setPin([lat, lng])} alto={300} ajustar={false} />
+          <p className="sl-muted">{pin ? `${pin[0].toFixed(5)}, ${pin[1].toFixed(5)} · arrastra el pin para corregir` : "Sin ubicación: toca el mapa para ponerla"}</p>
+        </div>
+      </div>
+      <div className="bo-acciones">
+        <button className="sl-btn sl-btn-ghost" onClick={guardar}>Guardar cambios</button>
+        {s.estado !== "publicado" && <button className="sl-btn sl-btn-primary" onClick={() => estado("aprobar")}>Aprobar y publicar</button>}
+        {s.estado === "pendiente" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("rechazar")}>Rechazar</button>}
+        {s.estado === "publicado" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("ocultar")}>Ocultar</button>}
+      </div>
+    </div>
+  );
+}
+
+// ---- Importar la lista exportada de Google Takeout (CSV) ----
+type Fila = { nombre: string; nota: string; google: string; lat: number | null; lng: number | null; ciudad: string; entidad: string; incluir: boolean; motivo: string };
+
+function leerCsv(texto: string): string[][] {
+  const filas: string[][] = []; let fila: string[] = []; let campo = ""; let comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) { if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; } else campo += c; }
+    else if (c === '"') comillas = true;
+    else if (c === ",") { fila.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && texto[i + 1] === "\n") i++; fila.push(campo); filas.push(fila); fila = []; campo = ""; }
+    else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function entidadDe(estado: string): string {
+  const e = sinAcentos(estado);
+  if (!e) return "";
+  if (e === "mexico" || e.startsWith("estado de mexico")) return "Estado de México";
+  return entidades.find((x) => e.startsWith(sinAcentos(x))) ?? "";
+}
+
+function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
+  const [filas, setFilas] = useState<Fila[]>([]);
+  const [progreso, setProgreso] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const abrir = async (archivo: File) => {
+    const t = leerCsv(await archivo.text());
+    const cab = t.findIndex((r) => r.some((c) => /^(t[ií]tulo|title)$/i.test(c.trim())));
+    if (cab < 0) return alert("No parece una exportación de Google (no encuentro la columna Título).");
+    const idx = (re: RegExp) => t[cab].findIndex((c) => re.test(c.trim()));
+    const [iT, iN, iU] = [idx(/^(t[ií]tulo|title)$/i), idx(/^(nota|note)$/i), idx(/^url$/i)];
+    setFilas(t.slice(cab + 1).filter((r) => (r[iT] ?? "").trim()).map((r) => {
+      const google = (r[iU] ?? "").trim();
+      const c = coordsDeLiga(google);
+      const mx = c ? enMexico(c[0], c[1]) : false;
+      return { nombre: r[iT].trim(), nota: (r[iN] ?? "").trim(), google, lat: c?.[0] ?? null, lng: c?.[1] ?? null, ciudad: "", entidad: "", incluir: mx, motivo: !c ? "Sin ubicación" : mx ? "" : "Fuera de México" };
+    }));
+  };
+
+  // Ciudad y estado con OpenStreetMap (desde tu navegador, 1 consulta por segundo).
+  const completar = async () => {
+    const copia = [...filas];
+    for (let i = 0; i < copia.length; i++) {
+      const f = copia[i];
+      if (!f.incluir || f.lat === null || f.entidad) continue;
+      setProgreso(`Buscando ciudad y estado ${i + 1} de ${copia.length}…`);
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=es&lat=${f.lat}&lon=${f.lng}`);
+        const a = (await r.json()).address ?? {};
+        copia[i] = { ...f, ciudad: a.city ?? a.town ?? a.village ?? a.municipality ?? a.county ?? "", entidad: entidadDe(a.state ?? "") };
+        setFilas([...copia]);
+      } catch { /* sigue con la siguiente */ }
+      await new Promise((ok) => setTimeout(ok, 1100));
+    }
+    setProgreso("Listo.");
+  };
+
+  const importar = async () => {
+    setEnviando(true);
+    // En tandas de 60 para no mandar un envío enorme.
+    const sel = filas.filter((f) => f.incluir);
+    let j = null, hechos = 0, repetidos = 0;
+    for (let i = 0; i < sel.length; i += 60) {
+      setProgreso(`Importando ${Math.min(i + 60, sel.length)} de ${sel.length}…`);
+      const r = await post({ accion: "importar", filas: sel.slice(i, i + 60) }).catch(() => null);
+      j = r ? await r.json().catch(() => null) : null;
+      if (!j?.ok) break;
+      hechos += j.importados; repetidos += j.repetidos;
+    }
+    setEnviando(false);
+    if (j?.ok) { alert(`Importados: ${hechos}. Ya existían: ${repetidos}.`); alTerminar(j); }
+    else alert("No se pudo importar. Lo que alcanzó a entrar ya quedó guardado.");
+  };
+  const n = filas.filter((f) => f.incluir).length;
+
+  return (
+    <div className="sl-card bo-importar">
+      <p>En <b>takeout.google.com</b> exporta solo «Guardado» y sube aquí el CSV de tu lista. La ubicación sale de la liga de cada lugar; los que quedan fuera de México o sin ubicación se desmarcan solos.</p>
+      <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && abrir(e.target.files[0])} />
+      {filas.length > 0 && (
+        <>
+          <div className="bo-acciones">
+            <button className="sl-btn sl-btn-ghost" onClick={completar}>Completar ciudad y estado</button>
+            <button className="sl-btn sl-btn-primary" onClick={importar} disabled={enviando || !n}>Importar {n} spots</button>
+            <span className="sl-muted">{progreso}</span>
+          </div>
+          <table className="bo-tabla">
+            <thead><tr><th></th><th>Lugar</th><th>Ubicación</th><th>Ciudad / estado</th><th>Nota</th></tr></thead>
+            <tbody>
+              {filas.map((f, i) => (
+                <tr key={i} className={f.incluir ? "" : "bo-apagada"}>
+                  <td><input type="checkbox" checked={f.incluir} onChange={(e) => setFilas(filas.map((x, k) => (k === i ? { ...x, incluir: e.target.checked } : x)))} /></td>
+                  <td><a href={f.google} target="_blank">{f.nombre}</a></td>
+                  <td>{f.lat !== null ? `${f.lat.toFixed(4)}, ${f.lng!.toFixed(4)}` : "—"} {f.motivo && <em className="sl-muted">{f.motivo}</em>}</td>
+                  <td>{[f.ciudad, f.entidad].filter(Boolean).join(", ")}</td>
+                  <td>{f.nota}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+}

@@ -235,3 +235,19 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-r-confirmada { background: #dcf3e6; color: #1d6b3f; }
 .bo-r-rechazada, .bo-r-cancelada { background: #f5e1e1; color: #8a2d2d; }
 .bo-listo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 0.72rem; background: #fff4d6; color: #7a5a00; vertical-align: middle; }
+
+/* Backoffice: spots */
+.bo-spot { margin: 0 0 16px; display: grid; gap: 14px; }
+.bo-spot-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+.bo-spot label { display: grid; gap: 4px; font-size: .82rem; color: var(--sl-muted); margin-bottom: 8px; }
+.bo-spot input, .bo-spot select, .bo-spot textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--sl-line); border-radius: 8px; }
+.bo-dos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+.bo-spot-mini { display: flex; gap: 6px; flex-wrap: wrap; }
+.bo-spot-mini img { width: 90px; height: 66px; object-fit: cover; border-radius: 6px; }
+.bo-spot-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.bo-spot-fotos figure { margin: 0; display: grid; gap: 6px; }
+.bo-spot-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.bo-importar { display: grid; gap: 12px; }
+.bo-apagada { opacity: .45; }
+.bo-fila { cursor: pointer; }
+@media (max-width: 800px) { .bo-spot-grid, .bo-dos { grid-template-columns: 1fr; } }
