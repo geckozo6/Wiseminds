@@ -53,6 +53,7 @@ function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[];
           <button role="tab" aria-selected={vista === "reservas"} onClick={() => setVista("reservas")}>Reservas</button>
           <button role="tab" aria-selected={vista === "spots"} onClick={() => setVista("spots")}>Spots</button>
         </div>
+        <a className="sl-btn sl-btn-ghost" href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
         <span className="sl-muted">{props.admin}</span>
         <button className="sl-btn sl-btn-ghost" onClick={props.salir}>Salir</button>
       </div>

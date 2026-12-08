@@ -5,6 +5,7 @@ import { useState } from "react";
 import { accesos, categorias, entidades, errSpot, luces } from "@/lib/spots";
 import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { reducir } from "./reducir";
+import ZonaArchivos from "./ZonaArchivos";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 380 }} /> });
 
@@ -86,10 +87,18 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
       </fieldset>
       <fieldset>
         <legend>3. Tus fotos de este lugar</legend>
-        <label className="fx-drop">
-          <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []).slice(0, 6))} />
-          <span>{fotos.length ? `${fotos.length} foto(s) elegidas` : "Elige de 1 a 6 fotos"}</span>
-        </label>
+        <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple titulo="Arrastra tus fotos aquí o haz clic para elegirlas"
+          ayuda="De 1 a 6 fotos JPG, PNG o WebP. Les quitamos los datos de ubicación." onArchivos={(n) => setFotos([...fotos, ...n].slice(0, 6))} />
+        {fotos.length > 0 && (
+          <ul className="fx-previas">
+            {fotos.map((f, i) => (
+              <li key={i}>
+                <img src={URL.createObjectURL(f)} alt="" />
+                <button type="button" onClick={() => setFotos(fotos.filter((_, k) => k !== i))} aria-label="Quitar foto">×</button>
+              </li>
+            ))}
+          </ul>
+        )}
         <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada con mi nombre.</label>
       </fieldset>
       {error && <p className="q-alert" role="alert">{error}</p>}

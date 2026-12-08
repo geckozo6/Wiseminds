@@ -5,18 +5,21 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { accesos, categorias, comoLlegar, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import { reducir } from "./reducir";
+import ZonaArchivos from "./ZonaArchivos";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
 
 // Ficha de un spot. La dirección es /fotografos/spots/<slug>/ (o ?s=<slug> en local).
 export default function FichaSpot() {
-  const [s, setS] = useState<(Spot & { fotos: SpotFoto[] }) | null | undefined>(undefined);
+  const [s, setS] = useState<(Spot & { fotos: SpotFoto[]; personas: number }) | null | undefined>(undefined);
+  const [previa, setPrevia] = useState(false);
   const [sesion, setSesion] = useState(false);
   const [grande, setGrande] = useState<SpotFoto | null>(null);
   const cargar = async (slug: string) => {
     const r = await fetch(`/api/spots.php?s=${encodeURIComponent(slug)}`).catch(() => null);
     const j = r?.ok ? await r.json() : null;
     setS(j?.spot ?? null);
+    setPrevia(!!j?.vistaPrevia);
     if (j?.spot) document.title = `${j.spot.nombre} · Spot en ${j.spot.ciudad || j.spot.entidad} | Hora Dorada`;
   };
   useEffect(() => {
@@ -31,24 +34,31 @@ export default function FichaSpot() {
   if (s === null) return <div className="fx-empty"><p>No encontramos este spot.</p><Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link></div>;
   const lugar = [s.ciudad, s.entidad].filter(Boolean).join(", ");
 
+  const credito = (f: SpotFoto) => (f.autor.url ? <a href={f.autor.url}>{f.autor.nombre}</a> : f.autor.nombre);
   return (
     <>
+      {previa && <p className="fx-nota-panel">Vista previa: este spot todavía no está publicado. Solo tú (admin) lo ves.</p>}
       <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <span>{s.nombre}</span></nav>
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{lugar || "México"}{s.categoria && ` · ${categorias[s.categoria]}`}</p>
           <h1 className="fx-h1">{s.nombre}</h1>
-          <p className="fx-muted fx-small">Compartido por {s.autor?.nombre ?? "Hora Dorada"}</p>
+          <p className="fx-muted fx-small">
+            Compartido por {s.autor?.url ? <a href={s.autor.url}>{s.autor.nombre}</a> : s.autor?.nombre ?? "Hora Dorada"}
+            {s.fotos.length > 0 && <> · {s.fotos.length} {s.fotos.length === 1 ? "foto" : "fotos"} de {s.personas} {s.personas === 1 ? "persona" : "personas"}</>}
+          </p>
         </div>
         {s.lat !== null && <div className="fx-detail-actions"><a className="fx-btn fx-btn-light" href={comoLlegar(s.lat, s.lng!)} target="_blank" rel="noopener">Cómo llegar</a></div>}
       </div>
       {s.fotos.length > 0 ? (
         <div className="fx-spot-fotos">
           {s.fotos.map((f) => (
-            <button key={f.id} onClick={() => setGrande(f)} aria-label={`Ver foto de ${f.autor.nombre}`}>
-              <img src={f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} />
-              <span>{f.autor.nombre}</span>
-            </button>
+            <figure key={f.id}>
+              <button onClick={() => setGrande(f)} aria-label={`Ver foto de ${f.autor.nombre}`}>
+                <img src={f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} />
+              </button>
+              <figcaption>Foto: {credito(f)}{f.estado === "pendiente" && " · pendiente"}</figcaption>
+            </figure>
           ))}
         </div>
       ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
@@ -93,7 +103,7 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
   return (
     <form className="fx-subir-spot" onSubmit={subir}>
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
-      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => setArchivo(f[0])} />
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
       <button className="fx-btn fx-btn-accent" disabled={!archivo}>Subir foto</button>
       {msg && <p role="status" className="fx-small">{msg}</p>}

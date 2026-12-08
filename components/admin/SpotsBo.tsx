@@ -4,13 +4,15 @@ import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from "@/lib/spots";
+import ZonaArchivos from "@/components/fx/ZonaArchivos";
+import { reducir } from "@/components/fx/reducir";
 
 const Mapa = dynamic(() => import("@/components/fx/Mapa"), { ssr: false });
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
 const post = (body: unknown) => api("spots.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 type SpotBo = Spot & { correo: string; google: string; fotos: SpotFoto[] };
-type FotoBo = { id: number; spot: string; mini: string; url: string; autor: { nombre: string } };
+type FotoBo = SpotFoto & { spot: string };
 type Datos = { spots: SpotBo[]; fotos: FotoBo[] };
 
 export default function SpotsBo() {
@@ -19,6 +21,14 @@ export default function SpotsBo() {
   const [abierto, setAbierto] = useState<number | null>(null);
   const cargar = async () => { const r = await api("spots.php").catch(() => null); if (r?.ok) setD(await r.json()); };
   useEffect(() => { cargar(); }, []);
+  const subir = async (id: number, credito: string, archivos: File[]) => {
+    const f = new FormData();
+    f.append("accion", "subir"); f.append("id", String(id)); f.append("credito", credito);
+    for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg");
+    const r = await api("spots.php", { method: "POST", body: f }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (j?.ok) setD(j); else alert("No se pudieron subir (solo JPG, PNG o WebP).");
+  };
   const accion = async (body: Record<string, unknown>) => {
     const r = await post(body).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
@@ -39,13 +49,13 @@ export default function SpotsBo() {
       {vista === "revisar" && (
         <>
           {pendientes.length === 0 && d.fotos.length === 0 && <p className="sl-muted">Nada pendiente.</p>}
-          {pendientes.map((s) => <Editor key={s.id} s={s} accion={accion} />)}
+          {pendientes.map((s) => <Editor key={s.id} s={s} accion={accion} subir={subir} />)}
           {d.fotos.length > 0 && <h3>Fotos nuevas en spots publicados</h3>}
           <div className="bo-spot-fotos">
             {d.fotos.map((f) => (
               <figure key={f.id}>
                 <a href={f.url} target="_blank"><img src={f.mini} alt="" /></a>
-                <figcaption>{f.spot} · {f.autor.nombre}</figcaption>
+                <figcaption>{f.spot} · subió {f.autor.nombre}</figcaption>
                 <div className="bo-acciones">
                   <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "foto", id: f.id, estado: "publicada" })}>Aprobar</button>
                   <button className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "foto", id: f.id, estado: "rechazada" })}>Rechazar</button>
@@ -55,12 +65,14 @@ export default function SpotsBo() {
           </div>
         </>
       )}
-      {vista === "todos" && <Todos spots={d.spots} abierto={abierto} setAbierto={setAbierto} accion={accion} />}
+      {vista === "todos" && <Todos spots={d.spots} abierto={abierto} setAbierto={setAbierto} accion={accion} subir={subir} />}
     </div>
   );
 }
 
-function Todos({ spots, abierto, setAbierto, accion }: { spots: SpotBo[]; abierto: number | null; setAbierto: (n: number | null) => void; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+type Subir = (id: number, credito: string, a: File[]) => Promise<void>;
+
+function Todos({ spots, abierto, setAbierto, accion, subir }: { spots: SpotBo[]; abierto: number | null; setAbierto: (n: number | null) => void; accion: (b: Record<string, unknown>) => Promise<boolean>; subir: Subir }) {
   const [q, setQ] = useState("");
   const [estado, setEstado] = useState("");
   const lista = useMemo(() => spots.filter((s) => (!estado || s.estado === estado) && (!q || `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(q.toLowerCase()))), [spots, q, estado]);
@@ -75,15 +87,15 @@ function Todos({ spots, abierto, setAbierto, accion }: { spots: SpotBo[]; abiert
         {sinUbicacion > 0 && <span className="sl-muted">{sinUbicacion} sin ubicación</span>}
       </div>
       <table className="bo-tabla">
-        <thead><tr><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Autor</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Fotos</th><th>Estado</th></tr></thead>
         <tbody>
           {lista.map((s) => (
             <Fragment key={s.id}>
               <tr onClick={() => setAbierto(abierto === s.id ? null : s.id)} className="bo-fila">
                 <td>{s.nombre}{s.lat === null && " ⚠"}</td><td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td>
-                <td>{categorias[s.categoria] ?? "—"}</td><td>{s.autor?.nombre}</td><td>{s.estado}</td>
+                <td>{categorias[s.categoria] ?? "—"}</td><td>{s.fotos.length || "—"}</td><td>{s.estado}</td>
               </tr>
-              {abierto === s.id && <tr><td colSpan={5}><Editor s={s} accion={accion} /></td></tr>}
+              {abierto === s.id && <tr><td colSpan={5}><Editor s={s} accion={accion} subir={subir} /></td></tr>}
             </Fragment>
           ))}
         </tbody>
@@ -93,7 +105,8 @@ function Todos({ spots, abierto, setAbierto, accion }: { spots: SpotBo[]; abiert
 }
 
 // Revisión/edición de un spot: datos, pin arrastrable, fotos y botones de estado.
-function Editor({ s, accion }: { s: SpotBo; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, unknown>) => Promise<boolean>; subir: Subir }) {
+  const [credito, setCredito] = useState("");
   const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, luz: s.luz, acceso: s.acceso, costo: s.costo, descripcion: s.descripcion });
   const [pin, setPin] = useState<[number, number] | null>(s.lat !== null ? [s.lat, s.lng!] : null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -116,8 +129,26 @@ function Editor({ s, accion }: { s: SpotBo; accion: (b: Record<string, unknown>)
             <label>Costo/permiso<input value={f.costo} onChange={set("costo")} /></label>
           </div>
           <label>Tips<textarea rows={4} value={f.descripcion} onChange={set("descripcion")} /></label>
-          <p className="sl-muted">{s.autor?.nombre}{s.correo && ` · ${s.correo}`}{s.google && <> · <a href={s.google} target="_blank">ver en Google</a></>}</p>
-          {s.fotos.length > 0 && <div className="bo-spot-mini">{s.fotos.map((x) => <a key={x.id} href={x.url} target="_blank"><img src={x.mini} alt="" /></a>)}</div>}
+          <p className="sl-muted">Propuesto por {s.autor?.nombre}{s.correo && ` · ${s.correo}`}{s.google && <> · <a href={s.google} target="_blank">ver en Google</a></>}</p>
+          <h4 className="bo-sub">Fotos ({s.fotos.length}) · cada una conserva a quien la subió</h4>
+          {s.fotos.length > 0 && (
+            <div className="bo-spot-mini">
+              {s.fotos.map((x) => (
+                <figure key={x.id}>
+                  <a href={x.url} target="_blank"><img src={x.mini} alt="" /></a>
+                  <figcaption>{x.autor.nombre}{x.estado === "pendiente" && <b> · pendiente</b>}</figcaption>
+                  <div>
+                    {x.estado === "pendiente" && <button onClick={() => accion({ accion: "foto", id: x.id, estado: "publicada" })}>Aprobar</button>}
+                    <button onClick={() => confirm("¿Quitar esta foto del spot?") && accion({ accion: "foto", id: x.id, estado: "rechazada" })}>Quitar</button>
+                  </div>
+                </figure>
+              ))}
+            </div>
+          )}
+          <div className="bo-subir">
+            <label>Crédito de las fotos que subas<input value={credito} onChange={(e) => setCredito(e.target.value)} placeholder="Nombre de quien la tomó (vacío = Hora Dorada)" /></label>
+            <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple compacta titulo="Arrastra fotos de este spot o haz clic" ayuda="Hasta 12 a la vez. Se publican al subirlas." onArchivos={(a) => subir(s.id, credito, a)} />
+          </div>
         </div>
         <div>
           <Mapa pin={pin} onPin={(lat, lng) => setPin([lat, lng])} alto={300} ajustar={false} />
@@ -126,6 +157,7 @@ function Editor({ s, accion }: { s: SpotBo; accion: (b: Record<string, unknown>)
       </div>
       <div className="bo-acciones">
         <button className="sl-btn sl-btn-ghost" onClick={guardar}>Guardar cambios</button>
+        <a className="sl-btn sl-btn-ghost" href={`/fotografos/spots/ficha/?s=${s.slug}`} target="_blank" rel="noopener">Vista previa ↗</a>
         {s.estado !== "publicado" && <button className="sl-btn sl-btn-primary" onClick={() => estado("aprobar")}>Aprobar y publicar</button>}
         {s.estado === "pendiente" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("rechazar")}>Rechazar</button>}
         {s.estado === "publicado" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("ocultar")}>Ocultar</button>}
@@ -217,7 +249,7 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
   return (
     <div className="sl-card bo-importar">
       <p>En <b>takeout.google.com</b> exporta solo «Guardado» y sube aquí el CSV de tu lista. La ubicación sale de la liga de cada lugar; los que quedan fuera de México o sin ubicación se desmarcan solos.</p>
-      <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && abrir(e.target.files[0])} />
+      <ZonaArchivos accept=".csv,text/csv" titulo="Arrastra aquí el CSV de tu lista o haz clic para elegirlo" ayuda="El archivo viene dentro del zip de Takeout, en la carpeta «Guardado»." onArchivos={(a) => abrir(a[0])} />
       {filas.length > 0 && (
         <>
           <div className="bo-acciones">

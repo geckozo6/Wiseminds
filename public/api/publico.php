@@ -11,6 +11,7 @@ $q->execute([$slug]);
 $c = $q->fetch();
 $yo = cliente_actual($pdo);
 $esDueno = $c && $yo && (int)$yo['id'] === (int)$c['id'];
-if (!$c || (!in_array($c['estado'], ESTADOS_PUBLICOS, true) && !$esDueno)) responder(404, ['ok' => false]);
+$esAdmin = $c && !in_array($c['estado'], ESTADOS_PUBLICOS, true) && admin_actual($pdo); // vista previa desde el backoffice
+if (!$c || (!in_array($c['estado'], ESTADOS_PUBLICOS, true) && !$esDueno && !$esAdmin)) responder(404, ['ok' => false]);
 $p = perfil($c);
 responder(200, ['ok' => true, 'vistaPrevia' => !in_array($c['estado'], ESTADOS_PUBLICOS, true), 'perfil' => $p, 'fotos' => fotos_de($pdo, (int)$c['id']), 'albumes' => albumes_de($pdo, (int)$c['id'])]);

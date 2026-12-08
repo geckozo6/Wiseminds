@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '6';
+  $VERSION = '7';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -232,6 +232,10 @@ function migrar(PDO $pdo): void {
     KEY spot (spot_id),
     KEY estado (estado)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v7: crédito libre en fotos de spots que sube el admin (p. ej. el nombre del fotógrafo que la mandó por otro lado).
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'credito'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN credito VARCHAR(120) NULL AFTER cliente_id");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -486,21 +490,30 @@ function slug_libre(PDO $pdo, string $nombre): string {
   }
 }
 
-// Fotos de un spot: aprobadas (o todas, para el admin y el autor).
-function fotos_spot(PDO $pdo, int $spot, bool $todas = false): array {
-  $q = $pdo->prepare('SELECT f.id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, c.nombre AS autor, c.datos FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.spot_id = ?' . ($todas ? '' : " AND f.estado = 'publicada'") . ' ORDER BY f.id');
-  $q->execute([$spot]);
-  return array_map(fn($f) => [
+const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector
+  FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id';
+
+function foto_spot(array $f): array {
+  return [
     'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'],
     'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f),
-  ], $q->fetchAll());
+  ];
 }
 
-// Nombre público de quien subió algo, con liga a su página si es fotógrafo publicado.
+// Fotos de un spot: aprobadas; con $todas, también las pendientes (para el admin y el autor). Nunca las rechazadas.
+function fotos_spot(PDO $pdo, int $spot, bool $todas = false): array {
+  $q = $pdo->prepare(SQL_FOTO_SPOT . ' WHERE f.spot_id = ?' . ($todas ? " AND f.estado <> 'rechazada'" : " AND f.estado = 'publicada'") . ' ORDER BY f.id');
+  $q->execute([$spot]);
+  return array_map('foto_spot', $q->fetchAll());
+}
+
+// Quién subió algo (cada foto conserva su autor). Si es fotógrafo con página publicada, liga a su página.
 function autor_de(array $f): array {
-  if (!$f['cliente_id']) return ['nombre' => 'Hora Dorada', 'url' => ''];
+  if (!empty($f['credito'])) return ['nombre' => (string)$f['credito'], 'url' => ''];
+  if (empty($f['cliente_id'])) return ['nombre' => 'Hora Dorada', 'url' => ''];
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
-  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo'), 'url' => ''];
+  $url = ($f['autor_sector'] ?? '') === 'fotografos' && in_array($f['autor_estado'] ?? '', ESTADOS_PUBLICOS, true) && !empty($f['autor_slug']) ? '/f/' . $f['autor_slug'] . '/' : '';
+  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo'), 'url' => $url];
 }
 
 function spot_publico(array $s): array {

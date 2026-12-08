@@ -1,0 +1,7 @@
+/* Zona de arrastrar y soltar: usa el color del texto, así sirve en fondo claro (admin) y oscuro (sitio). */
+.zona { position: relative; display: grid; gap: 6px; place-items: center; text-align: center; padding: 34px 20px; border: 1.5px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+.zona:hover, .zona.is-encima { border-color: var(--sl-accent, #e9a35a); background: color-mix(in srgb, var(--sl-accent, #e9a35a) 10%, transparent); }
+.zona input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.zona b { font-weight: 500; }
+.zona span { font-size: .85rem; opacity: .7; }
+.zona-compacta { padding: 18px 14px; }

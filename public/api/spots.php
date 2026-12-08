@@ -6,11 +6,16 @@ $pdo = exigir_db();
 header('Cache-Control: public, max-age=120');
 $slug = (string)($_GET['s'] ?? '');
 if ($slug !== '') {
-  $q = $pdo->prepare("SELECT s.*, c.nombre AS autor, c.datos, s.cliente_id FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.slug = ? AND s.estado = 'publicado'");
+  $q = $pdo->prepare("SELECT s.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.slug = ?");
   $q->execute([$slug]);
   $s = $q->fetch();
-  if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
-  responder(200, ['ok' => true, 'spot' => spot_publico($s) + ['autor' => autor_de($s), 'fotos' => fotos_spot($pdo, (int)$s['id'])]]);
+  // El admin puede ver la vista previa de un spot que aún no se publica.
+  $admin = $s && $s['estado'] !== 'publicado' && admin_actual($pdo);
+  if (!$s || ($s['estado'] !== 'publicado' && !$admin)) responder(404, ['ok' => false, 'error' => 'spot']);
+  if ($admin) header('Cache-Control: private, no-store');
+  $fotos = fotos_spot($pdo, (int)$s['id'], (bool)$admin);
+  $personas = count(array_unique(array_map(fn($f) => $f['autor']['nombre'], $fotos)));
+  responder(200, ['ok' => true, 'vistaPrevia' => (bool)$admin, 'spot' => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'fotos' => $fotos, 'personas' => $personas]]);
 }
 $filas = $pdo->query("SELECT s.*, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.id LIMIT 1) AS portada,
   (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos

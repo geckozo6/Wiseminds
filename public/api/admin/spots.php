@@ -8,18 +8,21 @@ exigir_admin($pdo);
 $lista = function () use ($pdo): array {
   $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id
     ORDER BY s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
-  $fotos = $pdo->query("SELECT f.*, s.nombre AS spot, c.nombre AS autor, c.datos FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
-    LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'pendiente' AND s.estado = 'publicado' ORDER BY f.id")->fetchAll();
+  // Todas las fotos vigentes (aprobadas y pendientes), agrupadas por spot, con su autor.
+  $porSpot = [];
+  foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada' ORDER BY f.id")->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f);
+  $pend = $pdo->query(SQL_FOTO_SPOT . " JOIN spots s ON s.id = f.spot_id WHERE f.estado = 'pendiente' AND s.estado = 'publicado' ORDER BY f.id")->fetchAll();
+  $nombres = array_column($spots, 'nombre', 'id');
   return [
-    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de($s), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
-      'fotos' => $s['estado'] === 'pendiente' ? fotos_spot($pdo, (int)$s['id'], true) : []], $spots),
-    'fotos' => array_map(fn($f) => ['id' => (int)$f['id'], 'spot' => $f['spot'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'autor' => autor_de($f)], $fotos),
+    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
+      'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
+    'fotos' => array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
   ];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $lista());
 
 exigir_post();
-$d = cuerpo_json(400000);
+$d = $_POST ?: cuerpo_json(400000); // con fotos llega como formulario; lo demás, como JSON
 $accion = (string)($d['accion'] ?? '');
 $spot = function (int $sid) use ($pdo): array {
   $q = $pdo->prepare('SELECT s.*, c.correo FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.id = ?');
@@ -57,6 +60,20 @@ if ($accion === 'editar') {
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
   $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);
+} elseif ($accion === 'subir') {
+  // El admin suma fotos a un spot. Crédito: el nombre de quien la tomó (si se deja vacío, sale «Hora Dorada»).
+  $s = $spot((int)($d['id'] ?? 0));
+  $credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
+  $a = $_FILES['fotos'] ?? null;
+  $n = is_array($a['name'] ?? null) ? min(count($a['name']), 12) : 0;
+  $ok = 0;
+  for ($i = 0; $i < $n; $i++) {
+    $r = guardar_foto_spot(['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]]);
+    if (!is_array($r)) continue;
+    $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado) VALUES (?, NULL, ?, ?, ?, ?, 'publicada')")->execute([$s['id'], $credito ?: null, $r[0], $r[1], $r[2]]);
+    $ok++;
+  }
+  if (!$ok) responder(400, ['ok' => false, 'error' => 'tipo']);
 } elseif ($accion === 'importar') {
   // Filas ya revisadas en el navegador: {nombre, nota, lat, lng, ciudad, entidad, google}. Se publican directo (las curó el admin).
   $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 500);

@@ -251,3 +251,9 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-apagada { opacity: .45; }
 .bo-fila { cursor: pointer; }
 @media (max-width: 800px) { .bo-spot-grid, .bo-dos { grid-template-columns: 1fr; } }
+.bo-sub { font-size: .9rem; font-weight: 500; margin: 14px 0 8px; }
+.bo-spot-mini figure { margin: 0; display: grid; gap: 4px; width: 120px; font-size: .75rem; }
+.bo-spot-mini figure img { width: 120px; height: 86px; }
+.bo-spot-mini figure div { display: flex; gap: 4px; }
+.bo-spot-mini figure button { font: inherit; font-size: .75rem; padding: 2px 8px; border: 1px solid var(--sl-line); border-radius: 6px; background: #fff; cursor: pointer; }
+.bo-subir { display: grid; gap: 8px; margin-top: 12px; }
