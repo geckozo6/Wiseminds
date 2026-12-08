@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '4';
+  $VERSION = '5';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -171,6 +171,30 @@ function migrar(PDO $pdo): void {
   if (!$pdo->query("SHOW COLUMNS FROM fotos LIKE 'album_id'")->fetch()) {
     $pdo->exec("ALTER TABLE fotos ADD COLUMN album_id INT UNSIGNED NULL AFTER cliente_id, ADD KEY album (album_id)");
   }
+  // v5: solicitudes de reserva (sesión con un fotógrafo o renta de una locación).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS reservas (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    tipo VARCHAR(10) NOT NULL,
+    cliente_id INT UNSIGNED NULL,
+    locacion VARCHAR(80) NULL,
+    estado VARCHAR(12) NOT NULL DEFAULT 'nueva',
+    nombre VARCHAR(120) NOT NULL,
+    correo VARCHAR(200) NOT NULL,
+    whatsapp VARCHAR(30) NULL,
+    fecha DATE NOT NULL,
+    hora VARCHAR(5) NOT NULL,
+    horas TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    personas TINYINT UNSIGNED NULL,
+    sesion VARCHAR(60) NULL,
+    mensaje TEXT NULL,
+    total INT UNSIGNED NULL,
+    respuesta TEXT NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY cliente (cliente_id),
+    KEY estado (estado),
+    KEY fecha (fecha)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -286,6 +310,75 @@ function albumes_de(PDO $pdo, int $cliente): array {
   $q = $pdo->prepare('SELECT id, nombre FROM albumes WHERE cliente_id = ? ORDER BY orden, id');
   $q->execute([$cliente]);
   return array_map(fn($a) => ['id' => (int)$a['id'], 'nombre' => $a['nombre']], $q->fetchAll());
+}
+
+// ---------- Reservas ----------
+
+const ESTADOS_RESERVA = ['nueva', 'confirmada', 'rechazada', 'cancelada'];
+
+// Límite simple por IP (resumen que cambia cada día) y por hora, en un archivo privado.
+function limite_ip(string $clave, int $max): bool {
+  $archivo = dir_datos() . "/limite-$clave.json";
+  $ip = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . date('Y-m-d'));
+  $hora = date('YmdH');
+  $mapa = is_file($archivo) ? (json_decode((string)file_get_contents($archivo), true) ?: []) : [];
+  $mapa = array_filter($mapa, fn($x) => ($x['h'] ?? '') === $hora);
+  $n = ($mapa[$ip]['n'] ?? 0) + 1;
+  $mapa[$ip] = ['h' => $hora, 'n' => $n];
+  @file_put_contents($archivo, json_encode($mapa), LOCK_EX);
+  return $n <= $max;
+}
+
+// Locaciones publicadas (las genera la compilación en /fotografos/locaciones.json).
+function locaciones(): array {
+  static $l = null;
+  if ($l === null) {
+    $l = [];
+    foreach (json_decode((string)@file_get_contents(raiz_publica() . '/fotografos/locaciones.json'), true) ?: [] as $x) $l[$x['slug']] = $x;
+  }
+  return $l;
+}
+
+function fecha_larga(string $ymd): string {
+  $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  [$a, $m, $d] = array_map('intval', explode('-', $ymd));
+  return "$d de {$meses[$m - 1]} de $a";
+}
+
+function texto_reserva(array $r): string {
+  $l = [];
+  $l[] = 'Fecha: ' . fecha_larga($r['fecha']) . ', ' . $r['hora'] . ' (' . $r['horas'] . ' h)';
+  if (!empty($r['sesion'])) $l[] = 'Sesión: ' . $r['sesion'];
+  if (!empty($r['personas'])) $l[] = 'Personas: ' . $r['personas'];
+  if (!empty($r['total'])) $l[] = 'Total estimado: $' . number_format((int)$r['total']) . ' MXN';
+  $l[] = 'Nombre: ' . $r['nombre'];
+  $l[] = 'Correo: ' . $r['correo'];
+  if (!empty($r['whatsapp'])) $l[] = 'WhatsApp: ' . $r['whatsapp'];
+  if (!empty($r['mensaje'])) $l[] = "Mensaje:\n" . $r['mensaje'];
+  return implode("\n", $l);
+}
+
+// Cambia el estado de una reserva y le avisa por correo a quien la pidió.
+function responder_reserva(PDO $pdo, array $r, string $estado, string $mensaje, string $quien): array {
+  $mensaje = mb_substr(trim(strip_tags($mensaje)), 0, 1000);
+  $pdo->prepare('UPDATE reservas SET estado = ?, respuesta = ? WHERE id = ?')->execute([$estado, $mensaje ?: null, $r['id']]);
+  $que = $r['tipo'] === 'locacion' ? (locaciones()[$r['locacion']]['name'] ?? $r['locacion']) : 'tu sesión con ' . $quien;
+  $titulos = ['confirmada' => 'Reserva confirmada', 'rechazada' => 'No hay disponibilidad', 'cancelada' => 'Reserva cancelada'];
+  if (isset($titulos[$estado])) {
+    $cuerpo = "Hola, {$r['nombre']}.\n\n";
+    $cuerpo .= match ($estado) {
+      'confirmada' => "Tu solicitud para $que quedó confirmada. Te contactamos para apartar con el anticipo.",
+      'rechazada' => "Por ahora no hay disponibilidad para $que en la fecha que pediste. Puedes pedir otra fecha.",
+      default => "Tu reserva para $que quedó cancelada.",
+    };
+    if ($mensaje) $cuerpo .= "\n\nMensaje:\n$mensaje";
+    $cuerpo .= "\n\n" . texto_reserva($r) . "\n\nHora Dorada";
+    enviar_correo($r['correo'], $titulos[$estado] . ' · ' . fecha_larga($r['fecha']), $cuerpo);
+  }
+  evento($pdo, $r['cliente_id'] ? (int)$r['cliente_id'] : null, 'reserva_' . $estado, '#' . $r['id']);
+  $r['estado'] = $estado;
+  $r['respuesta'] = $mensaje;
+  return $r;
 }
 
 // ---------- Backoffice ----------

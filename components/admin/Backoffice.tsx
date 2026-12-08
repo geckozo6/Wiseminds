@@ -42,7 +42,24 @@ function Entrar() {
   );
 }
 
-function Tablero({ admin, estados, clientes, recargar, salir }: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
+function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
+  const [vista, setVista] = useState<"clientes" | "reservas">("clientes");
+  return (
+    <div className="bo">
+      <div className="bo-top">
+        <div className="bo-vistas" role="tablist">
+          <button role="tab" aria-selected={vista === "clientes"} onClick={() => setVista("clientes")}>Clientes</button>
+          <button role="tab" aria-selected={vista === "reservas"} onClick={() => setVista("reservas")}>Reservas</button>
+        </div>
+        <span className="sl-muted">{props.admin}</span>
+        <button className="sl-btn sl-btn-ghost" onClick={props.salir}>Salir</button>
+      </div>
+      {vista === "clientes" ? <Clientes {...props} /> : <ReservasBo />}
+    </div>
+  );
+}
+
+function Clientes({ estados, clientes, recargar }: { estados: string[]; clientes: Cliente[]; recargar: () => void }) {
   const [estado, setEstado] = useState("");
   const [sector, setSector] = useState("");
   const [buscar, setBuscar] = useState("");
@@ -53,12 +70,7 @@ function Tablero({ admin, estados, clientes, recargar, salir }: { admin: string;
     (!buscar || `${c.nombre} ${c.correo} ${c.ciudad}`.toLowerCase().includes(buscar.toLowerCase()))), [clientes, estado, sector, buscar]);
 
   return (
-    <div className="bo">
-      <div className="bo-top">
-        <h1 className="sl-h2">Clientes</h1>
-        <span className="sl-muted">{admin}</span>
-        <button className="sl-btn sl-btn-ghost" onClick={salir}>Salir</button>
-      </div>
+    <div>
       <div className="bo-filtros">
         <button className={!estado ? "is-on" : ""} onClick={() => setEstado("")}>Todos <b>{clientes.filter((c) => !sector || c.sector === sector).length}</b></button>
         {estados.map((e) => <button key={e} className={estado === e ? "is-on" : ""} onClick={() => setEstado(e)}>{e} <b>{conteo(e)}</b></button>)}
@@ -148,5 +160,57 @@ function Ficha({ id, estados, cerrar, cambio }: { id: number; estados: string[];
         {d.eventos.map((e, i) => <li key={i}><span>{fecha(e.creado)}</span> {e.tipo}{e.detalle ? `: ${e.detalle}` : ""}</li>)}
       </ol>
     </aside>
+  );
+}
+
+type ReservaBo = { id: number; tipo: string; que: string; estado: string; nombre: string; correo: string; whatsapp: string | null; fecha: string; hora: string; horas: number; personas: number | null; sesion: string | null; mensaje: string | null; total: number | null; respuesta: string | null; creado: string };
+
+// Todas las reservas. Las de locaciones se responden aquí (los dueños aún no tienen panel); las de sesión, normalmente el fotógrafo.
+function ReservasBo() {
+  const [d, setD] = useState<{ estados: string[]; reservas: ReservaBo[] } | null>(null);
+  const [filtro, setFiltro] = useState("nueva");
+  const [tipo, setTipo] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api("reservas.php").then((r) => r.json()).then(setD); }, []);
+  if (!d) return <p className="sl-muted">Cargando…</p>;
+  const responder = async (r: ReservaBo, estado: string) => {
+    const mensaje = prompt(`Mensaje para ${r.nombre} (opcional; le llega por correo)`);
+    if (mensaje === null) return;
+    const res = await post("reservas.php", { id: r.id, estado, mensaje });
+    if (res.ok) { setD(await res.json()); setMsg(`#${r.id}: ${estado}. Se le avisó por correo.`); } else setMsg("No se pudo guardar.");
+  };
+  const lista = d.reservas.filter((r) => (!filtro || r.estado === filtro) && (!tipo || r.tipo === tipo));
+  return (
+    <div>
+      <div className="bo-filtros">
+        <button className={!filtro ? "is-on" : ""} onClick={() => setFiltro("")}>Todas <b>{d.reservas.length}</b></button>
+        {d.estados.map((e) => <button key={e} className={filtro === e ? "is-on" : ""} onClick={() => setFiltro(e)}>{e} <b>{d.reservas.filter((r) => r.estado === e).length}</b></button>)}
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <option value="">Locaciones y sesiones</option>
+          <option value="locacion">Locaciones</option>
+          <option value="sesion">Sesiones</option>
+        </select>
+      </div>
+      {msg && <p className="sl-muted" role="status">{msg}</p>}
+      <table className="bo-tabla">
+        <thead><tr><th>Fecha</th><th>Qué</th><th>Quién</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {lista.map((r) => (
+            <tr key={r.id}>
+              <td><b>{new Date(`${r.fecha}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}</b><small>{r.hora} · {r.horas} h{r.personas ? ` · ${r.personas} pers.` : ""}</small></td>
+              <td>{r.que}{r.sesion && <small>{r.sesion}</small>}</td>
+              <td>{r.nombre}<small>{r.correo}{r.whatsapp ? ` · ${r.whatsapp}` : ""}</small>{r.mensaje && <small>“{r.mensaje}”</small>}</td>
+              <td>{r.total ? `$${r.total.toLocaleString("es-MX")}` : "—"}</td>
+              <td><span className={`bo-estado bo-r-${r.estado}`}>{r.estado}</span></td>
+              <td className="bo-acciones">
+                {r.estado === "nueva" && <><button className="sl-btn sl-btn-primary" onClick={() => responder(r, "confirmada")}>Confirmar</button><button className="sl-btn sl-btn-ghost" onClick={() => responder(r, "rechazada")}>Rechazar</button></>}
+                {r.estado === "confirmada" && <button className="sl-btn sl-btn-ghost" onClick={() => confirm("¿Cancelar? Se le avisa por correo.") && responder(r, "cancelada")}>Cancelar</button>}
+              </td>
+            </tr>
+          ))}
+          {lista.length === 0 && <tr><td colSpan={6} className="sl-muted">Sin reservas aquí.</td></tr>}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -407,3 +407,41 @@ body:has(.tp-galeria), body:has(.tp-editorial) { background: #fff; }
 .fx-foto-acciones { display: flex; justify-content: space-between; }
 .fx-portada-tag { position: absolute; top: 8px; left: 8px; background: var(--sl-accent); color: var(--sl-accent-ink); font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; }
 @media (max-width: 980px) { .fx-resumen, .fx-diseno { grid-template-columns: 1fr; } .fx-vista { position: static; } }
+
+/* Solicitud de reserva */
+.fx-solicitud { display: grid; gap: 12px; }
+.fx-solicitud label { display: grid; gap: 6px; font-size: 0.85rem; color: var(--sl-muted); }
+.fx-solicitud input, .fx-solicitud select, .fx-solicitud textarea { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 10px; padding: 11px 12px; color-scheme: dark; }
+.fx-solicitud textarea { resize: vertical; }
+.fx-book label select { width: 100%; }
+.fx-enviada { border: 1px solid var(--sl-accent); border-radius: 14px; padding: 16px 18px; background: color-mix(in srgb, var(--sl-accent) 8%, transparent); }
+.fx-enviada p { margin: 6px 0 0; color: var(--sl-muted); font-size: 0.9rem; }
+.tp-cta { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.tp-link { color: var(--tp-muted) !important; font-size: 0.92rem; }
+.tp-modal { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
+.tp-modal-caja { position: relative; width: min(560px, 100%); background: var(--tp-bg); color: var(--tp-ink); border: 1px solid var(--tp-line); border-radius: 18px; padding: 28px; display: grid; gap: 4px;
+  --sl-bg: var(--tp-bg); --sl-ink: var(--tp-ink); --sl-muted: var(--tp-muted); --sl-input: var(--tp-line); --sl-accent: var(--tp-acc); --sl-accent-ink: var(--tp-acc-ink); --sl-accent-hover: var(--tp-acc); }
+.tp-modal-caja .tp-h2 { font-size: 2rem; margin-bottom: 12px; }
+.tp-modal-x { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--tp-muted); font-size: 1.2rem; cursor: pointer; }
+.tp-galeria .fx-solicitud input, .tp-galeria .fx-solicitud select, .tp-galeria .fx-solicitud textarea,
+.tp-editorial .fx-solicitud input, .tp-editorial .fx-solicitud select, .tp-editorial .fx-solicitud textarea { color-scheme: light; }
+.fx-reservas-lista { display: grid; gap: 12px; }
+.fx-reserva { display: grid; grid-template-columns: 170px 1fr auto; gap: 20px; align-items: start; padding: 18px 20px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); }
+.fx-reserva.is-nueva { border-color: var(--sl-accent); }
+.fx-reserva-fecha { display: grid; gap: 2px; }
+.fx-reserva-fecha b { font-family: var(--fx-display); font-weight: 400; font-size: 1.35rem; }
+.fx-reserva-fecha span, .fx-reserva-quien a { color: var(--sl-muted); }
+.fx-reserva-quien p { margin: 4px 0 0; }
+.fx-reserva-msg { font-style: italic; color: var(--sl-ink); }
+.fx-reserva-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.fx-reserva-acciones .fx-btn { padding: 8px 16px; }
+.fx-reserva-estado { font-size: 0.78rem; padding: 3px 10px; border-radius: 99px; background: var(--sl-soft); color: var(--sl-muted); }
+.fx-reserva-estado.is-nueva { background: var(--sl-accent); color: var(--sl-accent-ink); }
+.fx-reserva-estado.is-confirmada { background: #1f3a26; color: #9fe0ae; }
+@media (max-width: 760px) { .fx-reserva { grid-template-columns: 1fr; } .fx-reserva-acciones { justify-content: flex-start; } }
+.fx-reserva-responder { grid-column: 1 / -1; display: grid; gap: 12px; border-top: 1px solid var(--sl-line); padding-top: 14px; }
+.fx-reserva-responder label { display: grid; gap: 6px; font-size: 0.88rem; color: var(--sl-muted); }
+.fx-reserva-responder textarea { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 10px; padding: 11px 12px; }
+.fx-book, .fx-solicitud { grid-template-columns: minmax(0, 1fr); }
+.fx-book-row > * { min-width: 0; }
+.fx-book input, .fx-book select, .fx-solicitud input, .fx-solicitud select, .fx-solicitud textarea { width: 100%; min-width: 0; box-sizing: border-box; }

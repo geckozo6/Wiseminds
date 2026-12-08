@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useScroll } from "@/components/fx/Marco";
+import Solicitud, { hoy } from "@/components/fx/Solicitud";
 import { fx, impresiones, plantilla, precioPublico } from "@/lib/fotografos";
 
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
@@ -37,6 +38,7 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
   const [album, setAlbum] = useState<number | 0>(0);
   const visibles = useMemo(() => fotos.filter((f) => (album ? f.album === album : f !== portada || fotos.length === 1)), [fotos, album, portada]);
   const [abierta, setAbierta] = useState<number | null>(null);
+  const [reservar, setReservar] = useState(false);
   const wa = (p.whatsapp ?? "").replace(/\D/g, "");
   const venta = p.venta === "si";
   const margen = Number(p.margen || 50);
@@ -52,7 +54,7 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
           <a href="#portafolio">Portafolio</a>
           {venta && <a href="#impresiones">Impresiones</a>}
           <a href="#sobre-mi">Sobre mí</a>
-          {wa && <a href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener" className="tp-btn">Reservar</a>}
+          <button className="tp-btn" onClick={() => setReservar(true)}>Reservar</button>
         </nav>
       </header>
 
@@ -109,7 +111,10 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
           {p.ciudad && <div><dt>Ciudad</dt><dd>{p.ciudad}</dd></div>}
           {ig && <div><dt>Instagram</dt><dd><a href={`https://instagram.com/${ig.slice(1)}`} target="_blank" rel="noopener">{ig}</a></dd></div>}
         </dl>
-        {wa && <a className="tp-btn tp-btn-lg" href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">Escríbeme por WhatsApp</a>}
+        <div className="tp-cta">
+          <button className="tp-btn tp-btn-lg" onClick={() => setReservar(true)}>Reservar una sesión</button>
+          {wa && <a className="tp-link" href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">o escríbeme por WhatsApp</a>}
+        </div>
       </section>
 
       <footer className="tp-pie">
@@ -117,6 +122,7 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
         <a href="/fotografos/">Página hecha con {fx.name}</a>
       </footer>
 
+      {reservar && <Reservar slug={p.slug} nombre={p.nombre} anticipo={p.anticipo} cerrar={() => setReservar(false)} />}
       {abierta !== null && visibles[abierta] && (
         <Visor fotos={visibles} i={abierta} setI={setAbierta} venta={venta} margen={margen} />
       )}
@@ -169,6 +175,44 @@ function Visor({ fotos, i, setI, venta, margen }: { fotos: Foto[]; i: number; se
           <p className="tp-nota">Maqueta: precios de ejemplo, aún no se aceptan pedidos.</p>
         </aside>
       )}
+    </div>
+  );
+}
+
+const horasDia = Array.from({ length: 14 }, (_, i) => `${i + 7}:00`);
+
+function Reservar({ slug, nombre, anticipo, cerrar }: { slug: string; nombre: string; anticipo: string; cerrar: () => void }) {
+  const [fecha, setFecha] = useState("");
+  const [hora, setHora] = useState("10:00");
+  const [horas, setHoras] = useState(2);
+  const [sesion, setSesion] = useState("");
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    addEventListener("keydown", tecla);
+    document.body.style.overflow = "hidden";
+    return () => { removeEventListener("keydown", tecla); document.body.style.overflow = ""; };
+  }, [cerrar]);
+  return (
+    <div className="tp-modal" role="dialog" aria-modal="true" aria-labelledby="reservar-t" onClick={(e) => e.target === e.currentTarget && cerrar()}>
+      <div className="tp-modal-caja">
+        <button className="tp-modal-x" onClick={cerrar} aria-label="Cerrar">✕</button>
+        <p className="tp-eyebrow">Solicitud de reserva</p>
+        <h2 id="reservar-t" className="tp-h2">Sesión con {nombre}</h2>
+        <Solicitud
+          extra={<>
+            <div className="fx-book-row">
+              <label>Fecha<input type="date" required min={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+              <label>Hora<select value={hora} onChange={(e) => setHora(e.target.value)}>{horasDia.map((h) => <option key={h}>{h}</option>)}</select></label>
+            </div>
+            <div className="fx-book-row">
+              <label>Duración<select value={horas} onChange={(e) => setHoras(Number(e.target.value))}>{[1, 2, 3, 4, 6, 8].map((h) => <option key={h} value={h}>{h} h</option>)}</select></label>
+              <label>Tipo de sesión<input value={sesion} onChange={(e) => setSesion(e.target.value)} placeholder="Retrato, pareja, producto…" /></label>
+            </div>
+          </>}
+          datos={() => (fecha ? { tipo: "sesion", u: slug, fecha, hora, horas, sesion } : "Elige una fecha.")}
+          listo={`${nombre} revisa su agenda y te confirma por correo.${anticipo ? ` Para apartar se pide ${anticipo} de anticipo.` : ""}`}
+        />
+      </div>
     </div>
   );
 }

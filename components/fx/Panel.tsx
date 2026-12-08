@@ -84,7 +84,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const [tab, setTab] = useState<Tab>("resumen");
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
-  const tabs: [Tab, string, number?][] = [["resumen", "Resumen"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"]];
+  const tabs: [Tab, string, number?][] = [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -103,6 +103,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
         ))}
       </div>
       {tab === "resumen" && <Resumen yo={yo} ir={setTab} />}
+      {tab === "reservas" && <Reservas />}
       {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
       {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
@@ -111,7 +112,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   );
 }
 
-type Tab = "resumen" | "perfil" | "fotos" | "diseno" | "impresiones";
+type Tab = "resumen" | "reservas" | "perfil" | "fotos" | "diseno" | "impresiones";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {
@@ -430,6 +431,83 @@ function Fotos({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
             ))}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+type Reserva = { id: number; estado: string; nombre: string; correo: string; whatsapp: string | null; fecha: string; hora: string; horas: number; sesion: string | null; mensaje: string | null; respuesta: string | null; creado: string };
+const etiquetas: Record<string, string> = { nueva: "Por confirmar", confirmada: "Confirmada", rechazada: "Rechazada", cancelada: "Cancelada" };
+const dia = (f: string) => {
+  const t = new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+// Solicitudes de reserva de su página: confirmar, rechazar o cancelar (a quien pidió le llega un correo).
+function Reservas() {
+  const [lista, setLista] = useState<Reserva[] | null>(null);
+  const [filtro, setFiltro] = useState("nueva");
+  const [estado, setEstado] = useState("");
+  const [abierta, setAbierta] = useState<{ id: number; estado: string; mensaje: string } | null>(null);
+  useEffect(() => { api("reservas.php").then((r) => r.json()).then((j) => setLista(j.reservas ?? [])).catch(() => setLista([])); }, []);
+  if (!lista) return <p className="fx-muted">Cargando…</p>;
+  const responder = async (r: Reserva, nuevo: string, mensaje: string) => {
+    setEstado("Guardando…");
+    setAbierta(null);
+    const res = await api("reservas.php", json({ id: r.id, estado: nuevo, mensaje })).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    if (res?.ok) { setLista(j.reservas); setEstado(`${etiquetas[nuevo]} ✓ Le avisamos por correo a ${r.nombre}.`); }
+    else setEstado("No se pudo guardar.");
+  };
+  const visibles = lista.filter((r) => !filtro || r.estado === filtro);
+  return (
+    <div className="fx-reservas">
+      <div className="fx-albumes">
+        {["nueva", "confirmada", "rechazada", "cancelada", ""].map((e) => (
+          <button key={e} aria-pressed={filtro === e} onClick={() => setFiltro(e)}>{e ? etiquetas[e] : "Todas"} <span>{lista.filter((r) => !e || r.estado === e).length}</span></button>
+        ))}
+      </div>
+      <p className="fx-muted" role="status">{estado}</p>
+      {visibles.length === 0 ? (
+        <p className="fx-empty">{lista.length === 0 ? "Aún no tienes solicitudes. Llegan cuando alguien da clic en «Reservar» en tu página." : "Nada en esta lista."}</p>
+      ) : (
+        <div className="fx-reservas-lista">
+          {visibles.map((r) => {
+            const wa = (r.whatsapp ?? "").replace(/\D/g, "");
+            return (
+              <article key={r.id} className={`fx-reserva is-${r.estado}`}>
+                <div className="fx-reserva-fecha"><b>{dia(r.fecha)}</b><span>{r.hora} · {r.horas} h</span></div>
+                <div className="fx-reserva-quien">
+                  <b>{r.nombre}</b>{r.sesion && <span className="fx-muted"> · {r.sesion}</span>}
+                  <p className="fx-small"><a href={`mailto:${r.correo}`}>{r.correo}</a>{wa && <> · <a href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">WhatsApp</a></>}</p>
+                  {r.mensaje && <p className="fx-reserva-msg">“{r.mensaje}”</p>}
+                  {r.respuesta && <p className="fx-small fx-muted">Tu respuesta: {r.respuesta}</p>}
+                </div>
+                <div className="fx-reserva-acciones">
+                  <span className={`fx-reserva-estado is-${r.estado}`}>{etiquetas[r.estado]}</span>
+                  {abierta?.id !== r.id && r.estado === "nueva" && <>
+                    <button className="fx-btn fx-btn-accent" onClick={() => setAbierta({ id: r.id, estado: "confirmada", mensaje: "" })}>Confirmar</button>
+                    <button className="fx-btn fx-btn-ghost" onClick={() => setAbierta({ id: r.id, estado: "rechazada", mensaje: "" })}>No puedo</button>
+                  </>}
+                  {abierta?.id !== r.id && r.estado === "confirmada" && <button className="fx-btn fx-btn-ghost" onClick={() => setAbierta({ id: r.id, estado: "cancelada", mensaje: "" })}>Cancelar</button>}
+                </div>
+                {abierta?.id === r.id && (
+                  <div className="fx-reserva-responder">
+                    <label>{abierta.estado === "confirmada" ? "Mensaje para tu cliente (opcional): punto de encuentro, cómo pagar el anticipo…" : "Mensaje para tu cliente (opcional)"}
+                      <textarea rows={3} value={abierta.mensaje} onChange={(e) => setAbierta({ ...abierta, mensaje: e.target.value })} />
+                    </label>
+                    <div className="fx-form-actions">
+                      <button className="fx-btn fx-btn-accent" onClick={() => responder(r, abierta.estado, abierta.mensaje)}>
+                        {abierta.estado === "confirmada" ? "Confirmar y avisarle" : abierta.estado === "rechazada" ? "Avisarle que no hay disponibilidad" : "Cancelar y avisarle"}
+                      </button>
+                      <button className="fx-btn fx-btn-ghost" onClick={() => setAbierta(null)}>Volver</button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
       )}
     </div>
   );

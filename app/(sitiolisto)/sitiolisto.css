@@ -225,3 +225,12 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .bo-eventos { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; display: grid; gap: 6px; }
 .bo-eventos span { color: var(--sl-muted); margin-right: 6px; }
+.bo-vistas { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--sl-line); border-radius: 99px; background: #fff; }
+.bo-vistas button { font: inherit; font-weight: 500; font-size: 1rem; padding: 8px 18px; border-radius: 99px; border: 0; background: transparent; color: var(--sl-muted); cursor: pointer; }
+.bo-vistas button[aria-selected="true"] { background: var(--sl-accent); color: var(--sl-accent-ink); }
+.bo-filtros select { font: inherit; font-size: 0.85rem; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--sl-line); background: #fff; }
+.bo-acciones { white-space: nowrap; }
+.bo-acciones .sl-btn { padding: 6px 12px; font-size: 0.85rem; margin-right: 6px; }
+.bo-r-nueva { background: #fff4d6; color: #7a5a00; }
+.bo-r-confirmada { background: #dcf3e6; color: #1d6b3f; }
+.bo-r-rechazada, .bo-r-cancelada { background: #f5e1e1; color: #8a2d2d; }
