@@ -43,6 +43,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
             <p className="fx-otro">
               {foto ? "¿Tienes un espacio para rentar y no eres fotógrafo?" : "¿Eres fotógrafo y quieres tu propio sitio?"}{" "}
               <Link href={foto ? "/fotografos/publicar-locacion/" : "/fotografos/empezar/"}>{foto ? "Ve al formulario de locaciones →" : "Ve al formulario de fotógrafos →"}</Link>
+              <br />¿Ya te registraste? No llenes esto otra vez: <Link href="/fotografos/cuenta/">entra a tu panel →</Link>
             </p>
           </header>
           <p className="fx-muted fx-small">Lo que escribes se guarda en este navegador hasta que lo envías.</p>

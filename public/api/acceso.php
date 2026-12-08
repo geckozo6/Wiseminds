@@ -24,5 +24,23 @@ if ($id) {
       "Hola:\n\nEntra a tu panel con este enlace. Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
     evento($pdo, (int)$id, 'acceso_solicitado');
   }
+} else {
+  // No tiene panel todavía: se lo explicamos por correo (solo le llega a esa dirección, así que no revela nada en la página).
+  $q = $pdo->prepare('SELECT id, sector, estado FROM clientes WHERE correo = ? ORDER BY actualizado DESC');
+  $q->execute([$correo]);
+  $otros = $q->fetchAll();
+  $q = $pdo->prepare("SELECT COUNT(*) FROM eventos WHERE cliente_id = ? AND tipo = 'acceso_explicado' AND creado > NOW() - INTERVAL 1 HOUR");
+  foreach ($otros as $o) {
+    $q->execute([$o['id']]);
+    if ((int)$q->fetchColumn() > 0 || $o['estado'] === 'cancelado') continue;
+    $texto = match ($o['sector']) {
+      'fotografos' => "Recibimos tu registro y lo estamos revisando. Tu panel se abre cuando confirmamos tu plan: te mandamos un correo con el enlace en ese momento.",
+      'locaciones' => "Recibimos los datos de tu locación y los estamos revisando. Por ahora no hay panel para dueños: las solicitudes de reserva te las mandamos por correo y las confirmamos contigo.",
+      default => "Recibimos tus datos y te contactamos para el siguiente paso.",
+    };
+    enviar_correo($correo, 'Sobre tu acceso a Hora Dorada', "Hola:\n\nPediste entrar al panel con este correo. $texto\n\nSi tienes dudas, responde a este correo.\n\nHora Dorada", 'contacto@wiseminds.mx');
+    evento($pdo, (int)$o['id'], 'acceso_explicado', $o['estado']);
+    break;
+  }
 }
 responder(200, ['ok' => true]);

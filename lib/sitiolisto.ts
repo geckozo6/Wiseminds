@@ -236,7 +236,7 @@ export const sectores: Sector[] = [
     reglas: promesas,
     siguiente: [
       { quien: "Nosotros", que: "te escribimos para confirmar el plan y el pago." },
-      { quien: "Tú", que: "entras a tu panel en wiseminds.mx/fotografos/cuenta/ con este mismo correo: subes fotos, armas álbumes y eliges diseño." },
+      { quien: "Tú", que: "entras a tu panel en wiseminds.mx/panel con este mismo correo: subes fotos, armas álbumes y eliges diseño." },
       { quien: "Juntos", que: "cuando le des «Mi página está lista», la revisamos y la publicamos." },
     ],
   },

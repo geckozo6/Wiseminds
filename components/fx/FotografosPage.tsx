@@ -55,6 +55,7 @@ export default function FotografosPage() {
               <a href="#para-fotografos" className="fx-btn fx-btn-light">Soy fotógrafo</a>
               <a href="#para-duenos" className="fx-btn fx-btn-ghost">Tengo una locación para rentar</a>
             </div>
+            <p className="fx-ya-cliente">¿Ya eres cliente? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
           </div>
           <p className="fx-credit">Peña de Bernal, Querétaro · 7:12 p. m.</p>
         </section>
@@ -154,6 +155,10 @@ export default function FotografosPage() {
                 <span className="fx-elige-ir">Publicar mi locación →</span>
               </Link>
             </div>
+            <Link href="/fotografos/cuenta/" className="fx-elige-cliente">
+              <span><b>Ya soy cliente</b> Administra tu página, tus fotos y tus reservas.</span>
+              <span className="fx-elige-ir">Entrar a mi panel →</span>
+            </Link>
           </div>
         </section>
 

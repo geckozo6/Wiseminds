@@ -31,4 +31,6 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^f/([a-z0-9-]+)/?$ /fotografos/perfil/index.html [L]
+  # Atajo fácil de recordar para el panel de clientes.
+  RewriteRule ^(panel|cuenta|entrar)/?$ /fotografos/cuenta/ [R=302,L]
 </IfModule>

@@ -19,7 +19,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#para-duenos">Para dueños</Link>
         </nav>
-        <Link href="/fotografos/cuenta/" className="fx-entrar">Entrar</Link>
+        <Link href="/fotografos/cuenta/" className="fx-entrar">Mi panel</Link>
         <Link href="/fotografos/#unete" className="fx-btn fx-btn-light">Únete</Link>
       </div>
     </header>
@@ -37,6 +37,7 @@ export function Pie() {
         <div>
           <p className="fx-eyebrow">Contacto</p>
           <p><a className="fx-muted" href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>
+          <p><Link className="fx-muted" href="/fotografos/cuenta/">Panel de clientes</Link></p>
           <p><Link className="fx-muted" href="/aviso-de-privacidad/">Aviso de privacidad</Link></p>
         </div>
       </div>

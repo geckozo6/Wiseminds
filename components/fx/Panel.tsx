@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/lib/fotografos";
 import { revisarTexto, sector } from "@/lib/sitiolisto";
@@ -64,18 +65,34 @@ function Entrar({ aviso }: { aviso: string }) {
     else setError("No se pudo enviar. Intenta de nuevo en un momento.");
   };
   return (
-    <div className="fx-login">
-      <h1 className="fx-h1">Tu panel</h1>
-      {listo ? (
-        <p className="fx-lead fx-lead-dark" role="status">Si tu correo está dado de alta, te llegó un enlace para entrar. Vence en 15 minutos. Revisa también tu carpeta de spam.</p>
-      ) : (
-        <form onSubmit={enviar} className="fx-book">
-          <p className="fx-muted">Te mandamos un enlace a tu correo para entrar, sin contraseña.</p>
-          <label>Correo<input type="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" /></label>
-          {error && <p className="q-alert" role="alert">{error}</p>}
-          <button type="submit" className="fx-btn fx-btn-accent">Enviarme el enlace</button>
-        </form>
-      )}
+    <div className="fx-acceso">
+      <div className="fx-login">
+        <p className="fx-eyebrow">Panel de clientes</p>
+        <h1 className="fx-h1">Administra <em>tu página</em></h1>
+        {listo ? (
+          <p className="fx-lead fx-lead-dark" role="status">Te mandamos un correo. Si tu panel ya está abierto, trae un enlace para entrar (vence en 15 minutos); si tu registro sigue en revisión, te explicamos en qué va. Revisa también tu carpeta de spam.</p>
+        ) : (
+          <form onSubmit={enviar} className="fx-book">
+            <p className="fx-muted">Escribe el correo con el que te registraste y te mandamos un enlace para entrar, sin contraseña.</p>
+            <label>Correo<input type="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" /></label>
+            {error && <p className="q-alert" role="alert">{error}</p>}
+            <button type="submit" className="fx-btn fx-btn-accent">Enviarme el enlace</button>
+          </form>
+        )}
+        <p className="fx-muted fx-small">Para volver después, recuerda: <b>wiseminds.mx/panel</b></p>
+      </div>
+      <aside className="fx-acceso-info">
+        <h2>¿Quién entra aquí?</h2>
+        <div className="fx-acceso-op fx-para-foto">
+          <span className="fx-sello">Fotógrafos</span>
+          <p>Con tu plan activo: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
+        </div>
+        <div className="fx-acceso-op fx-para-dueno">
+          <span className="fx-sello">Dueños de locaciones</span>
+          <p>Todavía no hay panel para dueños. Las solicitudes de reserva de tu espacio te llegan por correo y las confirmamos contigo.</p>
+        </div>
+        <p className="fx-muted fx-small">¿Aún no eres cliente? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">publica tu locación</Link>.</p>
+      </aside>
     </div>
   );
 }
