@@ -28,7 +28,7 @@ export default function PerfilComunidad() {
 
   return (
     <>
-      <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <Link href="/fotografos/spots/top/">Comunidad</Link> / <span>{p.nombre}</span></nav>
+      <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/comunidad/">Comunidad</Link> / <span>{p.nombre}</span></nav>
       <div className="fx-detail-head fx-perfil-head">
         <div>
           <p className="fx-eyebrow">Comunidad · desde {meses[+mes - 1]} {anio}</p>

@@ -25,6 +25,6 @@ $filas = $pdo->query("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) 
   (SELECT COALESCE(SUM(v.n),0) FROM spot_vistas v WHERE v.spot_id = s.id AND v.dia >= CURDATE() - INTERVAL 30 DAY) AS nvistas
   FROM spots s WHERE s.estado = 'publicado' AND s.lat IS NOT NULL ORDER BY s.destacado DESC, s.nombre")->fetchAll();
 responder(200, ['ok' => true, 'semana' => spot_de_la_semana($pdo), 'spots' => array_map(fn($s) => spot_publico($s) + [
-  'mini' => mini_portada((string)$s['portada']), 'fotos' => (int)$s['nfotos'],
+  'mini' => mini_portada((string)$s['portada']), 'encuadre' => explode('|', (string)$s['portada'] . '|')[1] ?: null, 'fotos' => (int)$s['nfotos'],
   'fui' => (int)$s['nfui'], 'quiero' => (int)$s['nquiero'], 'vistas' => (int)$s['nvistas'], 'creado' => substr((string)$s['creado'], 0, 10),
 ], $filas)]);

@@ -12,9 +12,15 @@ export type Punto = { id: string; lat: number; lng: number; tipo: "libre" | "ren
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const MEXICO: LT.LatLngBoundsExpression = [[14.5, -117.5], [32.7, -86.7]];
 
-export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar }: {
+export type Caja = { s: number; w: number; n: number; e: number };
+
+// vista: encuadre inicial (en vez de mostrar todos los puntos). alMover: avisa qué zona se ve después de cada movimiento.
+export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar, vista, alMover }: {
   puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean; resaltar?: string;
+  vista?: [[number, number], [number, number]] | null; alMover?: (c: Caja) => void;
 }) {
+  const mover = useRef(alMover);
+  mover.current = alMover;
   const marcas = useRef(new Map<string, LT.Marker>());
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<LT.Map | null>(null);
@@ -37,6 +43,7 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
       const m = l.map(caja.current, { scrollWheelZoom: false, zoomControl: true }).fitBounds(MEXICO);
       l.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
       m.on("focus", () => m.scrollWheelZoom.enable());
+      m.on("moveend", () => { const b = m.getBounds(); mover.current?.({ s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }); });
       m.on("click", (e: LT.LeafletMouseEvent) => alPin.current?.(+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)));
       capa.current = l.markerClusterGroup({
         showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true,
@@ -64,10 +71,11 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
       );
       marcas.current.set(p.id, mk);
     }
-    if (ajustar && puntos.length > 1 && !pin) m.fitBounds(l.latLngBounds(puntos.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 13 });
+    if (vista && !pin) m.fitBounds(vista, { padding: [20, 20], maxZoom: 12 });
+    else if (ajustar && puntos.length > 1 && !pin) m.fitBounds(l.latLngBounds(puntos.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 13 });
     else if (ajustar && puntos.length === 1 && !pin) m.setView([puntos[0].lat, puntos[0].lng], 12);
   };
-  useEffect(pintar, [puntos, listo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(pintar, [puntos, listo, vista]); // eslint-disable-line react-hooks/exhaustive-deps
   const repintar = useRef(pintar);
   repintar.current = pintar;
 

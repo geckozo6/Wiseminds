@@ -6,6 +6,7 @@ import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
+import Encuadre from "@/components/fx/Encuadre";
 
 const Mapa = dynamic(() => import("@/components/fx/Mapa"), { ssr: false });
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
@@ -109,6 +110,7 @@ function Todos({ spots, abierto, setAbierto, accion, subir }: { spots: SpotBo[];
 // Revisión/edición de un spot: datos, pin arrastrable, fotos y botones de estado.
 function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, unknown>) => Promise<boolean>; subir: Subir }) {
   const [credito, setCredito] = useState("");
+  const [ajustar, setAjustar] = useState<SpotFoto | null>(null);
   const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, luz: s.luz, acceso: s.acceso, costo: s.costo, descripcion: s.descripcion });
   const [pin, setPin] = useState<[number, number] | null>(s.lat !== null ? [s.lat, s.lng!] : null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -159,11 +161,16 @@ function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, un
                   <figcaption>{x.autor.nombre}{x.estado === "pendiente" && <b> · pendiente</b>}</figcaption>
                   <div>
                     {x.estado === "pendiente" && <button onClick={() => accion({ accion: "foto", id: x.id, estado: "publicada" })}>Aprobar</button>}
+                    <button onClick={() => setAjustar(x)}>Miniatura</button>
                     <button onClick={() => confirm("¿Quitar esta foto del spot?") && accion({ accion: "foto", id: x.id, estado: "rechazada" })}>Quitar</button>
                   </div>
                 </figure>
               ))}
             </div>
+          )}
+          {ajustar && (
+            <Encuadre estilo="sl" src={ajustar.url} inicial={ajustar.encuadre} alCancelar={() => setAjustar(null)}
+              alListo={({ encuadre }) => { accion({ accion: "encuadre", id: ajustar.id, encuadre: encuadre ?? "" }); setAjustar(null); }} />
           )}
           <div className="bo-subir">
             <label>Crédito de las fotos que subas<input value={credito} onChange={(e) => setCredito(e.target.value)} placeholder="Nombre de quien la tomó (vacío = Hora Dorada)" /></label>

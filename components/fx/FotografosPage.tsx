@@ -2,15 +2,17 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Locaciones from "./Locaciones";
 import SpotsPortada from "./SpotsPortada";
+import ComunidadPortada from "./ComunidadPortada";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, perfiles } from "@/lib/fotografos";
 import { money } from "@/lib/site";
 import { sector, sl } from "@/lib/sitiolisto";
 
+// Mismo orden que «Únete»: de lo que cualquiera puede usar hoy a lo que se contrata.
 const ejes = [
-  { n: "01", t: "Tu sitio", d: "Portafolio con tu dominio, paquetes claros y solicitudes de reserva que confirmas desde tu panel." },
-  { n: "02", t: "La comunidad", d: "Tu perfil junto al de otros fotógrafos. Ahí te encuentran clientes y colegas." },
-  { n: "03", t: "Los spots", d: "Un mapa de lugares para fotografiar que arma la comunidad, y espacios que se rentan por hora." },
+  { n: "01", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa" },
+  { n: "02", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Con tu cuenta de miembro", href: "/fotografos/comunidad/", cta: "Conocer la comunidad" },
+  { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Página de reservas", href: "#para-fotografos", cta: "Ver cómo funciona" },
 ];
 
 const pasosDuenos = [
@@ -64,7 +66,10 @@ export default function FotografosPage() {
         <section className="fx-ejes" aria-label="Qué es">
           <div className="fx-wrap fx-ejes-grid">
             {ejes.map((e) => (
-              <div key={e.n}><span className="fx-num">{e.n}</span><h2>{e.t}</h2><p className="fx-muted">{e.d}</p></div>
+              <Link key={e.n} href={e.href} className="fx-eje">
+                <span className="fx-num">{e.n} · {e.tag}</span><h2>{e.t}</h2><p className="fx-muted">{e.d}</p>
+                <span className="fx-eje-cta">{e.cta} →</span>
+              </Link>
             ))}
           </div>
         </section>
@@ -97,13 +102,7 @@ export default function FotografosPage() {
 
         <section id="comunidad" className="fx-section">
           <div className="fx-wrap">
-            <div className="fx-head">
-              <div>
-                <p className="fx-eyebrow">Comunidad</p>
-                <h2 className="fx-h2">Fotógrafos <em>que se dejan encontrar</em></h2>
-              </div>
-              <Ejemplo>Perfiles de muestra</Ejemplo>
-            </div>
+            <ComunidadPortada etiqueta={<Ejemplo>Perfiles de muestra</Ejemplo>} muestra={
             <div className="fx-people">
               {perfiles.map((p) => (
                 <article key={p.slug} className="fx-person">
@@ -116,6 +115,7 @@ export default function FotografosPage() {
                 </article>
               ))}
             </div>
+            } />
           </div>
         </section>
 

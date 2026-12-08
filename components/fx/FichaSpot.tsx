@@ -9,6 +9,7 @@ import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 import Credito from "./Credito";
+import Encuadre from "./Encuadre";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
 
@@ -102,8 +103,15 @@ export default function FichaSpot() {
 
 function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alSubir: () => void }) {
   const [archivo, setArchivo] = useState<File | null>(null);
+  const [previa, setPrevia] = useState({ url: "", encuadre: null as string | null, vista: "" });
+  const [ajustando, setAjustando] = useState(false);
   const [derechos, setDerechos] = useState(false);
   const [msg, setMsg] = useState("");
+  const elegir = (a?: File) => {
+    if (previa.url) URL.revokeObjectURL(previa.url);
+    setArchivo(a ?? null);
+    setPrevia({ url: a ? URL.createObjectURL(a) : "", encuadre: null, vista: "" });
+  };
   if (!sesion) return <p className="fx-nota-panel">¿Fotografiaste aquí? <Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para subir tus fotos a este spot.</p>;
   const subir = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,15 +119,28 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
     const f = new FormData();
     f.append("accion", "foto"); f.append("spot", String(spot.id)); f.append("derechos", derechos ? "1" : "0");
     f.append("foto", await reducir(archivo, 2000).catch(() => archivo), "foto.jpg");
+    if (previa.encuadre) f.append("encuadre", previa.encuadre);
     const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
     setMsg(j?.ok ? "¡Gracias! Tu foto aparece aquí cuando la revisemos." : errSpot[j?.error] ?? "No se pudo subir.");
-    if (j?.ok) { setArchivo(null); alSubir(); }
+    if (j?.ok) { elegir(); alSubir(); }
   };
   return (
     <form className="fx-subir-spot" onSubmit={subir}>
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
-      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => setArchivo(f[0])} />
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => elegir(f[0])} />
+      {previa.url && (
+        <ul className="fx-previas">
+          <li>
+            <img src={previa.vista || previa.url} alt="" />
+            <button type="button" className="fx-ajustar" onClick={() => setAjustando(true)}>{previa.encuadre ? "Reajustar miniatura" : "Ajustar miniatura (opcional)"}</button>
+          </li>
+        </ul>
+      )}
+      {ajustando && (
+        <Encuadre src={previa.url} inicial={previa.encuadre} alCancelar={() => setAjustando(false)}
+          alListo={({ encuadre, vista }) => { setPrevia({ ...previa, encuadre, vista: encuadre ? vista : "" }); setAjustando(false); }} />
+      )}
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
         <TusDerechos />
       <button className="fx-btn fx-btn-accent" disabled={!archivo}>Subir foto</button>

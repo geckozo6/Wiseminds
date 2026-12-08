@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "./encuadre.css";
 
 // Encuadre de la miniatura: «x,y,z» = centro del marco en fracciones de la foto y zoom (1 a 4).
 // No recorta la foto: solo decide qué parte sale en la miniatura 3:2. El servidor hace el mismo cálculo.
@@ -12,9 +13,10 @@ export function leer(e?: string | null): [number, number, number] {
   return p.length === 3 && p.every((n) => Number.isFinite(n)) ? [p[0], p[1], Math.min(4, Math.max(1, p[2]))] : [0.5, 0.5, 1];
 }
 
-export default function Encuadre({ src, inicial, alListo, alCancelar }: {
-  src: string; inicial?: string | null; alListo: (r: Resultado) => void; alCancelar: () => void;
+export default function Encuadre({ src, inicial, alListo, alCancelar, estilo: tema = "fx" }: {
+  src: string; inicial?: string | null; alListo: (r: Resultado) => void; alCancelar: () => void; estilo?: "fx" | "sl";
 }) {
+  const btn = (tipo: "ghost" | "accent") => (tema === "fx" ? `fx-btn fx-btn-${tipo}` : `sl-btn sl-btn-${tipo === "accent" ? "primary" : "ghost"}`);
   const marco = useRef<HTMLDivElement>(null);
   const foto = useRef<HTMLImageElement>(null);
   const [tam, setTam] = useState<{ iw: number; ih: number; F: number } | null>(null);
@@ -120,8 +122,8 @@ export default function Encuadre({ src, inicial, alListo, alCancelar }: {
   return (
     <div className="fx-encuadre-fondo" role="dialog" aria-modal="true" aria-labelledby="fx-encuadre-titulo" onClick={(e) => e.target === e.currentTarget && alCancelar()}>
       <div className="fx-encuadre">
-        <h3 id="fx-encuadre-titulo" className="fx-h4">Ajusta cómo se ve en la miniatura</h3>
-        <p className="fx-muted fx-small">Arrastra para mover y usa el control (o pellizca en el celular) para acercar. La foto no se recorta: al abrirla se ve completa.</p>
+        <h3 id="fx-encuadre-titulo">Ajusta cómo se ve en la miniatura</h3>
+        <p className="fx-encuadre-ayuda">Arrastra para mover y usa el control (o pellizca en el celular) para acercar. La foto no se recorta: al abrirla se ve completa.</p>
         <div ref={marco} className="fx-encuadre-marco" tabIndex={0} aria-label="Encuadre de la miniatura. Flechas para mover, + y − para acercar."
           onPointerDown={abajo} onPointerMove={mueve} onPointerUp={arriba} onPointerCancel={arriba} onKeyDown={teclas}>
           <img ref={foto} src={src} alt="" draggable={false} style={estilo} crossOrigin="anonymous"
@@ -137,10 +139,10 @@ export default function Encuadre({ src, inicial, alListo, alCancelar }: {
           <span aria-hidden="true">+</span>
         </label>
         <div className="fx-encuadre-botones">
-          <button type="button" className="fx-btn fx-btn-ghost" onClick={() => guardar(true)}>Usar la foto completa</button>
+          <button type="button" className={btn("ghost")} onClick={() => guardar(true)}>Usar la foto completa</button>
           <span />
-          <button type="button" className="fx-btn fx-btn-ghost" onClick={alCancelar}>Cancelar</button>
-          <button type="button" className="fx-btn fx-btn-accent" onClick={() => guardar(false)} disabled={!tam}>Listo</button>
+          <button type="button" className={btn("ghost")} onClick={alCancelar}>Cancelar</button>
+          <button type="button" className={btn("accent")} onClick={() => guardar(false)} disabled={!tam}>Listo</button>
         </div>
       </div>
     </div>

@@ -83,6 +83,15 @@ if ($accion === 'editar') {
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
   $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);
+} elseif ($accion === 'encuadre') {
+  // El admin ajusta la miniatura de cualquier foto (sobre todo las que sube con crédito, que no tienen dueño en el panel).
+  $q = $pdo->prepare('SELECT id, archivo FROM spot_fotos WHERE id = ?');
+  $q->execute([(int)($d['id'] ?? 0)]);
+  $f = $q->fetch();
+  if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
+  $e = leer_encuadre((string)($d['encuadre'] ?? ''));
+  if (!miniatura_spot($f['archivo'], $e)) responder(500, ['ok' => false, 'error' => 'guardar']);
+  $pdo->prepare('UPDATE spot_fotos SET encuadre = ? WHERE id = ?')->execute([$e, $f['id']]);
 } elseif ($accion === 'subir') {
   // El admin suma fotos a un spot. Crédito: el nombre de quien la tomó (si se deja vacío, sale «Hora Dorada»).
   $s = $spot((int)($d['id'] ?? 0));

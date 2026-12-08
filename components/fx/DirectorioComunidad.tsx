@@ -1,0 +1,106 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { entidades } from "@/lib/spots";
+import { money } from "@/lib/site";
+
+export type Persona = {
+  nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string;
+  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string;
+};
+
+// Relevancia: quien aporta más sube; tener página de reservas y foto ayuda a que la tarjeta sirva.
+const relevancia = (p: Persona) => p.puntos + (p.pagina ? 25 : 0) + (p.foto ? 5 : 0);
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const ordenes = { relevancia: "Más relevantes", activos: "Más activos", nuevos: "Recién llegados", nombre: "Nombre (A–Z)" } as const;
+type Orden = keyof typeof ordenes;
+const PAGINA = 24;
+
+export function usePersonas() {
+  const [personas, setPersonas] = useState<Persona[] | null>(null);
+  useEffect(() => {
+    fetch("/api/directorio.php").then((r) => (r.ok ? r.json() : null)).then((j) => setPersonas(j?.personas ?? [])).catch(() => setPersonas([]));
+  }, []);
+  return personas;
+}
+export const ordenar = (l: Persona[]) => [...l].sort((a, b) => relevancia(b) - relevancia(a) || a.nombre.localeCompare(b.nombre, "es"));
+
+export function TarjetaPersona({ p }: { p: Persona }) {
+  const lugar = p.ciudad || p.entidades[0] || "";
+  const resumen = [p.spots && `${p.spots} ${p.spots === 1 ? "spot" : "spots"}`, p.fotos && `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`].filter(Boolean).join(" · ");
+  return (
+    <article className="fx-person fx-miembro">
+      <Link href={p.perfil} className="fx-miembro-foto" aria-label={`Perfil de ${p.nombre}`}>
+        {p.foto ? <img src={p.foto} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
+        {p.pagina && <span className="fx-miembro-sello">Reserva sesiones</span>}
+      </Link>
+      <div>
+        <h3><Link href={p.perfil}>{p.nombre}</Link></h3>
+        {(p.especialidad || lugar) && <p className="fx-muted">{[p.especialidad, lugar].filter(Boolean).join(" · ")}</p>}
+        {resumen && <p className="fx-small">{resumen} en el mapa</p>}
+        {p.desde ? <p className="fx-small">Sesiones desde <b>{money(p.desde)}</b></p> : null}
+        {p.insignias.length > 0 && <ul className="fx-insignias">{p.insignias.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>}
+        <p className="fx-miembro-ligas">
+          <Link href={p.perfil}>Ver perfil</Link>
+          {p.pagina && <Link href={p.pagina} className="fx-miembro-reservar">Reservar sesión →</Link>}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+// Directorio completo: buscar, filtrar por estado y tipo, ordenar y ver de 24 en 24.
+export default function DirectorioComunidad() {
+  const personas = usePersonas();
+  const [q, setQ] = useState("");
+  const [entidad, setEntidad] = useState("");
+  const [tipo, setTipo] = useState<"todos" | "pagina" | "mapa">("todos");
+  const [orden, setOrden] = useState<Orden>("relevancia");
+  const [n, setN] = useState(PAGINA);
+  useEffect(() => setN(PAGINA), [q, entidad, tipo, orden]);
+
+  const filtrados = useMemo(() => {
+    const t = sinAcentos(q.trim());
+    const l = (personas ?? []).filter((p) =>
+      (tipo === "todos" || (tipo === "pagina" ? !!p.pagina : p.spots + p.fotos > 0)) &&
+      (!entidad || p.entidades.includes(entidad) || sinAcentos(p.ciudad).includes(sinAcentos(entidad))) &&
+      (!t || sinAcentos([p.nombre, p.especialidad, p.ciudad, ...p.entidades, ...p.insignias].join(" ")).includes(t)));
+    if (orden === "relevancia") return ordenar(l);
+    return l.sort((a, b) => (orden === "activos" ? b.puntos - a.puntos : orden === "nuevos" ? b.creado.localeCompare(a.creado) : 0) || a.nombre.localeCompare(b.nombre, "es"));
+  }, [personas, q, entidad, tipo, orden]);
+
+  // Solo los estados donde hay alguien, para no ofrecer filtros vacíos.
+  const conGente = useMemo(() => entidades.filter((e) => personas?.some((p) => p.entidades.includes(e) || sinAcentos(p.ciudad).includes(sinAcentos(e)))), [personas]);
+  const nPagina = personas?.filter((p) => p.pagina).length ?? 0;
+
+  if (personas === null) return <p className="fx-muted">Cargando la comunidad…</p>;
+  if (!personas.length) return (
+    <div className="fx-empty"><p>Todavía no hay perfiles en la comunidad. Sé de los primeros: comparte un spot y tu perfil aparece aquí.</p>
+      <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-accent">+ Comparte un spot</Link></div>
+  );
+
+  return (
+    <section className="fx-directorio">
+      <div className="fx-explorar-filtros">
+        <input type="search" placeholder="Buscar por nombre, especialidad o ciudad" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar en la comunidad" />
+        <div className="fx-explorar-chips">
+          <select value={entidad} onChange={(e) => setEntidad(e.target.value)} aria-label="Estado"><option value="">Todo México</option>{conGente.map((x) => <option key={x}>{x}</option>)}</select>
+          <div className="fx-tabs" role="tablist" aria-label="Tipo de perfil">
+            <button role="tab" aria-selected={tipo === "todos"} onClick={() => setTipo("todos")}>Todos <b>{personas.length}</b></button>
+            <button role="tab" aria-selected={tipo === "pagina"} onClick={() => setTipo("pagina")}>Reservan sesiones <b>{nPagina}</b></button>
+            <button role="tab" aria-selected={tipo === "mapa"} onClick={() => setTipo("mapa")}>Aportan al mapa</button>
+          </div>
+          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} aria-label="Ordenar">{Object.entries(ordenes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        </div>
+      </div>
+      <p className="fx-muted fx-small" role="status">{filtrados.length} {filtrados.length === 1 ? "perfil" : "perfiles"}</p>
+      {filtrados.length === 0 ? (
+        <div className="fx-empty"><p>Nadie coincide con esa búsqueda.</p><button className="fx-btn fx-btn-ghost" onClick={() => { setQ(""); setEntidad(""); setTipo("todos"); }}>Ver a todos</button></div>
+      ) : (
+        <div className="fx-people fx-people-lista">{filtrados.slice(0, n).map((p) => <TarjetaPersona key={p.perfil} p={p} />)}</div>
+      )}
+      {filtrados.length > n && <div className="fx-centro"><button className="fx-btn fx-btn-ghost" onClick={() => setN(n + PAGINA)}>Ver más ({filtrados.length - n})</button></div>}
+    </section>
+  );
+}

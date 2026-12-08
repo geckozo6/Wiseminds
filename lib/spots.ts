@@ -3,7 +3,7 @@ export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
   mini?: string; fotos?: number | SpotFoto[]; autor?: Autor; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
-  fui?: number; quiero?: number; vistas?: number; creado?: string;
+  fui?: number; quiero?: number; vistas?: number; creado?: string; encuadre?: string | null;
 };
 export type Semana = { id: number; criterio: string; texto: string };
 export type Red = { id: number; url: string; etiqueta: string; tipo: string };
@@ -59,3 +59,9 @@ export const textoTipo: Record<string, { titulo: string; intro: string }> = {
   mirador: { titulo: "Miradores para fotografiar", intro: "Puntos altos con vista abierta: los mejores para amaneceres, atardeceres y paisaje." },
   pueblo: { titulo: "Pueblos para fotografiar", intro: "Pueblos con calles empedradas, fachadas de color y vida local. Buenos para retrato, boda y fotografía documental." },
 };
+
+// Punto de interés de una foto según su encuadre («x,y,z»), para mostrarla grande con object-fit: cover.
+export function enfoque(e?: string | null): { objectPosition: string } | undefined {
+  const [x, y] = (e ?? "").split(",").map(Number);
+  return e && Number.isFinite(x) && Number.isFinite(y) ? { objectPosition: `${Math.round(x * 100)}% ${Math.round(y * 100)}%` } : undefined;
+}
