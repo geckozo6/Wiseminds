@@ -20,6 +20,7 @@ $estado = function () use ($pdo, $id, $slug): array {
   $misFotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => mini_spot($f['archivo'], $f['encuadre'])], $q->fetchAll());
   return ['ok' => true, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION)),
     'portada' => (int)($d['portada'] ?? 0), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
+    'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => !empty($d['disponible']),
     'firma' => !empty($d['firma']), 'textoFirma' => firma_de(['firma' => true], (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], $id, $pdo),
     'ligas' => $ligas, 'visitas' => array_sum(array_column($ligas, 'clics'))];
 };
@@ -42,7 +43,10 @@ if ($accion === 'guardar') {
   $d['nombre'] = $nombre;
   $d['bio'] = mb_substr(trim(strip_tags((string)($_POST['bio'] ?? ''))), 0, 200);
   $d['firma'] = ($_POST['firma'] ?? '') === '1';
+  $d['ciudad'] = mb_substr(trim(strip_tags((string)($_POST['ciudad'] ?? ''))), 0, 60);
+  $d['entidad'] = in_array($_POST['entidad'] ?? '', ENTIDADES, true) ? (string)$_POST['entidad'] : '';
   $d['sesiones'] = array_values(array_intersect(explode(',', (string)($_POST['sesiones'] ?? '')), TIPOS_SESION));
+  $d['disponible'] = $d['sesiones'] && ($_POST['disponible'] ?? '') === '1';
   // Foto de portada del perfil: solo una de sus fotos publicadas.
   $q = $pdo->prepare("SELECT f.id FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'");
   $q->execute([(int)($_POST['portada'] ?? 0), $id]);

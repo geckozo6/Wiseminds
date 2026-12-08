@@ -6,7 +6,7 @@ import { entidades, tiposSesion } from "@/lib/spots";
 import { money } from "@/lib/site";
 
 export type Persona = {
-  nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string; avatar: string; sesiones: string[];
+  nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string; avatar: string; sesiones: string[]; disponible?: boolean;
   entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string;
 };
 
@@ -33,7 +33,7 @@ export function TarjetaPersona({ p }: { p: Persona }) {
     <article className="fx-person fx-miembro">
       <Link href={p.perfil} className="fx-miembro-foto" aria-label={`Perfil de ${p.nombre}`}>
         {p.foto ? <img src={p.foto} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
-        {p.pagina && <span className="fx-miembro-sello">Reserva sesiones</span>}
+        {p.pagina ? <span className="fx-miembro-sello">Reserva sesiones</span> : p.disponible ? <span className="fx-miembro-sello">● Disponible</span> : null}
       </Link>
       {p.avatar && <img src={p.avatar} alt="" className="fx-miembro-avatar" width={56} height={56} loading="lazy" />}
       <div>

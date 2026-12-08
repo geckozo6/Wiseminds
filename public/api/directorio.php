@@ -49,8 +49,9 @@ foreach ($filas as $c) {
     'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'],
     'perfil' => '/fotografos/comunidad/' . $c['slug'] . '/',
     'pagina' => $pag ? '/f/' . $c['pagina_slug'] . '/' : '',
-    'especialidad' => $pag['especialidad'] ?? '', 'ciudad' => $pag['ciudad'] ?? '', 'desde' => (int)preg_replace('/\D/', '', (string)($pag['precio'] ?? '')) ?: null,
-    'foto' => $foto, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'entidades' => $c['entidades'] ? explode('|', (string)$c['entidades']) : [],
+    'especialidad' => $pag['especialidad'] ?? '', 'ciudad' => ($pag['ciudad'] ?? '') ?: trim((string)($d['ciudad'] ?? '') . ((!empty($d['ciudad']) && !empty($d['entidad'])) ? ', ' : '') . (string)($d['entidad'] ?? '')), 'desde' => (int)preg_replace('/\D/', '', (string)($pag['precio'] ?? '')) ?: null,
+    'foto' => $foto, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'disponible' => $sesiones && !empty($d['disponible']),
+    'entidades' => array_values(array_unique(array_filter(array_merge([(string)($d['entidad'] ?? '')], $c['entidades'] ? explode('|', (string)$c['entidades']) : [])))),
     'spots' => $spots, 'fotos' => $fotos, 'datos' => $datos, 'puntos' => $spots * 10 + $fotos * 3 + $datos,
     'insignias' => array_column(insignias($pdo, (int)$c['id']), 'nombre'), 'creado' => substr((string)$c['creado'], 0, 10),
   ];

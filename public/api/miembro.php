@@ -37,5 +37,6 @@ responder(200, ['ok' => true, 'perfil' => [
   'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''), 'slug' => $c['slug'],
   'ligas' => ligas_de($pdo, $id), 'insignias' => insignias($pdo, $id), 'pagina' => $pagina, 'desde' => substr((string)$c['creado'], 0, 7),
   'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'portada' => $portada, 'sesiones' => $sesiones, 'favoritos' => $favoritos,
+  'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => $sesiones && !empty($d['disponible']),
   'spots' => $spots, 'fotos' => $fotos, 'vacio' => !$hay && !$favoritos && !$sesiones,
 ]]);

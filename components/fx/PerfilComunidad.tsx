@@ -7,7 +7,7 @@ import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type Sp
 type SpotMini = Spot & { mini?: string };
 type Perfil = {
   nombre: string; bio: string; slug: string; ligas: Liga[]; insignias: Insignia[]; pagina: string; desde: string; vacio: boolean;
-  avatar: string; portada: string; sesiones: string[]; favoritos: SpotMini[];
+  avatar: string; portada: string; sesiones: string[]; ciudad?: string; entidad?: string; disponible?: boolean; favoritos: SpotMini[];
   spots: SpotMini[]; fotos: (SpotFoto & { spot: string; slug: string })[];
 };
 const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -71,9 +71,9 @@ export default function PerfilComunidad() {
           <div className="fx-pp-quien">
             <div className="fx-pp-avatar">{p.avatar ? <img src={p.avatar} alt={p.nombre} width={160} height={160} /> : <span aria-hidden>{iniciales(p.nombre)}</span>}</div>
             <div className="fx-pp-nombre">
-              <p className="fx-eyebrow">Comunidad Hora Dorada · desde {meses[+mes - 1]} {anio}</p>
+              <p className="fx-eyebrow">{[[p.ciudad, p.entidad].filter(Boolean).join(", "), `En la comunidad desde ${meses[+mes - 1]} ${anio}`].filter(Boolean).join(" · ")}</p>
               <h1 className="fx-display fx-display-sm">{p.nombre}</h1>
-              {sesiones.length > 0 && <p className="fx-pp-hace"><span>Hace sesiones</span> {sesiones.map(corto).join(" · ")}</p>}
+              {sesiones.length > 0 && <p className="fx-pp-hace"><span>{p.disponible ? "● Disponible para sesiones" : "Hace sesiones"}</span> {sesiones.map(corto).join(" · ")}</p>}
             </div>
           </div>
         </div>

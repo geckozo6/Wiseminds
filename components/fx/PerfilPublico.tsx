@@ -3,20 +3,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useScroll } from "@/components/fx/Marco";
 import Solicitud, { hoy } from "@/components/fx/Solicitud";
-import { fx, impresiones, plantilla, precioPublico } from "@/lib/fotografos";
+import Link from "next/link";
+import { fx, impresiones, plantilla, plantillas, precioPublico } from "@/lib/fotografos";
 
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
 type Album = { id: number; nombre: string };
-type Datos = { vistaPrevia: boolean; perfil: Record<string, string>; fotos: Foto[]; albumes: Album[] };
+export type Datos = { vistaPrevia: boolean; perfil: Record<string, string>; fotos: Foto[]; albumes: Album[] };
 
 const mxn = (v: number | string) => `${new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(Number(v))}`;
 
 // Página pública del fotógrafo: /f/<slug>/ (o /fotografos/perfil/?u=<slug>). Se llena con los datos del panel
 // y se dibuja con el diseño que eligió (?tpl= permite verla con otro diseño sin guardarlo, para la vista previa).
-export default function PerfilPublico() {
-  const [d, setD] = useState<Datos | null | undefined>(undefined);
+export default function PerfilPublico({ demo }: { demo?: Datos }) {
+  const [d, setD] = useState<Datos | null | undefined>(demo);
   const [tpl, setTpl] = useState<string | null>(null);
   useEffect(() => {
+    if (demo) { setTpl(new URLSearchParams(location.search).get("tpl")); return; }
     const q = new URLSearchParams(location.search);
     const slug = q.get("u") ?? location.pathname.match(/^\/f\/([a-z0-9-]+)/)?.[1] ?? "";
     setTpl(q.get("tpl"));
@@ -24,14 +26,31 @@ export default function PerfilPublico() {
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { setD(j); if (j) document.title = j.perfil.nombre; })
       .catch(() => setD(null));
-  }, []);
+  }, [demo]);
 
   if (d === undefined) return <p className="fx-wrap fx-muted fx-pad">Cargando…</p>;
   if (d === null) return <div className="fx-wrap fx-pad"><h1 className="fx-h1">Página no encontrada</h1></div>;
-  return <Pagina d={d} tpl={plantilla(tpl ?? d.perfil.plantilla).id} />;
+  const id = plantilla(tpl ?? d.perfil.plantilla).id;
+  if (!demo) return <Pagina d={d} tpl={id} />;
+  return (
+    <>
+      <Pagina d={d} tpl={id} demo />
+      <aside className="fx-demo-bar" aria-label="Diseños del ejemplo">
+        <span className="fx-demo-tit">Sitio de ejemplo · <b>prueba los 5 diseños</b></span>
+        <div role="tablist">
+          {plantillas.map((x) => (
+            <button key={x.id} role="tab" aria-selected={x.id === id} title={x.para} onClick={() => { setTpl(x.id); history.replaceState(null, "", `?tpl=${x.id}`); }}>
+              <i style={{ background: x.fondo, borderColor: x.acento }} />{x.nombre}
+            </button>
+          ))}
+        </div>
+        <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent fx-btn-chico">Armar el mío →</Link>
+      </aside>
+    </>
+  );
 }
 
-function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
+function Pagina({ d, tpl, demo }: { d: Datos; tpl: string; demo?: boolean }) {
   const { perfil: p, fotos } = d;
   const portada = fotos.find((f) => f.portada) ?? fotos[0];
   const albumes = d.albumes.filter((a) => fotos.some((f) => f.album === a.id));
@@ -106,7 +125,7 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
           <p className="tp-texto tp-texto-lg">{p.descripcion}</p>
         </div>
         <dl className="tp-datos">
-          {p.precio && <div><dt>Sesiones desde</dt><dd>{mxn(p.precio)} MXN</dd></div>}
+          {p.precio && <div><dt>Sesiones desde</dt><dd data-ejemplo={demo ? "" : undefined}>{mxn(p.precio)} MXN</dd></div>}
           {p.anticipo && <div><dt>Anticipo para apartar</dt><dd>{p.anticipo}</dd></div>}
           {p.ciudad && <div><dt>Ciudad</dt><dd>{p.ciudad}</dd></div>}
           {ig && <div><dt>Instagram</dt><dd><a href={`https://instagram.com/${ig.slice(1)}`} target="_blank" rel="noopener">{ig}</a></dd></div>}
@@ -122,7 +141,7 @@ function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
         <a href="/fotografos/">Página hecha con {fx.name}</a>
       </footer>
 
-      {reservar && <Reservar slug={p.slug} nombre={p.nombre} anticipo={p.anticipo} cerrar={() => setReservar(false)} />}
+      {reservar && <Reservar slug={p.slug} nombre={p.nombre} anticipo={p.anticipo} demo={demo} cerrar={() => setReservar(false)} />}
       {abierta !== null && visibles[abierta] && (
         <Visor fotos={visibles} i={abierta} setI={setAbierta} venta={venta} margen={margen} />
       )}
@@ -181,7 +200,7 @@ function Visor({ fotos, i, setI, venta, margen }: { fotos: Foto[]; i: number; se
 
 const horasDia = Array.from({ length: 14 }, (_, i) => `${i + 7}:00`);
 
-function Reservar({ slug, nombre, anticipo, cerrar }: { slug: string; nombre: string; anticipo: string; cerrar: () => void }) {
+function Reservar({ slug, nombre, anticipo, demo, cerrar }: { slug: string; nombre: string; anticipo: string; demo?: boolean; cerrar: () => void }) {
   const [fecha, setFecha] = useState("");
   const [hora, setHora] = useState("10:00");
   const [horas, setHoras] = useState(2);
@@ -209,7 +228,7 @@ function Reservar({ slug, nombre, anticipo, cerrar }: { slug: string; nombre: st
               <label>Tipo de sesión<input value={sesion} onChange={(e) => setSesion(e.target.value)} placeholder="Retrato, pareja, producto…" /></label>
             </div>
           </>}
-          datos={() => (fecha ? { tipo: "sesion", u: slug, fecha, hora, horas, sesion } : "Elige una fecha.")}
+          datos={() => demo ? "Es un ejemplo: en tu sitio, esta solicitud te llega por correo y la confirmas desde tu panel." : (fecha ? { tipo: "sesion", u: slug, fecha, hora, horas, sesion } : "Elige una fecha.")}
           listo={`${nombre} revisa su agenda y te confirma por correo.${anticipo ? ` Para apartar se pide ${anticipo} de anticipo.` : ""}`}
         />
       </div>

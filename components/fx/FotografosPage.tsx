@@ -11,9 +11,9 @@ import { sector, sl } from "@/lib/sitiolisto";
 
 // Mismo orden que «Únete»: de lo que cualquiera puede usar hoy a lo que se contrata.
 const ejes = [
-  { n: "01", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa" },
-  { n: "02", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Con tu cuenta de miembro", href: "/fotografos/comunidad/", cta: "Conocer la comunidad" },
-  { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Página de reservas", href: "#para-fotografos", cta: "Ver cómo funciona" },
+  { n: "01", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa", img: "/img/fotografos/cdmx-noche.webp" },
+  { n: "02", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Con tu cuenta de miembro", href: "/fotografos/comunidad/", cta: "Conocer la comunidad", img: "/img/fotografos/mural-1.webp" },
+  { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Página de reservas", href: "/fotografos/ejemplo/", cta: "Ver un sitio de ejemplo", img: "/img/fotografos/ejemplo-sitio.webp" },
 ];
 
 const pasosDuenos = [
@@ -51,10 +51,10 @@ export default function FotografosPage() {
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Fotógrafos · Comunidad · Spots</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
-            <p className="fx-lead">Tu portafolio con solicitudes de reserva, un mapa de spots que arma la comunidad, y espacios que se rentan por hora.</p>
+            <p className="fx-lead">Un mapa de spots que arman fotógrafos de todo México, un perfil para que te encuentren y una página para que te reserven.</p>
             <div className="fx-actions">
-              <a href="#para-fotografos" className="fx-btn fx-btn-light">Soy fotógrafo</a>
-              <Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link>
+              <Link href="/fotografos/spots/" className="fx-btn fx-btn-light">Explorar el mapa de spots</Link>
+              <Link href="/fotografos/ejemplo/" className="fx-btn fx-btn-ghost">Ver un sitio de ejemplo</Link>
             </div>
             <p className="fx-ya-cliente">¿Ya eres miembro? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
           </div>
@@ -64,7 +64,8 @@ export default function FotografosPage() {
           <div className="fx-wrap fx-ejes-grid">
             {ejes.map((e) => (
               <Link key={e.n} href={e.href} className="fx-eje">
-                <span className="fx-num">{e.n} · {e.tag}</span><h2>{e.t}</h2><p className="fx-muted">{e.d}</p>
+                <span className="fx-eje-foto"><img src={e.img} alt="" loading="lazy" /><b>{e.n}</b></span>
+                <span className="fx-num">{e.tag}</span><h2>{e.t}</h2><p className="fx-muted">{e.d}</p>
                 <span className="fx-eje-cta">{e.cta} →</span>
               </Link>
             ))}
@@ -84,20 +85,7 @@ export default function FotografosPage() {
           </div>
         </section>
 
-        <section id="locaciones" className="fx-section fx-alt">
-          <div className="fx-wrap">
-            <div className="fx-head">
-              <div>
-                <p className="fx-eyebrow">Spots en renta</p>
-                <h2 className="fx-h2">Espacios con buena luz, <em>por hora</em></h2>
-              </div>
-              <Ejemplo>Espacios de muestra</Ejemplo>
-            </div>
-            <Locaciones items={locaciones} />
-          </div>
-        </section>
-
-        <section id="comunidad" className="fx-section">
+        <section id="comunidad" className="fx-section fx-claro">
           <div className="fx-wrap">
             <ComunidadPortada etiqueta={<Ejemplo>Perfiles de muestra</Ejemplo>} muestra={
             <div className="fx-people">
@@ -129,7 +117,21 @@ export default function FotografosPage() {
               <p className="fx-muted">al mes</p>
               <p>Configuración inicial: <strong>{money(s.setup!)}</strong></p>
               <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent">Armar mi sitio</Link>
+              <Link href="/fotografos/ejemplo/" className="fx-price-ejemplo">Ver un sitio de ejemplo y sus 5 diseños →</Link>
             </div>
+          </div>
+        </section>
+
+        <section id="locaciones" className="fx-section fx-alt">
+          <div className="fx-wrap">
+            <div className="fx-head">
+              <div>
+                <p className="fx-eyebrow">Espacios en renta</p>
+                <h2 className="fx-h2">Espacios con buena luz, <em>por hora</em></h2>
+              </div>
+              <Ejemplo>Espacios de muestra</Ejemplo>
+            </div>
+            <Locaciones items={locaciones} />
           </div>
         </section>
 
