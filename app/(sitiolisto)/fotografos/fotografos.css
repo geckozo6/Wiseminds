@@ -46,7 +46,15 @@ body:has(.fx) { background: #0c0a09; }
 .fx-hero { position: relative; min-height: max(640px, 100svh); display: flex; align-items: flex-end; overflow: hidden; color: #f4ede3; }
 .fx-hero picture, .fx-hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fx-hero picture img { object-position: 50% 40%; }
-.fx-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 30%, rgba(12,10,9,.25) 55%, rgba(12,10,9,.92) 100%); }
+.fx-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+  radial-gradient(120% 90% at 0% 100%, rgba(12,10,9,.78) 0%, rgba(12,10,9,.5) 38%, rgba(12,10,9,0) 72%),
+  linear-gradient(90deg, rgba(12,10,9,.45) 0%, rgba(12,10,9,.18) 45%, rgba(12,10,9,0) 70%),
+  linear-gradient(180deg, rgba(12,10,9,.25) 0%, rgba(12,10,9,0) 22%, rgba(12,10,9,0) 60%, rgba(12,10,9,.9) 100%); }
+/* Sombra difusa: separa el texto de cualquier foto sin verse como sombra */
+.fx-hero .fx-display, .fx-hero .fx-lead, .fx-hero .fx-eyebrow, .fx-hero .fx-ya-cliente { text-shadow: 0 1px 2px rgba(0,0,0,.35), 0 2px 28px rgba(0,0,0,.45); }
+.fx-hero .fx-lead { opacity: 1; font-weight: 450; }
+.fx-hero .fx-eyebrow { font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.6); }
+.fx-hero .fx-btn-ghost { background: rgba(12,10,9,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .fx-hero-in { position: relative; z-index: 1; width: 100%; padding-bottom: clamp(56px, 9vh, 110px); }
 .fx-hero .fx-eyebrow { color: #ffd9a8; }
 .fx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.8rem; }
@@ -178,7 +186,7 @@ body:has(.fx) { background: #0c0a09; }
 .pv-loc-h { font-family: var(--fx-display); font-weight: 400; font-size: 1.7rem; margin: 4px 0 6px; }
 .pv-reglas { margin: 4px 0 14px; padding-left: 18px; font-size: 0.85rem; }
 .pv-locaciones .pv-facts { background: color-mix(in srgb, var(--p-ink) 10%, transparent); }
-@media (max-width: 700px) { .fx-hero::after { background: linear-gradient(180deg, rgba(0,0,0,.2) 20%, rgba(12,10,9,.55) 45%, rgba(12,10,9,.95) 100%); } }
+@media (max-width: 700px) { .fx-hero::after { background: linear-gradient(180deg, rgba(12,10,9,.3) 0%, rgba(12,10,9,.1) 18%, rgba(12,10,9,.45) 42%, rgba(12,10,9,.7) 62%, rgba(12,10,9,.95) 100%); } }
 
 /* Panel del fotógrafo */
 .fx-pad { padding: 140px 0; }
