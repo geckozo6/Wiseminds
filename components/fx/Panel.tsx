@@ -78,13 +78,13 @@ function Entrar({ aviso }: { aviso: string }) {
       <aside className="fx-acceso-info">
         <h2>Una sola cuenta para todo</h2>
         <p className="fx-muted fx-small">Con tu correo entras a todo lo que tienes en Hora Dorada: tus spots y tu perfil, tu página de fotógrafo y tu espacio en renta.</p>
-        <div className="fx-acceso-op fx-para-foto">
-          <span className="fx-sello">Tu página</span>
-          <p>Si contrataste tu sitio: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
-        </div>
         <div className="fx-acceso-op">
           <span className="fx-sello">Comunidad</span>
           <p>Todos los miembros: compartes spots y fotos con tu crédito, y conectas tus redes. ¿No tienes cuenta? <Link href="/fotografos/spots/agregar/">Créala aquí</Link>.</p>
+        </div>
+        <div className="fx-acceso-op fx-para-foto">
+          <span className="fx-sello">Tu página</span>
+          <p>Si contrataste tu sitio: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
         </div>
         <div className="fx-acceso-op fx-para-dueno">
           <span className="fx-sello">Tu espacio</span>
