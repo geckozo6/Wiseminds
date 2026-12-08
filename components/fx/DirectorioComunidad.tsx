@@ -18,7 +18,7 @@ const ej = (nombre: string, especialidad: string, ciudad: string, entidad: strin
 });
 export const EJEMPLOS: Persona[] = [
   ej("Valeria Ortega", "Dron y playa", "Puerto Vallarta, Jalisco", "Jalisco", "vallarta-cenital", ["pareja", "sociales", "inmobiliaria"], 2400),
-  ej("Rodrigo Salas", "Arquitectura y ciudad", "Ciudad de México", "Ciudad de México", "torres-satelite", ["corporativo", "inmobiliaria", "retrato"], 3200),
+  ej("Rodrigo Salas", "Arquitectura y ciudad", "Ciudad de México", "Ciudad de México", "cdmx-reforma", ["corporativo", "inmobiliaria", "retrato"], 3200),
   ej("Camila Reyes", "Pueblos y paisaje", "Zacatlán, Puebla", "Puebla", "laguna-chignahuapan", ["pareja", "familia", "sociales"], 1800),
 ];
 export const conEjemplos = (reales: Persona[]) => (reales.length >= 4 ? reales : [...reales, ...EJEMPLOS]);
