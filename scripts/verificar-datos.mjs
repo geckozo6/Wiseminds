@@ -30,7 +30,8 @@ function analizar(rel) {
   const ld = [...raw.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => {
     try { return JSON.parse(m[1])["@graph"]; } catch { falla(`${rel}: JSON-LD inválido`); return []; }
   });
-  const texto = plano(raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " "));
+  // Lo marcado con data-ejemplo (precios de muestra) no cuenta como dato oficial.
+  const texto = plano(raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<(\w+)[^>]*\bdata-ejemplo\b[^>]*>[\s\S]*?<\/\1>/g, " "));
   return { raw, ld, texto };
 }
 

@@ -1,18 +1,22 @@
+import { fx } from "@/lib/fotografos";
 import { sector, type Datos, type Sector } from "@/lib/sitiolisto";
+
+const fichaLocacion = { id: "ficha", bg: "#0c0a09", surface: "#16130f", ink: "#f4ede3", accent: "#e9a35a", font: "var(--font-sans), system-ui, sans-serif" };
 
 const mxn = (v?: string) => (v && Number(v) ? `$${Number(v).toLocaleString("es-MX")} MXN` : "");
 
 // Vista previa del sitio del cliente con sus datos y la plantilla elegida.
 export default function Preview({ id, d }: { id: Sector["id"]; d: Datos }) {
   const s = sector(id);
-  const p = s.plantillas.find((x) => x.id === d.plantilla) ?? s.plantillas[0];
+  // Las locaciones no eligen plantilla: usan la ficha estándar de la comunidad.
+  const p = s.plantillas.find((x) => x.id === d.plantilla) ?? s.plantillas[0] ?? fichaLocacion;
   const style = { "--p-bg": p.bg, "--p-surface": p.surface, "--p-ink": p.ink, "--p-accent": p.accent, "--p-font": p.font } as React.CSSProperties;
   const nombre = d.nombre || (id === "fotografos" ? "Tu estudio" : id === "legal" ? "Tu despacho" : "Tu nombre");
 
   return (
     <div className={`pv pv-${id} pv-${p.id}`} style={style} aria-label="Vista previa de tu página">
-      <div className="pv-bar"><span /><span /><span /><em>{d.dominio || "tunombre.com"}</em></div>
-      {id === "fotografos" ? <Foto d={d} nombre={nombre} /> : <Profesional id={id} d={d} nombre={nombre} />}
+      <div className="pv-bar"><span /><span /><span /><em>{id === "locaciones" ? `${fx.domain}/locaciones` : d.dominio || "tunombre.com"}</em></div>
+      {id === "fotografos" ? <Foto d={d} nombre={nombre} /> : id === "locaciones" ? <Locacion d={d} /> : <Profesional id={id} d={d} nombre={nombre} />}
     </div>
   );
 }
@@ -48,30 +52,55 @@ function Profesional({ id, d, nombre }: { id: Sector["id"]; d: Datos; nombre: st
   );
 }
 
+const muestra = (f: string) => `/img/fotografos/${f}.webp`;
+
 function Foto({ d, nombre }: { d: Datos; nombre: string }) {
   return (
     <div className="pv-page">
-      <div className="pv-nav"><strong>{nombre}</strong><span className="pv-links">Portafolio · Paquetes{d.locacion === "Sí" ? " · Estudio" : ""}</span></div>
-      <div className="pv-shot pv-shot-hero">
+      <div className="pv-nav"><strong>{nombre}</strong><span className="pv-links">Portafolio · Paquetes · Reservar</span></div>
+      <div className="pv-shot pv-shot-hero" style={{ backgroundImage: `linear-gradient(180deg, transparent 35%, rgba(0,0,0,.75)), url(${muestra("hero-bernal")})` }}>
         <div>
           <p className="pv-kicker">{d.especialidad || "Tu especialidad"} · {d.ciudad || "Tu ciudad"}</p>
           <h3>{d.frase || "Una frase que defina tu estilo."}</h3>
         </div>
       </div>
-      <div className="pv-gallery">{[1, 2, 3, 4, 5].map((i) => <div key={i} className={`pv-shot pv-shot-${i}`} />)}</div>
+      <div className="pv-gallery">
+        {["iglesia", "playa", "mural-2", "cdmx-noche", "loc-loft"].map((f) => <img key={f} className="pv-shot" src={muestra(f)} alt="" loading="lazy" />)}
+      </div>
       <div className="pv-facts">
         <div><b>{mxn(d.precio) ? `Desde ${mxn(d.precio)}` : "Precio desde"}</b><span>por sesión</span></div>
         <div><b>{d.anticipo || "Anticipo"}</b><span>para apartar fecha</span></div>
         <div><b>{d.instagram || "@tuestudio"}</b><span>Instagram</span></div>
       </div>
-      {d.locacion === "Sí" && (
-        <div className="pv-about">
-          <p className="pv-kicker">Renta del estudio</p>
-          <p>{d.locacionDesc || "Describe tu estudio o locación."}</p>
-          <p className="pv-small">{mxn(d.precioHora) ? `${mxn(d.precioHora)} por hora` : "Precio por hora"}</p>
-        </div>
-      )}
-      <div className="pv-about"><p className="pv-kicker">Sobre mí</p><p>{d.descripcion || "Aquí va tu estilo y cómo trabajas."}</p></div>
+      <div className="pv-about"><p className="pv-kicker">Sobre mí</p><p>{d.descripcion || "Aquí va tu estilo y cómo trabajas."}</p><p className="pv-small">Fotos de muestra: después subes las tuyas.</p></div>
+    </div>
+  );
+}
+
+const fotosLocacion: Record<string, string> = { Terraza: "loc-terraza", Concreto: "loc-loft", Azotea: "loc-skyline", Murales: "mural-1" };
+
+function Locacion({ d }: { d: Datos }) {
+  const reglas = (d.reglas ?? "").split("\n").map((r) => r.trim()).filter(Boolean);
+  return (
+    <div className="pv-page">
+      <img className="pv-loc-img" src={muestra(fotosLocacion[d.foto] ?? "loc-terraza")} alt="" />
+      <div className="pv-about">
+        <p className="pv-kicker">{d.tipo || "Tipo de espacio"} · {d.zona || "Zona"}</p>
+        <h3 className="pv-loc-h">{d.nombre || "Nombre de tu locación"}</h3>
+        <p>{d.descripcion || "Describe tu espacio y cómo es su luz."}</p>
+      </div>
+      <div className="pv-facts">
+        <div><b>{mxn(d.precioHora) || "Precio"}</b><span>por hora</span></div>
+        <div><b>{d.minHoras ? `${d.minHoras} h` : "Mínimo"}</b><span>por reserva</span></div>
+        <div><b>{d.capacidad || "Máximo"}</b><span>personas</span></div>
+      </div>
+      <div className="pv-about">
+        <p className="pv-kicker">Horario</p>
+        <p>{d.dias || "Días"} · {d.horas || "horario"}</p>
+        <p className="pv-kicker">Reglas</p>
+        <ul className="pv-reglas">{(reglas.length ? reglas : ["Tus reglas aparecen aquí, una por línea"]).map((r, i) => <li key={i}>{r}</li>)}</ul>
+        <span className="pv-btn">Reservar</span>
+      </div>
     </div>
   );
 }

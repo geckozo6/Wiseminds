@@ -28,7 +28,7 @@ export type Plantilla = { id: string; name: string; note: string; bg: string; su
 export type Regla = { re: RegExp; why: string };
 
 export type Sector = {
-  id: "consultorio" | "legal" | "fotografos";
+  id: "consultorio" | "legal" | "fotografos" | "locaciones";
   label: string; // Nombre corto del sector
   kicker: string;
   title: string; // H1 (lo que busca la gente)
@@ -41,6 +41,7 @@ export type Sector = {
   plantillas: Plantilla[];
   reglas: Regla[];
   aviso?: string; // Nota legal visible en el cuestionario
+  siguiente?: { quien: string; que: string }[]; // "Lo que sigue" al final del cuestionario
 };
 
 const sans = "var(--font-sans), system-ui, sans-serif";
@@ -189,8 +190,9 @@ export const sectores: Sector[] = [
     incluye: [
       "Portafolio web con tu propio dominio",
       "Tus paquetes y precios desde, claros",
-      "Reservas de sesión con anticipo",
-      "Renta de tu estudio o locación por horas (opcional)",
+      "Reservas de sesión con anticipo pagado en línea",
+      "Tu perfil en la comunidad, donde te encuentran clientes",
+      "Reserva de locaciones de la comunidad para tus sesiones",
       "Alta y configuración de tu ficha en Google Business",
     ],
     // Propuesta inicial (por ajustar): portafolio con más imágenes y módulo opcional de renta de locación.
@@ -200,7 +202,7 @@ export const sectores: Sector[] = [
       {
         title: "Tu trabajo",
         campos: [
-          { k: "especialidad", label: "Especialidad", type: "select", options: ["Bodas", "Retrato", "Producto", "Eventos", "Moda", "Otra"] },
+          { k: "especialidad", label: "Especialidad", type: "select", options: ["Paisaje y viaje", "Retrato", "Bodas", "Calle", "Dron", "Producto", "Moda", "Otra"] },
           { k: "nombre", label: "Nombre o estudio", placeholder: "Ej. Luz Norte Estudio" },
           { k: "instagram", label: "Instagram", optional: true, placeholder: "@tuestudio" },
         ],
@@ -211,9 +213,6 @@ export const sectores: Sector[] = [
         campos: [
           { k: "precio", label: "Precio desde (MXN)", type: "number" },
           { k: "anticipo", label: "Anticipo para apartar", type: "select", options: ["30 %", "50 %", "100 %"] },
-          { k: "locacion", label: "¿Rentas estudio o locación?", type: "select", options: ["No", "Sí"] },
-          { k: "locacionDesc", label: "Describe tu estudio o locación", type: "textarea", showIf: (d) => d.locacion === "Sí", placeholder: "Ej. Estudio de 60 m² con fondo infinito y luz natural" },
-          { k: "precioHora", label: "Renta por hora (MXN)", type: "number", showIf: (d) => d.locacion === "Sí" },
           cobro,
         ],
       },
@@ -231,6 +230,53 @@ export const sectores: Sector[] = [
       { id: "galeria", name: "Galería", note: "Blanco y negro", bg: "#fafafa", surface: "#ffffff", ink: "#111111", accent: "#111111", font: sans },
     ],
     reglas: promesas,
+  },
+  {
+    id: "locaciones",
+    label: "Locaciones",
+    kicker: "Para dueños de espacios",
+    title: "Renta tu espacio a fotógrafos, por hora",
+    lead: "Publicas tu locación con tus reglas, horarios y precio. Los fotógrafos reservan y pagan el anticipo en línea.",
+    who: "Dueños de azoteas, terrazas, casas, estudios y patios",
+    incluye: [],
+    setup: null,
+    monthly: null,
+    pasos: [
+      {
+        title: "Tu espacio",
+        campos: [
+          { k: "nombre", label: "Nombre de la locación", placeholder: "Ej. Terraza con vista a la Peña" },
+          { k: "tipo", label: "Tipo", type: "select", options: ["Azotea o terraza", "Casa", "Estudio", "Patio o jardín", "Otro"] },
+          { k: "zona", label: "Zona", placeholder: "Ej. Bernal, Querétaro", help: "La dirección exacta solo se comparte al confirmar la reserva." },
+          { k: "foto", label: "Foto de portada", type: "select", options: ["Terraza", "Concreto", "Azotea", "Murales"], help: "En el prototipo eliges una de muestra; después subes tus fotos." },
+        ],
+      },
+      {
+        title: "Horarios y precio",
+        campos: [
+          { k: "dias", label: "Días disponibles", placeholder: "Ej. Lunes a viernes" },
+          { k: "horas", label: "Horario", placeholder: "Ej. 7:00 a 10:00 y 17:00 a 20:00" },
+          { k: "precioHora", label: "Precio por hora (MXN)", type: "number" },
+          { k: "minHoras", label: "Mínimo de horas por reserva", type: "select", options: ["1", "2", "3", "4"] },
+          { k: "capacidad", label: "Máximo de personas", type: "number" },
+        ],
+      },
+      {
+        title: "Reglas",
+        campos: [
+          { k: "reglas", label: "Reglas de tu espacio", type: "textarea", placeholder: "Una por línea. Ej. Sin confeti ni humo", check: (v) => v.trim().length >= 10, checkMsg: "al menos una regla" },
+          { k: "descripcion", label: "Describe tu espacio y su luz", type: "textarea", check: (v) => v.length >= 60, checkMsg: "descripción de al menos 60 caracteres", revisar: true },
+        ],
+      },
+      { title: "Contacto", campos: [{ k: "contacto", label: "Tu nombre" }, correo, whatsapp] },
+    ],
+    plantillas: [],
+    reglas: promesas,
+    siguiente: [
+      { quien: "Nosotros", que: "revisamos tu espacio y te llamamos para validarlo." },
+      { quien: "Tú", que: "nos mandas tus fotos y abres tu cuenta de cobro." },
+      { quien: "Juntos", que: "publicamos tu locación y la abrimos a reservas." },
+    ],
   },
 ];
 

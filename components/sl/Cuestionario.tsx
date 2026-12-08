@@ -4,10 +4,17 @@ import { useEffect, useState } from "react";
 import Preview from "./Preview";
 import { camposVisibles, dominioCampo, faltantes, revisarTexto, sector, sl, type Campo, type Datos, type Sector } from "@/lib/sitiolisto";
 
+const siguiente = [
+  { quien: "Nosotros", que: "armamos tu página, la agenda y tus preguntas frecuentes." },
+  { quien: "Tú", que: "confirmas tu ficha de Google Business (Google te pide verificarla) y abres tu cuenta de cobro." },
+  { quien: "Juntos", que: "revisas tu página y la publicamos." },
+];
+
 export default function Cuestionario({ id }: { id: Sector["id"] }) {
   const s = sector(id);
   const llave = `sitiolisto-${id}`;
-  const [d, setD] = useState<Datos>({ plantilla: s.plantillas[0].id });
+  const conPlantilla = s.plantillas.length > 0;
+  const [d, setD] = useState<Datos>(conPlantilla ? { plantilla: s.plantillas[0].id } : {});
   const [paso, setPaso] = useState(0);
   const [enviado, setEnviado] = useState(false);
 
@@ -24,7 +31,8 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setD((v) => ({ ...v, [k]: e.target.value }));
 
-  const titulos = [...s.pasos.map((p) => p.title), "Plantilla", "Revisión"];
+  const titulos = [...s.pasos.map((p) => p.title), ...(conPlantilla ? ["Plantilla"] : []), "Revisión"];
+  const pasoRevision = titulos.length - 1;
   const faltan = s.pasos.map((p) => {
     const f = faltantes(p.campos, d);
     const textos = camposVisibles(p.campos, d).filter((c) => c.revisar).map((c) => d[c.k] ?? "").join(". ");
@@ -89,7 +97,7 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
               )}
             </fieldset>
           )}
-          {paso === s.pasos.length && (
+          {conPlantilla && paso === s.pasos.length && (
             <fieldset>
               <legend>Elige tu plantilla</legend>
               <div className="q-tpl">
@@ -104,7 +112,7 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
               {campo(dominioCampo)}
             </fieldset>
           )}
-          {paso === s.pasos.length + 1 && (
+          {paso === pasoRevision && (
             <div>
               <h2 className="q-title">Revisión</h2>
               <ul className="q-review">
@@ -117,9 +125,7 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
               </ul>
               <h3 className="q-sub">Lo que sigue después de enviar</h3>
               <ul className="q-next">
-                <li><b>Nosotros</b>: armamos tu página, la agenda y tus preguntas frecuentes.</li>
-                <li><b>Tú</b>: confirmas tu ficha de Google Business (Google te pide verificarla) y abres tu cuenta de cobro.</li>
-                <li><b>Juntos</b>: revisas tu página y la publicamos.</li>
+                {(s.siguiente ?? siguiente).map((x) => <li key={x.quien}><b>{x.quien}</b>: {x.que}</li>)}
               </ul>
               {enviado ? (
                 <p className="q-ok" role="status">
@@ -141,7 +147,7 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
         </div>
       </div>
       <aside className="q-preview">
-        <p className="sl-label">Así se ve tu página</p>
+        <p className="sl-label">{id === "locaciones" ? "Así se ve tu locación" : "Así se ve tu página"}</p>
         <Preview id={id} d={d} />
       </aside>
     </div>
