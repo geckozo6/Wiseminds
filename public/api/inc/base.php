@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '12';
+  $VERSION = '13';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -270,6 +270,10 @@ function migrar(PDO $pdo): void {
   foreach ($pdo->query("SELECT id, nombre, correo FROM clientes WHERE (slug IS NULL OR slug = '') AND sector = 'comunidad'")->fetchAll() as $m) {
     $pdo->prepare('UPDATE clientes SET slug = ? WHERE id = ?')->execute([slug_miembro_libre($pdo, (string)($m['nombre'] ?: strtok((string)$m['correo'], '@'))), $m['id']]);
   }
+  // v13: visitas por spot y por día (para «el más visitado») y el spot de la semana, que se elige solo cada semana.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_vistas (spot_id INT NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (spot_id, dia)) DEFAULT CHARSET=utf8mb4");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_semana (semana CHAR(8) NOT NULL PRIMARY KEY, spot_id INT NOT NULL, criterio VARCHAR(12) NOT NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) DEFAULT CHARSET=utf8mb4");
   // v12: una persona por correo. Lo de comunidad (spots, fotos, ligas, marcas, datos) vive en su primer registro de Hora Dorada.
   foreach ($pdo->query("SELECT correo FROM clientes WHERE sector IN ('" . implode("','", SECTORES_HD) . "') GROUP BY correo HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN) as $correo) {
     unificar_persona($pdo, (string)$correo);
@@ -641,6 +645,45 @@ function spot_publico(array $s): array {
     'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
     'anonimo' => !empty($s['anonimo']), 'destacado' => !empty($s['destacado']),
   ];
+}
+
+// ── Spot de la semana: se elige solo, rotando el criterio cada semana y sin repetir spots de las últimas 8 ──
+const CRITERIOS_SEMANA = [
+  'vistas' => ['El más visitado de la semana', "(SELECT COALESCE(SUM(v.n),0) FROM spot_vistas v WHERE v.spot_id = s.id AND v.dia >= CURDATE() - INTERVAL 7 DAY)"],
+  'fui' => ['Al que más fotógrafos han ido', "(SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'fui')"],
+  'fotos' => ['El que tiene más fotos', "(SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada')"],
+  'quiero' => ['Al que más quieren ir', "(SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'quiero')"],
+  'nuevo' => ['El nuevo más fotografiado', "(SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' AND s.creado >= NOW() - INTERVAL 45 DAY)"],
+];
+
+function spot_de_la_semana(PDO $pdo): ?array {
+  $semana = date('o-\WW');
+  $q = $pdo->prepare('SELECT spot_id, criterio FROM spot_semana WHERE semana = ?');
+  $q->execute([$semana]);
+  $r = $q->fetch();
+  if (!$r) {
+    $claves = array_keys(CRITERIOS_SEMANA);
+    $n = count($claves);
+    $inicio = (int)date('W') % $n;
+    $recientes = "SELECT spot_id FROM spot_semana WHERE semana >= " . $pdo->quote(date('o-\WW', strtotime('-8 weeks')));
+    // Prueba el criterio de esta semana; si nadie tiene puntos en él (ej. sin visitas aún), pasa al siguiente.
+    for ($i = 0; $i < $n && !$r; $i++) {
+      $c = $claves[($inicio + $i) % $n];
+      $puntos = CRITERIOS_SEMANA[$c][1];
+      $fila = $pdo->query("SELECT s.id, $puntos AS p FROM spots s WHERE s.estado = 'publicado' AND s.lat IS NOT NULL
+        AND EXISTS (SELECT 1 FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AND s.id NOT IN ($recientes)
+        ORDER BY p DESC, s.id DESC LIMIT 1")->fetch();
+      if ($fila && (int)$fila['p'] > 0) $r = ['spot_id' => (int)$fila['id'], 'criterio' => $c];
+    }
+    if (!$r) return null;
+    $pdo->prepare('INSERT IGNORE INTO spot_semana (semana, spot_id, criterio) VALUES (?, ?, ?)')->execute([$semana, $r['spot_id'], $r['criterio']]);
+  }
+  return ['id' => (int)$r['spot_id'], 'criterio' => $r['criterio'], 'texto' => CRITERIOS_SEMANA[$r['criterio']][0] ?? 'Spot de la semana'];
+}
+
+function contar_vista(PDO $pdo, int $spot): void {
+  if (preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''))) return;
+  $pdo->prepare('INSERT INTO spot_vistas (spot_id, dia, n) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE n = n + 1')->execute([$spot]);
 }
 
 // ── Puente hacia los fotógrafos: ligas verificadas, firma en sus fotos y perfil de comunidad ──

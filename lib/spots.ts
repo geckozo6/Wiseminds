@@ -3,7 +3,9 @@ export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
   mini?: string; fotos?: number | SpotFoto[]; autor?: Autor; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
+  fui?: number; quiero?: number; vistas?: number; creado?: string;
 };
+export type Semana = { id: number; criterio: string; texto: string };
 export type Red = { id: number; url: string; etiqueta: string; tipo: string };
 export type Autor = { nombre: string; url: string; red?: Red | null };
 export type SpotFoto = { id: number; url: string; mini: string; ancho: number; alto: number; estado: string; autor: Autor };

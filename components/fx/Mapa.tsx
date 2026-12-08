@@ -7,14 +7,15 @@ import { useEffect, useRef, useState } from "react";
 import type * as LT from "leaflet";
 
 // Mapa con OpenStreetMap (sin llave ni cobro). Leaflet se carga solo en el navegador.
-export type Punto = { id: string; lat: number; lng: number; tipo: "libre" | "renta"; titulo: string; sub?: string; href: string; mini?: string };
+export type Punto = { id: string; lat: number; lng: number; tipo: "libre" | "renta" | "yo"; titulo: string; sub?: string; href: string; mini?: string };
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const MEXICO: LT.LatLngBoundsExpression = [[14.5, -117.5], [32.7, -86.7]];
 
-export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true }: {
-  puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean;
+export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar }: {
+  puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean; resaltar?: string;
 }) {
+  const marcas = useRef(new Map<string, LT.Marker>());
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<LT.Map | null>(null);
   const L = useRef<typeof LT | null>(null);
@@ -51,17 +52,39 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
   const pintar = () => {
     const l = L.current, m = mapa.current, g = capa.current;
     if (!l || !m || !g) return;
+    marcas.current.forEach((mk) => { if (!g.hasLayer(mk)) mk.remove(); }); // el pin «Estás aquí» va fuera del grupo
     g.clearLayers();
+    marcas.current.clear();
     for (const p of puntos) {
       const icono = l.divIcon({ className: `fx-pin fx-pin-${p.tipo}`, html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] });
-      l.marker([p.lat, p.lng], { icon: icono, title: p.titulo }).addTo(g).bindPopup(
+      const mk = l.marker([p.lat, p.lng], { icon: icono, title: p.titulo, zIndexOffset: p.tipo === "yo" ? 1000 : 0 });
+      if (p.tipo === "yo") { mk.addTo(m).bindPopup("<b>Estás aquí</b>"); marcas.current.set(p.id, mk); continue; }
+      mk.addTo(g).bindPopup(
         `<a class="fx-pop" href="${esc(p.href)}">${p.mini ? `<img src="${esc(p.mini)}" alt="" loading="lazy">` : ""}<b>${esc(p.titulo)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ""}<em>${p.tipo === "renta" ? "Espacio en renta" : "Ver spot"} →</em></a>`,
       );
+      marcas.current.set(p.id, mk);
     }
     if (ajustar && puntos.length > 1 && !pin) m.fitBounds(l.latLngBounds(puntos.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 13 });
-    else if (ajustar && puntos.length === 1 && !pin) m.setView([puntos[0].lat, puntos[0].lng], 14);
+    else if (ajustar && puntos.length === 1 && !pin) m.setView([puntos[0].lat, puntos[0].lng], 12);
   };
   useEffect(pintar, [puntos, listo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const repintar = useRef(pintar);
+  repintar.current = pintar;
+
+  // La tarjeta que el usuario señala en la lista se resalta en el mapa.
+  useEffect(() => {
+    marcas.current.forEach((mk, id) => mk.getElement()?.classList.toggle("is-activo", id === resaltar));
+  }, [resaltar, puntos]);
+
+  // Si cambia el tamaño de la caja (mapa fijo, vista lista/mapa en el celular), Leaflet recalcula.
+  useEffect(() => {
+    if (!caja.current || typeof ResizeObserver === "undefined") return;
+    let ancho = caja.current.offsetWidth;
+    // Si estaba oculto (vista lista en el celular), al aparecer vuelve a encuadrar los puntos.
+    const ro = new ResizeObserver(() => { const a = caja.current?.offsetWidth ?? 0; mapa.current?.invalidateSize(); if (!ancho && a) repintar.current(); ancho = a; });
+    ro.observe(caja.current);
+    return () => ro.disconnect();
+  }, []);
 
   // Pin editable (para proponer o corregir un spot).
   useEffect(() => {

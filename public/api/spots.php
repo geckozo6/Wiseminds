@@ -13,13 +13,18 @@ if ($slug !== '') {
   $admin = $s && $s['estado'] !== 'publicado' && admin_actual($pdo);
   if (!$s || ($s['estado'] !== 'publicado' && !$admin)) responder(404, ['ok' => false, 'error' => 'spot']);
   if ($admin) header('Cache-Control: private, no-store');
+  if (!$admin) contar_vista($pdo, (int)$s['id']);
   $fotos = fotos_spot($pdo, (int)$s['id'], (bool)$admin);
   $personas = count(array_unique(array_map(fn($f) => $f['autor']['nombre'], $fotos)));
   responder(200, ['ok' => true, 'vistaPrevia' => (bool)$admin, 'spot' => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'fotos' => $fotos, 'personas' => $personas]]);
 }
 $filas = $pdo->query("SELECT s.*, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada,
-  (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos
+  (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos,
+  (SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'fui') AS nfui,
+  (SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'quiero') AS nquiero,
+  (SELECT COALESCE(SUM(v.n),0) FROM spot_vistas v WHERE v.spot_id = s.id AND v.dia >= CURDATE() - INTERVAL 30 DAY) AS nvistas
   FROM spots s WHERE s.estado = 'publicado' AND s.lat IS NOT NULL ORDER BY s.destacado DESC, s.nombre")->fetchAll();
-responder(200, ['ok' => true, 'spots' => array_map(fn($s) => spot_publico($s) + [
+responder(200, ['ok' => true, 'semana' => spot_de_la_semana($pdo), 'spots' => array_map(fn($s) => spot_publico($s) + [
   'mini' => $s['portada'] ? '/api/spot-foto.php?t=1&f=' . $s['portada'] : '', 'fotos' => (int)$s['nfotos'],
+  'fui' => (int)$s['nfui'], 'quiero' => (int)$s['nquiero'], 'vistas' => (int)$s['nvistas'], 'creado' => substr((string)$s['creado'], 0, 10),
 ], $filas)]);
