@@ -24,8 +24,8 @@ if (!$id) {
     ->execute([$nombre, $correo, json_encode(['nombre' => $nombre], JSON_UNESCAPED_UNICODE)]);
   $id = (int)$pdo->lastInsertId();
   evento($pdo, $id, 'registro_comunidad');
-  enviar_enlace($pdo, $id, $correo, "Bienvenido a la comunidad de Hora Dorada. Con este enlace entras a tu cuenta para subir spots y fotos.");
+  enviar_enlace($pdo, $id, $correo, "Bienvenido a la comunidad de Hora Dorada. Con este enlace entras a tu cuenta para subir spots y fotos.", 'spots');
 } else {
-  enviar_enlace($pdo, $id, $correo, 'Ya tenías cuenta. Entra con este enlace.');
+  enviar_enlace($pdo, $id, $correo, 'Ya tenías cuenta. Entra con este enlace.', 'spots');
 }
 responder(200, ['ok' => true]);

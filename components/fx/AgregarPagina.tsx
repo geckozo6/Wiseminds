@@ -16,9 +16,10 @@ export default function AgregarPagina() {
       <aside className="fx-acceso-info">
         <h2>Cómo funciona</h2>
         <ol className="fx-pasos-spot">
-          <li><b>Te registras</b> con tu nombre y correo; te llega un enlace para entrar.</li>
+          <li><b>Te registras</b> con tu nombre y correo (o, si ya tienes cuenta, solo tu correo); te llega un enlace para entrar.</li>
           <li><b>Marcas el spot</b> en el mapa (o pegas la liga de Google Maps), con tips y tus fotos.</li>
           <li><b>Lo revisamos</b> y sale en el mapa con tu nombre. Te avisamos por correo.</li>
+          <li><b>Después lo administras</b>: agregas más fotos, cambias su orden o las borras, cuando quieras.</li>
         </ol>
       </aside>
     </div>

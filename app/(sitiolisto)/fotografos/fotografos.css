@@ -756,3 +756,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-memb-base { background: #f4ede3 !important; color: #1a1612; border-color: #f4ede3 !important; }
 .fx-memb-base .fx-memb-t, .fx-memb-base .fx-muted { color: #5a5046 !important; }
 @media (max-width: 760px) { .fx-membresia { grid-template-columns: 1fr; gap: 8px; } .fx-memb { padding: 12px 16px; } .fx-memb span.fx-muted.fx-small { display: none; } .fx-memb-extra { display: block; margin: 8px 0 0; font-size: .8rem; color: var(--sl-muted); } }
+/* Soy nuevo / Ya tengo cuenta */
+.fx-modo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(244,237,227,.06); border: 1px solid var(--sl-line); margin-bottom: 6px; }
+.fx-modo button { border: 0; border-radius: 999px; padding: 10px 14px; background: transparent; color: var(--sl-muted); font: inherit; cursor: pointer; }
+.fx-modo button[aria-selected="true"] { background: #f4ede3; color: #1a1612; font-weight: 500; }

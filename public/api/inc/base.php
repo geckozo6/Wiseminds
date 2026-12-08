@@ -311,6 +311,8 @@ const ESTADOS_PANEL = ['pago', 'configurando', 'publicado', 'activo'];
 // Estados en los que su página es pública.
 const ESTADOS_PUBLICOS = ['publicado', 'activo'];
 const COOKIE = 'wm_sesion';
+// Pestañas del panel a las que puede llevar el enlace de entrada.
+const IR_PANEL = ['spots'];
 const SECTORES_HD = ['comunidad', 'fotografos', 'locaciones'];
 // Página publicada de fotógrafo de la persona (mismo correo), para ligar su nombre a ella. Requiere alias c de clientes.
 const SQL_PAGINA = "(SELECT p.slug FROM clientes p WHERE p.correo = c.correo AND p.sector = 'fotografos' AND p.estado IN ('publicado','activo') AND p.slug <> '' ORDER BY p.id LIMIT 1)";
@@ -889,13 +891,13 @@ function coords_de_google(string $url): ?array {
 
 
 // Manda un enlace de entrada (máximo 3 cada 15 minutos por persona).
-function enviar_enlace(PDO $pdo, int $id, string $correo, string $intro = 'Entra a Hora Dorada con este enlace.'): void {
+function enviar_enlace(PDO $pdo, int $id, string $correo, string $intro = 'Entra a Hora Dorada con este enlace.', string $ir = ''): void {
   $r = $pdo->prepare('SELECT COUNT(*) FROM accesos WHERE cliente_id = ? AND creado > NOW() - INTERVAL 15 MINUTE');
   $r->execute([$id]);
   if ((int)$r->fetchColumn() >= 3) return;
   $codigo = bin2hex(random_bytes(32));
   $pdo->prepare('INSERT INTO accesos (cliente_id, hash, vence) VALUES (?, ?, NOW() + INTERVAL 15 MINUTE)')->execute([$id, hash('sha256', $codigo)]);
-  $enlace = url_base() . '/api/entrar.php?t=' . $codigo;
+  $enlace = url_base() . '/api/entrar.php?t=' . $codigo . (in_array($ir, IR_PANEL, true) ? "&ir=$ir" : '');
   enviar_correo($correo, 'Tu enlace para entrar a Hora Dorada',
     "Hola:\n\n$intro Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nPara volver después: wiseminds.mx/panel\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
   evento($pdo, $id, 'acceso_solicitado');

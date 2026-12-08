@@ -17,4 +17,5 @@ $pdo->prepare('UPDATE accesos SET usado = NOW() WHERE id = ?')->execute([$a['id'
 crear_sesion($pdo, (int)$a['cliente_id']);
 evento($pdo, (int)$a['cliente_id'], 'entrada');
 header('Cache-Control: no-store');
-header("Location: $destino");
+$ir = (string)($_GET['ir'] ?? '');
+header('Location: ' . $destino . (in_array($ir, IR_PANEL, true) ? "?tab=$ir" : ''));
