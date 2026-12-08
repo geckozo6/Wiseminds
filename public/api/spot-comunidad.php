@@ -35,11 +35,11 @@ $estado = function (int $spot) use ($pdo, $yo): array {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['guardados'])) {
     if (!$yo) responder(401, ['ok' => false, 'error' => 'sesion']);
-    $q = $pdo->prepare("SELECT s.*, m.tipo, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
+    $q = $pdo->prepare("SELECT s.*, m.tipo, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
       FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND s.estado = 'publicado' ORDER BY m.creado DESC");
     $q->execute([$yo]);
     $r = ['quiero' => [], 'fui' => []];
-    foreach ($q->fetchAll() as $s) $r[$s['tipo']][] = spot_publico($s) + ['mini' => $s['portada'] ? '/api/spot-foto.php?t=1&f=' . $s['portada'] : ''];
+    foreach ($q->fetchAll() as $s) $r[$s['tipo']][] = spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])];
     responder(200, ['ok' => true] + $r);
   }
   $s = $publicado((int)($_GET['spot'] ?? 0));

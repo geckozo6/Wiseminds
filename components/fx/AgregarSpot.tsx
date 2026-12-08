@@ -7,6 +7,9 @@ import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
 import TusDerechos from "./TusDerechos";
+import Encuadre from "./Encuadre";
+
+type Previa = { archivo: File; url: string; encuadre: string | null; vista: string };
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 380 }} /> });
 
@@ -17,7 +20,8 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
   const [d, setD] = useState(vacio);
   const [pin, setPin] = useState<[number, number] | null>(null);
   const [liga, setLiga] = useState("");
-  const [fotos, setFotos] = useState<File[]>([]);
+  const [fotos, setFotos] = useState<Previa[]>([]);
+  const [ajustando, setAjustando] = useState<number | null>(null);
   const [derechos, setDerechos] = useState(false);
   const [anonimo, setAnonimo] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +58,10 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
     f.append("lng", String(pin[1]));
     f.append("derechos", derechos ? "1" : "0");
     f.append("anonimo", anonimo ? "1" : "0");
-    for (const a of fotos.slice(0, 6)) f.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg");
+    for (const p of fotos.slice(0, 6)) {
+      f.append("fotos[]", await reducir(p.archivo, 2000).catch(() => p.archivo), "foto.jpg");
+      f.append("encuadre[]", p.encuadre ?? "");
+    }
     const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
     setEnviando(false);
@@ -91,16 +98,22 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
       <fieldset>
         <legend>3. Tus fotos de este lugar</legend>
         <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple titulo="Arrastra tus fotos aquí o haz clic para elegirlas"
-          ayuda="De 1 a 6 fotos JPG, PNG o WebP. Les quitamos los datos de ubicación." onArchivos={(n) => setFotos([...fotos, ...n].slice(0, 6))} />
+          ayuda="De 1 a 6 fotos JPG, PNG o WebP. Les quitamos los datos de ubicación." onArchivos={(n) => setFotos([...fotos, ...n.map((a) => ({ archivo: a, url: URL.createObjectURL(a), encuadre: null, vista: "" }))].slice(0, 6))} />
         {fotos.length > 0 && (
           <ul className="fx-previas">
             {fotos.map((f, i) => (
-              <li key={i}>
-                <img src={URL.createObjectURL(f)} alt="" />
+              <li key={f.url}>
+                <img src={f.vista || f.url} alt="" />
                 <button type="button" onClick={() => setFotos(fotos.filter((_, k) => k !== i))} aria-label="Quitar foto">×</button>
+                <button type="button" className="fx-ajustar" onClick={() => setAjustando(i)}>{f.encuadre ? "Reajustar miniatura" : "Ajustar miniatura"}</button>
               </li>
             ))}
           </ul>
+        )}
+        {fotos.length > 0 && <p className="fx-muted fx-small">Opcional: elige qué parte de cada foto sale en la miniatura del mapa y las tarjetas.</p>}
+        {ajustando !== null && fotos[ajustando] && (
+          <Encuadre src={fotos[ajustando].url} inicial={fotos[ajustando].encuadre} alCancelar={() => setAjustando(null)}
+            alListo={({ encuadre, vista }) => { setFotos(fotos.map((f, k) => (k === ajustando ? { ...f, encuadre, vista: encuadre ? vista : "" } : f))); setAjustando(null); }} />
         )}
         <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
         <TusDerechos />

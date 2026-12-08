@@ -12,10 +12,10 @@ $c = $q->fetch();
 if (!$c) responder(404, ['ok' => false, 'error' => 'perfil']);
 $id = (int)$c['id'];
 $d = json_decode((string)$c['datos'], true) ?: [];
-$q = $pdo->prepare("SELECT s.*, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
+$q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
   FROM spots s WHERE s.cliente_id = ? AND s.estado = 'publicado' AND s.anonimo = 0 ORDER BY s.creado DESC");
 $q->execute([$id]);
-$spots = array_map(fn($s) => spot_publico($s) + ['mini' => $s['portada'] ? '/api/spot-foto.php?t=1&f=' . $s['portada'] : ''], $q->fetchAll());
+$spots = array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])], $q->fetchAll());
 $q = $pdo->prepare(SQL_FOTO_SPOT . " WHERE f.cliente_id = ? AND f.estado = 'publicada' AND sp.estado = 'publicado' AND NOT (sp.anonimo = 1 AND sp.cliente_id = f.cliente_id) ORDER BY f.id DESC LIMIT 60");
 $q->execute([$id]);
 $filas = $q->fetchAll();

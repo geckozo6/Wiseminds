@@ -7,11 +7,12 @@ import type { Spot, SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";
+import Encuadre from "./Encuadre";
 
 const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado: "Publicado", rechazado: "No publicado", oculto: "Oculto", publicada: "Publicada", rechazada: "No publicada" };
 const MAX = 6; // fotos por persona en cada spot (igual que el servidor)
 
-type MiFoto = { id: number; spotId: number; mini: string; estado: string; spot: string; slug: string };
+type MiFoto = { id: number; spotId: number; mini: string; url: string; encuadre: string | null; estado: string; spot: string; slug: string };
 type Datos = { spots: Spot[]; fotos: MiFoto[] };
 
 async function mandar(campos: Record<string, string | Blob>): Promise<{ ok: boolean; j: (Datos & { error?: string }) | null }> {
@@ -111,7 +112,14 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
   const [arrastrando, setArrastrando] = useState<number | null>(null);
   const [subiendo, setSubiendo] = useState("");
   const [derechos, setDerechos] = useState(false);
+  const [ajustando, setAjustando] = useState<MiFoto | null>(null);
   useEffect(() => setOrden(fotos), [fotos]);
+
+  const guardarEncuadre = async (f: MiFoto, encuadre: string | null) => {
+    setAjustando(null);
+    const { ok, j } = await mandar({ accion: "encuadre", id: String(f.id), encuadre: encuadre ?? "" });
+    if (ok && j) alCambiar(j); else alert("No se pudo guardar la miniatura.");
+  };
 
   const guardarOrden = async (lista: MiFoto[]) => {
     const { ok, j } = await mandar({ accion: "ordenar", spot: String(spotId), ids: lista.map((f) => f.id).join(",") });
@@ -157,12 +165,14 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
               <div className="fx-foto-botones">
                 <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i - 1)} disabled={i === 0} aria-label="Mover antes">←</button>
                 <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i + 1)} disabled={i === orden.length - 1} aria-label="Mover después">→</button>
+                <button className="fx-btn fx-btn-ghost" onClick={() => setAjustando(f)}>Miniatura</button>
                 <button className="fx-btn fx-btn-ghost" onClick={() => borrar(f.id)}>Borrar</button>
               </div>
             </li>
           ))}
         </ul>
       )}
+      {ajustando && <Encuadre src={ajustando.url} inicial={ajustando.encuadre} alCancelar={() => setAjustando(null)} alListo={({ encuadre }) => guardarEncuadre(ajustando, encuadre)} />}
       {puedeSubir && orden.length < MAX && (
         <div className="fx-subir-mas">
           {subiendo ? <p className="fx-muted fx-small" role="status">{subiendo}</p> : (

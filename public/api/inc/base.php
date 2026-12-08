@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '13';
+  $VERSION = '14';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -274,6 +274,10 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS spot_vistas (spot_id INT NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (spot_id, dia)) DEFAULT CHARSET=utf8mb4");
   $pdo->exec("CREATE TABLE IF NOT EXISTS spot_semana (semana CHAR(8) NOT NULL PRIMARY KEY, spot_id INT NOT NULL, criterio VARCHAR(12) NOT NULL,
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) DEFAULT CHARSET=utf8mb4");
+  // v14: encuadre de la miniatura («x,y,z»: centro en fracciones de la foto y zoom). La foto original no se recorta.
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'encuadre'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN encuadre VARCHAR(40) NULL");
+  }
   // v12: una persona por correo. Lo de comunidad (spots, fotos, ligas, marcas, datos) vive en su primer registro de Hora Dorada.
   foreach ($pdo->query("SELECT correo FROM clientes WHERE sector IN ('" . implode("','", SECTORES_HD) . "') GROUP BY correo HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN) as $correo) {
     unificar_persona($pdo, (string)$correo);
@@ -590,7 +594,7 @@ function slug_libre(PDO $pdo, string $nombre): string {
   }
 }
 
-const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, ' . SQL_PAGINA . ' AS pagina_slug,
+const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, f.encuadre, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, ' . SQL_PAGINA . ' AS pagina_slug,
   sp.anonimo AS spot_anonimo, sp.cliente_id AS spot_autor
   FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id LEFT JOIN spots sp ON sp.id = f.spot_id';
 // Las fotos se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
@@ -607,8 +611,8 @@ function foto_spot(array $f, bool $real = false): array {
     if ($firma !== '' && !(!empty($f['spot_anonimo']) && (int)$f['cliente_id'] === (int)($f['spot_autor'] ?? 0))) $v = '&v=' . substr(md5($firma), 0, 8);
   }
   return [
-    'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'] . $v, 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'] . $v,
-    'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f, $real),
+    'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'] . $v, 'mini' => mini_spot($f['archivo'], $f['encuadre'] ?? null, $v),
+    'encuadre' => $f['encuadre'] ?? null, 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f, $real),
   ];
 }
 
@@ -756,7 +760,7 @@ function firma_de(array $datos, string $nombre, int $cliente, PDO $pdo): string 
 // Pone la firma abajo a la derecha, con sombra para que se lea en cualquier foto. Devuelve la ruta del archivo firmado (en caché).
 function foto_firmada(string $ruta, string $firma): string {
   $dest = $ruta . '-f' . substr(md5($firma), 0, 8);
-  if (is_file($dest)) return $dest;
+  if (is_file($dest) && filemtime($dest) >= filemtime($ruta)) return $dest;
   $fuente = __DIR__ . '/firma.ttf';
   $img = @imagecreatefromstring((string)file_get_contents($ruta));
   if (!$img || !is_file($fuente)) return $ruta;
@@ -906,6 +910,48 @@ function guardar_foto_spot(array $f): array|string {
   $ok = fn(GdImage $i, string $r) => function_exists('imagewebp') ? imagewebp($i, $r, 80) : imagejpeg($i, $r, 85);
   if (!$ok($g, "$dir/$nombre") || !$ok($esc($g, 640), "$dir/$nombre-t")) return 'guardar';
   return [$nombre, imagesx($g), imagesy($g)];
+}
+
+// Encuadre válido «x,y,z» (x, y entre 0 y 1; zoom entre 1 y 4) normalizado, o null.
+function leer_encuadre(string $e): ?string {
+  if (!preg_match('/^(0(?:\.\d+)?|1(?:\.0+)?),(0(?:\.\d+)?|1(?:\.0+)?),(\d(?:\.\d+)?)$/', trim($e), $m)) return null;
+  $z = max(1, min(4, (float)$m[3]));
+  return round((float)$m[1], 4) . ',' . round((float)$m[2], 4) . ',' . round($z, 3);
+}
+
+// Rehace la miniatura de una foto: con encuadre, recorte 3:2 en ese punto; sin él, la foto completa reducida (como al subirla).
+function miniatura_spot(string $archivo, ?string $encuadre): bool {
+  $dir = dir_datos() . '/spots';
+  $img = @imagecreatefromstring((string)@file_get_contents("$dir/$archivo"));
+  if (!$img) return false;
+  $W = imagesx($img); $H = imagesy($img);
+  if ($encuadre && ($e = leer_encuadre($encuadre))) {
+    [$x, $y, $z] = array_map('floatval', explode(',', $e));
+    [$w, $h] = $W / $H > 1.5 ? [$H * 1.5, $H] : [$W, $W / 1.5];
+    $w /= $z; $h /= $z;
+    $sx = max(0, min($W - $w, $x * $W - $w / 2)); $sy = max(0, min($H - $h, $y * $H - $h / 2));
+    $tw = (int)min(640, round($w)); $th = (int)round($tw / 1.5);
+    $t = imagecreatetruecolor($tw, $th);
+    imagecopyresampled($t, $img, 0, 0, (int)round($sx), (int)round($sy), $tw, $th, (int)round($w), (int)round($h));
+  } else {
+    $k = min(1, 640 / max($W, $H));
+    $t = imagecreatetruecolor((int)round($W * $k), (int)round($H * $k));
+    imagecopyresampled($t, $img, 0, 0, 0, 0, imagesx($t), imagesy($t), $W, $H);
+  }
+  foreach (glob("$dir/$archivo-t-f*") ?: [] as $viejo) @unlink($viejo); // miniaturas con firma de la versión anterior
+  return function_exists('imagewebp') ? imagewebp($t, "$dir/$archivo-t", 80) : imagejpeg($t, "$dir/$archivo-t", 85);
+}
+
+// Miniatura de la portada que traen las consultas como «archivo|encuadre».
+function mini_portada(string $p): string {
+  if ($p === '') return '';
+  [$a, $e] = array_pad(explode('|', $p, 2), 2, null);
+  return mini_spot($a, $e);
+}
+
+// Dirección de la miniatura; cambia con el encuadre porque las fotos públicas se guardan en caché un año.
+function mini_spot(string $archivo, ?string $encuadre = null, string $v = ''): string {
+  return '/api/spot-foto.php?t=1&f=' . $archivo . $v . ($encuadre ? '&e=' . substr(md5($encuadre), 0, 6) : '');
 }
 
 // Coordenadas desde una liga de Google Maps (larga o corta). Sigue redirecciones solo dentro de Google.
