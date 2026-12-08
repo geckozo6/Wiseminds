@@ -14,7 +14,7 @@ export default function FichaSpot() {
   const [s, setS] = useState<(Spot & { fotos: SpotFoto[]; personas: number }) | null | undefined>(undefined);
   const [previa, setPrevia] = useState(false);
   const [sesion, setSesion] = useState(false);
-  const [grande, setGrande] = useState<SpotFoto | null>(null);
+  const [grande, setGrande] = useState<number | null>(null);
   const cargar = async (slug: string) => {
     const r = await fetch(`/api/spots.php?s=${encodeURIComponent(slug)}`).catch(() => null);
     const j = r?.ok ? await r.json() : null;
@@ -50,35 +50,35 @@ export default function FichaSpot() {
         </div>
         {s.lat !== null && <div className="fx-detail-actions"><a className="fx-btn fx-btn-light" href={comoLlegar(s.lat, s.lng!)} target="_blank" rel="noopener">Cómo llegar</a></div>}
       </div>
-      {s.fotos.length > 0 ? (
-        <div className="fx-spot-fotos">
-          {s.fotos.map((f) => (
-            <figure key={f.id}>
-              <button onClick={() => setGrande(f)} aria-label={`Ver foto de ${f.autor.nombre}`}>
-                <img src={f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} />
-              </button>
-              <figcaption>Foto: {credito(f)}{f.estado === "pendiente" && " · pendiente"}</figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
-      <div className="fx-detail-grid">
+      <div className="fx-detail-grid fx-spot-cuerpo">
         <div>
-          {s.descripcion && <><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p></>}
+          {s.fotos.length > 0 ? (
+            <div className={`fx-mosaico fx-mosaico-${Math.min(s.fotos.length, 5)}`}>
+              {s.fotos.slice(0, 5).map((f, i) => (
+                <figure key={f.id}>
+                  <button onClick={() => setGrande(i)} aria-label={`Ver foto de ${f.autor.nombre}`}>
+                    <img src={s.fotos.length === 1 ? f.url : f.mini} alt={`${s.nombre}, foto de ${f.autor.nombre}`} loading="lazy" width={f.ancho} height={f.alto} />
+                  </button>
+                  <figcaption>{credito(f)}{f.estado === "pendiente" && " · pendiente"}</figcaption>
+                  {i === 4 && s.fotos.length > 5 && <button className="fx-mosaico-mas" onClick={() => setGrande(4)}>+{s.fotos.length - 5} {s.fotos.length - 5 === 1 ? "foto" : "fotos"}</button>}
+                </figure>
+              ))}
+            </div>
+          ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
+          {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p></div>}
+          <SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} />
+        </div>
+        <aside className="fx-spot-lado">
+          {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
           <dl className="fx-datos-spot">
             {s.luz && <><dt>Mejor luz</dt><dd>{luces[s.luz]}</dd></>}
             {s.acceso && <><dt>Acceso</dt><dd>{accesos[s.acceso]}{s.costo && ` · ${s.costo}`}</dd></>}
             {lugar && <><dt>Dónde</dt><dd>{lugar}</dd></>}
           </dl>
-          <SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} />
-        </div>
-        {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
+        </aside>
       </div>
-      {grande && (
-        <div className="tp-visor" role="dialog" aria-modal="true" onClick={() => setGrande(null)}>
-          <img src={grande.url} alt={`${s.nombre}, foto de ${grande.autor.nombre}`} />
-          <p>Foto: {grande.autor.nombre}</p>
-        </div>
+      {grande !== null && s.fotos[grande] && (
+        <Visor fotos={s.fotos} i={grande} nombre={s.nombre} cambiar={setGrande} />
       )}
     </>
   );
@@ -109,5 +109,29 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
       <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
       {msg && <p role="status" className="fx-small">{msg}</p>}
     </form>
+  );
+}
+
+// Visor a pantalla completa con flechas (teclado y botones) para recorrer todas las fotos del spot.
+function Visor({ fotos, i, nombre, cambiar }: { fotos: SpotFoto[]; i: number; nombre: string; cambiar: (i: number | null) => void }) {
+  const ir = (d: number) => cambiar((i + d + fotos.length) % fotos.length);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") cambiar(null); if (e.key === "ArrowRight") ir(1); if (e.key === "ArrowLeft") ir(-1); };
+    addEventListener("keydown", tecla);
+    return () => removeEventListener("keydown", tecla);
+  });
+  const f = fotos[i];
+  return (
+    <div className="tp-visor" role="dialog" aria-modal="true" aria-label={`Fotos de ${nombre}`} onClick={() => cambiar(null)}>
+      <div className="tp-visor-foto">
+        <button className="tp-visor-x" aria-label="Cerrar">✕</button>
+        <img src={f.url} alt={`${nombre}, foto de ${f.autor.nombre}`} onClick={(e) => e.stopPropagation()} />
+        {fotos.length > 1 && <>
+          <button className="tp-visor-nav is-prev" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); ir(-1); }}>‹</button>
+          <button className="tp-visor-nav is-next" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); ir(1); }}>›</button>
+        </>}
+        <p className="fx-visor-pie">Foto: {f.autor.nombre}{fotos.length > 1 && ` · ${i + 1} de ${fotos.length}`}</p>
+      </div>
+    </div>
   );
 }

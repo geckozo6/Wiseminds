@@ -602,3 +602,40 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-foto-botones { display: flex; gap: 6px; flex-wrap: wrap; }
 .fx-foto-botones .fx-btn { padding: 4px 10px; font-size: .82rem; }
 .fx-subir-mas { display: grid; gap: 8px; margin-top: 12px; max-width: 520px; }
+/* Ficha de spot: galería a la izquierda que se acomoda según cuántas fotos hay; mapa y datos fijos a la derecha. */
+.fx-spot-cuerpo { margin-top: 28px; gap: 40px; }
+.fx-spot-lado { display: grid; gap: 4px; }
+.fx-spot-lado .fx-datos-spot { margin: 18px 0 0; }
+.fx-spot-tips { margin-top: 34px; }
+.fx-spot-tips .fx-texto { white-space: pre-line; }
+.fx-mosaico { display: grid; gap: 10px; }
+.fx-mosaico figure { position: relative; margin: 0; overflow: hidden; border-radius: 14px; background: var(--sl-soft); min-height: 0; }
+.fx-mosaico button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.fx-mosaico img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.fx-mosaico figure:hover img { transform: scale(1.03); }
+.fx-mosaico figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 9px; font-size: .76rem; color: #f3ede4; background: linear-gradient(transparent, rgba(0,0,0,.65)); pointer-events: none; }
+.fx-mosaico figcaption a { color: inherit; pointer-events: auto; }
+/* 1 foto: grande, respeta su proporción sin pasar de 72% de la pantalla */
+.fx-mosaico-1 img { height: auto; max-height: min(72vh, 640px); }
+/* 2 fotos: lado a lado */
+.fx-mosaico-2 { grid-template-columns: 1fr 1fr; }
+.fx-mosaico-2 figure { aspect-ratio: 4 / 5; }
+/* 3 fotos: una grande y dos apiladas */
+.fx-mosaico-3 { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); height: clamp(340px, 42vw, 560px); }
+.fx-mosaico-3 figure:first-child { grid-row: 1 / 3; }
+/* 4 fotos: una grande y tres apiladas */
+.fx-mosaico-4 { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); height: clamp(360px, 44vw, 600px); }
+.fx-mosaico-4 figure:first-child { grid-row: 1 / 4; }
+/* 5 o más: portada 2x2 y cuatro chicas; la última dice cuántas faltan */
+.fx-mosaico-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); height: clamp(340px, 36vw, 500px); }
+.fx-mosaico-5 figure:first-child { grid-column: span 2; grid-row: span 2; }
+.fx-mosaico-mas { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55) !important; color: #fff; font-size: 1.1rem; font-weight: 500; cursor: pointer; }
+.fx-visor-pie { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: .85rem; color: #ccc; margin: 0; }
+@media (max-width: 600px) {
+  .fx-mosaico-3 { grid-template-columns: 1fr 1fr; grid-template-rows: auto; height: auto; }
+  .fx-mosaico-3 figure { aspect-ratio: 1; } .fx-mosaico-3 figure:first-child { grid-row: auto; grid-column: 1 / 3; aspect-ratio: 4 / 3; }
+  .fx-mosaico-4, .fx-mosaico-5 { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 140px; height: auto; }
+  .fx-mosaico-4 figure:first-child, .fx-mosaico-5 figure:first-child { grid-row: span 2; grid-column: 1 / 3; }
+  .fx-mosaico-4 figure:nth-child(4) { grid-column: 1 / 3; }
+}
+.fx-spot-cuerpo > div > .fx-nota-panel, .fx-spot-cuerpo > div > .fx-subir-spot { margin-top: 24px; }
