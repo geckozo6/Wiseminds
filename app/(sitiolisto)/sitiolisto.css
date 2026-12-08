@@ -234,3 +234,4 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-r-nueva { background: #fff4d6; color: #7a5a00; }
 .bo-r-confirmada { background: #dcf3e6; color: #1d6b3f; }
 .bo-r-rechazada, .bo-r-cancelada { background: #f5e1e1; color: #8a2d2d; }
+.bo-listo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 0.72rem; background: #fff4d6; color: #7a5a00; vertical-align: middle; }

@@ -102,7 +102,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
-      {tab === "resumen" && <Resumen yo={yo} ir={setTab} />}
+      {tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}
       {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
@@ -133,8 +133,16 @@ function Vista({ slug, tpl, alto = 640 }: { slug: string; tpl?: string; alto?: n
   );
 }
 
-function Resumen({ yo, ir }: { yo: Yo; ir: (t: Tab) => void }) {
+function Resumen({ yo, ir, setYo }: { yo: Yo; ir: (t: Tab) => void; setYo: (y: Yo) => void }) {
   const p = yo.perfil;
+  const [aviso, setAviso] = useState("");
+  const listo = async () => {
+    setAviso("Enviando…");
+    const r = await api("listo.php", json({})).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (r?.ok) { setYo({ ...yo, perfil: d.perfil }); setAviso(""); }
+    else setAviso(d.error === "incompleto" ? `Antes de publicar falta: ${d.falta.join(", ")}.` : "No se pudo enviar. Intenta de nuevo.");
+  };
   const pasos: [boolean, string, Tab][] = [
     [!!(p.nombre && p.slug && p.especialidad && p.ciudad), "Nombre, dirección, especialidad y ciudad", "perfil"],
     [(p.descripcion ?? "").length >= 80, "Descripción de tu estilo (80 caracteres o más)", "perfil"],
@@ -145,6 +153,7 @@ function Resumen({ yo, ir }: { yo: Yo; ir: (t: Tab) => void }) {
     [!!p.plantilla, "Diseño elegido", "diseno"],
   ];
   const hechos = pasos.filter(([ok]) => ok).length;
+  const minimos = pasos[0][0] && pasos[1][0] && pasos[3][0];
   return (
     <div className="fx-resumen">
       <div className="fx-resumen-col">
@@ -152,6 +161,16 @@ function Resumen({ yo, ir }: { yo: Yo; ir: (t: Tab) => void }) {
           <p className="fx-eyebrow">Tu página</p>
           <p className="fx-resumen-estado"><b className={yo.publico ? "is-on" : ""}>{yo.publico ? "Publicada" : "Aún no publicada"}</b></p>
           <p className="fx-muted fx-small">{yo.publico ? "Cualquiera puede verla en" : "Cuando la completes la publicamos en"} <b>wiseminds.mx/f/{p.slug || "tu-nombre"}/</b></p>
+          {yo.publico ? (
+            <a className="fx-btn fx-btn-accent" href={`/f/${p.slug}/`} target="_blank">Abrir mi página</a>
+          ) : p.listo ? (
+            <p className="fx-listo" role="status">✓ Nos avisaste que está lista. La revisamos y te escribimos al publicarla. Puedes seguir haciendo cambios.</p>
+          ) : (
+            <>
+              <button className="fx-btn fx-btn-accent" onClick={listo} disabled={!minimos}>Mi página está lista: publícala</button>
+              <p className="fx-muted fx-small" role="status">{aviso || (minimos ? "La revisamos y te avisamos por correo cuando esté en línea." : "Se activa cuando completes nombre, descripción y al menos 6 fotos.")}</p>
+            </>
+          )}
         </div>
         <div className="fx-card">
           <p className="fx-eyebrow">Para dejarla lista · {hechos} de {pasos.length}</p>

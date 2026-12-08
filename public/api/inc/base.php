@@ -288,7 +288,7 @@ function dir_fotos(int $cliente): string {
 // Datos públicos del perfil a partir del registro del cliente.
 function perfil(array $c): array {
   $d = json_decode((string)($c['datos'] ?? ''), true) ?: [];
-  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla', 'venta', 'margen'];
+  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla', 'venta', 'margen', 'listo'];
   $p = [];
   foreach ($campos as $k) $p[$k] = (string)($d[$k] ?? '');
   $p['nombre'] = $p['nombre'] ?: (string)($c['nombre'] ?? '');

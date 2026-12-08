@@ -19,7 +19,8 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#para-duenos">Para dueños</Link>
         </nav>
-        <Link href="/fotografos/#para-fotografos" className="fx-btn fx-btn-light">Únete</Link>
+        <Link href="/fotografos/cuenta/" className="fx-entrar">Entrar</Link>
+        <Link href="/fotografos/#unete" className="fx-btn fx-btn-light">Únete</Link>
       </div>
     </header>
   );

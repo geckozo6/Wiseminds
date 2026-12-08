@@ -1,6 +1,5 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import Cuestionario from "@/components/sl/Cuestionario";
 import Locaciones from "./Locaciones";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, perfiles } from "@/lib/fotografos";
@@ -54,7 +53,7 @@ export default function FotografosPage() {
             <p className="fx-lead">Tu portafolio con solicitudes de reserva, una comunidad donde te encuentran, y locaciones que se rentan por hora.</p>
             <div className="fx-actions">
               <a href="#para-fotografos" className="fx-btn fx-btn-light">Soy fotógrafo</a>
-              <a href="#para-duenos" className="fx-btn fx-btn-ghost">Tengo una locación</a>
+              <a href="#para-duenos" className="fx-btn fx-btn-ghost">Tengo una locación para rentar</a>
             </div>
           </div>
           <p className="fx-credit">Peña de Bernal, Querétaro · 7:12 p. m.</p>
@@ -117,17 +116,12 @@ export default function FotografosPage() {
               <p className="fx-price-n">{money(s.monthly!)}</p>
               <p className="fx-muted">al mes</p>
               <p>Configuración inicial: <strong>{money(s.setup!)}</strong></p>
-              <a href="#empezar-fotografo" className="fx-btn fx-btn-accent">Armar mi sitio</a>
+              <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent">Armar mi sitio</Link>
             </div>
-          </div>
-          <div id="empezar-fotografo" className="fx-wrap fx-q">
-            <h3 className="fx-h3">Configura tu sitio</h3>
-            <p className="fx-muted">Se guarda en este navegador. A la derecha ves tu página con tus datos.</p>
-            <Cuestionario id="fotografos" />
           </div>
         </section>
 
-        <section id="para-duenos" className="fx-section fx-alt">
+        <section id="para-duenos" className="fx-section fx-alt fx-para-dueno">
           <div className="fx-wrap">
             <p className="fx-eyebrow">Para dueños de locaciones</p>
             <h2 className="fx-h2">¿Tienes una azotea con vista? <em>Réntala por hora.</em></h2>
@@ -136,10 +130,29 @@ export default function FotografosPage() {
                 <li key={p.t}><span className="fx-num">0{i + 1}</span><h3>{p.t}</h3><p className="fx-muted">{p.d}</p></li>
               ))}
             </ol>
-            <div className="fx-q">
-              <h3 className="fx-h3">Publica tu locación</h3>
-              <p className="fx-muted">Revisamos cada espacio antes de publicarlo. Te contactamos con las condiciones.</p>
-              <Cuestionario id="locaciones" />
+            <p className="fx-q"><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi locación</Link></p>
+          </div>
+        </section>
+
+        <section id="unete" className="fx-section">
+          <div className="fx-wrap">
+            <p className="fx-eyebrow">Únete</p>
+            <h2 className="fx-h2">¿Qué quieres hacer?</h2>
+            <div className="fx-elige">
+              <Link href="/fotografos/empezar/" className="fx-elige-op fx-para-foto">
+                <img src="/img/fotografos/iglesia.webp" alt="" loading="lazy" />
+                <span className="fx-sello">Soy fotógrafo</span>
+                <b>Quiero mi sitio y mi perfil en la comunidad</b>
+                <span className="fx-muted">Portafolio con tu dominio, reservas de sesión y panel para tus fotos.</span>
+                <span className="fx-elige-ir">Armar mi sitio →</span>
+              </Link>
+              <Link href="/fotografos/publicar-locacion/" className="fx-elige-op fx-para-dueno">
+                <img src="/img/fotografos/loc-terraza.webp" alt="" loading="lazy" />
+                <span className="fx-sello">Tengo una locación</span>
+                <b>Quiero rentar mi espacio por hora</b>
+                <span className="fx-muted">Azotea, terraza, estudio o patio, con tus reglas, horarios y precio.</span>
+                <span className="fx-elige-ir">Publicar mi locación →</span>
+              </Link>
             </div>
           </div>
         </section>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number };
+type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
 type Detalle = { cliente: Cliente & { datos: Record<string, string>; notas: string | null }; eventos: { tipo: string; detalle: string | null; creado: string }[]; fotos: { id: number; mini: string; portada: boolean }[] };
 
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
@@ -88,7 +88,7 @@ function Clientes({ estados, clientes, recargar }: { estados: string[]; clientes
           <tbody>
             {lista.map((c) => (
               <tr key={c.id} className={abierto === c.id ? "is-on" : ""} onClick={() => setAbierto(c.id)}>
-                <td><b>{c.nombre || "Sin nombre"}</b><small>{c.correo}</small></td>
+                <td><b>{c.nombre || "Sin nombre"}</b>{c.listo && !["publicado", "activo"].includes(c.estado) && <span className="bo-listo">pide publicar</span>}<small>{c.correo}</small></td>
                 <td>{sectores[c.sector] ?? c.sector}</td>
                 <td><span className={`bo-estado bo-${c.estado}`}>{c.estado}</span></td>
                 <td>{c.ciudad ?? "—"}</td>
@@ -137,8 +137,8 @@ function Ficha({ id, estados, cerrar, cambio }: { id: number; estados: string[];
             {estados.map((e) => <option key={e}>{e}</option>)}
           </select>
         </label>
-        {c.sector === "fotografos" && c.estado !== "pago" && (
-          <label className="bo-check"><input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} /> Al pasar a «pago», mandarle la invitación a su panel</label>
+        {c.sector === "fotografos" && (
+          <label className="bo-check"><input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} /> Avisarle por correo: invitación a su panel al pasar a «pago» y su enlace al pasar a «publicado»</label>
         )}
         {msg && <p className="sl-muted" role="status">{msg}</p>}
       </div>

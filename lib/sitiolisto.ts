@@ -234,6 +234,11 @@ export const sectores: Sector[] = [
       { id: "pelicula", name: "Película", note: "Tira de 35 mm", bg: "#16140f", surface: "#211e17", ink: "#e8e2d0", accent: "#d4b25c", font: sans },
     ],
     reglas: promesas,
+    siguiente: [
+      { quien: "Nosotros", que: "te escribimos para confirmar el plan y el pago." },
+      { quien: "Tú", que: "entras a tu panel en wiseminds.mx/fotografos/cuenta/ con este mismo correo: subes fotos, armas álbumes y eliges diseño." },
+      { quien: "Juntos", que: "cuando le des «Mi página está lista», la revisamos y la publicamos." },
+    ],
   },
   {
     id: "locaciones",

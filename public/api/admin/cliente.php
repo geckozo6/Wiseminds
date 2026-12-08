@@ -37,6 +37,13 @@ if (isset($d['estado'])) {
         'contacto@wiseminds.mx');
       evento($pdo, $id, 'correo_bienvenida', $ok ? 'enviado' : 'falló');
     }
+    // Al publicarse, le avisamos con su enlace.
+    if (!empty($d['avisar']) && $nuevo === 'publicado' && $actual['sector'] === 'fotografos' && $actual['slug']) {
+      $ok = enviar_correo($actual['correo'], 'Tu página ya está publicada',
+        "Hola" . ($actual['nombre'] ? " {$actual['nombre']}" : '') . ":\n\nTu página ya está en línea:\n\n" . url_base() . "/f/{$actual['slug']}/\n\nCompártela con tus clientes. Puedes seguir cambiando fotos y textos desde tu panel:\n" . url_base() . "/fotografos/cuenta/\n\nHora Dorada",
+        'contacto@wiseminds.mx');
+      evento($pdo, $id, 'correo_publicado', $ok ? 'enviado' : 'falló');
+    }
   }
 }
 if (array_key_exists('notas', $d)) {

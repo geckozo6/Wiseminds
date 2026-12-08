@@ -445,3 +445,58 @@ body:has(.tp-galeria), body:has(.tp-editorial) { background: #fff; }
 .fx-book, .fx-solicitud { grid-template-columns: minmax(0, 1fr); }
 .fx-book-row > * { min-width: 0; }
 .fx-book input, .fx-book select, .fx-solicitud input, .fx-solicitud select, .fx-solicitud textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* ---------- Dos públicos, dos identidades: fotógrafos (ámbar sobre oscuro) y dueños (verde sobre crema) ---------- */
+.fx-para-dueno {
+  --sl-bg: #f3efe6; --sl-surface: #fffdf8; --sl-ink: #1d2420; --sl-muted: #5d675f; --sl-line: #ddd6c8;
+  --sl-accent: #2f6f57; --sl-accent-hover: #255a46; --sl-accent-ink: #ffffff; --sl-accent-2: #e2eee7; --sl-input: #cbc4b5; --sl-soft: #ebe5d8;
+  background: var(--sl-bg); color: var(--sl-ink); color-scheme: light;
+}
+.fx-para-dueno .fx-h1, .fx-para-dueno .fx-h2, .fx-para-dueno .fx-lead { color: var(--sl-ink); }
+.fx-para-dueno em { color: var(--sl-accent); }
+.fx-para-dueno .fx-eyebrow { color: var(--sl-accent); }
+.fx-para-dueno .fx-num { color: var(--sl-accent); }
+.fx-para-dueno .q-alert { background: #fbecd9; border-color: #e2b47c; color: #6b3d0b; }
+.fx-para-dueno .q-review li { background: var(--sl-soft); }
+.fx-para-dueno input, .fx-para-dueno select, .fx-para-dueno textarea { color-scheme: light; }
+.fx-para-dueno .fx-steps li { border-color: var(--sl-line); }
+body:has(.fx-form-pagina) { background: var(--sl-bg); }
+/* El encabezado y el pie siguen siendo de la marca (oscuros) */
+.fx-para-dueno .fx-nav, .fx-para-dueno .fx-footer { --sl-line: #2a251f; --sl-muted: #a89f94; background: #0c0a09; color: #f4ede3; }
+.fx-para-dueno .fx-footer .fx-muted { color: #a89f94; }
+.fx-para-dueno .fx-footer .fx-eyebrow { color: #e9a35a; }
+
+.fx-sello { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono), monospace; font-size: 0.74rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; background: var(--sl-accent); color: var(--sl-accent-ink); justify-self: start; }
+.fx-sello::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.fx-form-pagina { padding: 34px 0 90px; }
+.fx-migas { font-size: 0.85rem; color: var(--sl-muted); margin-bottom: 26px; }
+.fx-migas a { color: var(--sl-muted); }
+.fx-migas span { margin: 0 6px; }
+.fx-form-cabeza { display: grid; gap: 16px; padding: 28px 30px; margin-bottom: 26px; border-radius: 22px; background: var(--sl-surface); border: 1px solid var(--sl-line); border-left: 6px solid var(--sl-accent); }
+.fx-form-cabeza .fx-h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
+.fx-form-cabeza .fx-lead { margin: 0; font-size: 1.1rem; }
+.fx-form-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin: 4px 0 0; background: var(--sl-line); border: 1px solid var(--sl-line); border-radius: 14px; overflow: hidden; }
+.fx-form-datos div { background: var(--sl-bg); padding: 12px 16px; }
+.fx-form-datos dt { font-size: 0.75rem; color: var(--sl-accent); font-family: var(--font-mono), monospace; text-transform: uppercase; letter-spacing: .08em; }
+.fx-form-datos dd { margin: 4px 0 0; font-size: 0.92rem; }
+.fx-otro { margin: 0; font-size: 0.92rem; color: var(--sl-muted); }
+.fx-otro a { color: var(--sl-accent); font-weight: 500; }
+@media (max-width: 860px) { .fx-form-datos { grid-template-columns: 1fr 1fr; } .fx-form-cabeza { padding: 22px 20px; } }
+
+/* Elegir camino en la landing */
+.fx-elige { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 30px; }
+.fx-elige-op { display: grid; gap: 10px; align-content: start; padding: 0 0 24px; border-radius: 20px; overflow: hidden; text-decoration: none; background: var(--sl-surface); color: var(--sl-ink); border: 1.5px solid var(--sl-line); transition: border-color .2s, transform .2s; }
+.fx-elige-op:hover { border-color: var(--sl-accent); transform: translateY(-2px); }
+.fx-elige-op img { width: 100%; height: 220px !important; object-fit: cover; margin-bottom: 8px; }
+.fx-elige-op > :not(img) { margin: 0 24px; }
+.fx-elige-op b { font-family: var(--fx-display); font-weight: 400; font-size: 1.9rem; line-height: 1.1; }
+.fx-elige-ir { color: var(--sl-accent); font-weight: 500; margin-top: 6px !important; }
+.fx-para-foto { --sl-accent: #e9a35a; --sl-accent-ink: #1a1209; }
+@media (max-width: 760px) { .fx-elige { grid-template-columns: 1fr; } }
+.fx-entrar { color: #f4ede3 !important; text-decoration: none; font-size: 0.95rem; padding: 8px 14px; border: 1px solid rgba(244,237,227,.35); border-radius: 999px; }
+.fx-entrar:hover { background: rgba(244,237,227,.1); }
+@media (max-width: 860px) { .fx-nav .fx-entrar { margin-left: auto; } .fx-nav .fx-entrar + .fx-btn { margin-left: 0; } }
+.fx-resumen .fx-card .fx-btn { margin-top: 12px; }
+.fx-listo { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--sl-accent) 12%, transparent); font-size: 0.9rem; }
+.fx-elige-op b { color: var(--sl-ink); }
+.fx-elige-op.fx-para-dueno .fx-muted { color: var(--sl-muted); }
