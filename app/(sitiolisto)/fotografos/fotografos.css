@@ -592,3 +592,6 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-mis-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
 .fx-mis-fotos .fx-estado { justify-self: start; }
 .fx-mis-fotos .fx-btn { padding: 6px 12px; font-size: .85rem; justify-self: start; }
+.fx-spot-acciones { display: grid; gap: 6px; justify-items: end; }
+.fx-link { font: inherit; font-size: .82rem; background: none; border: 0; padding: 0; color: var(--sl-muted); text-decoration: underline; cursor: pointer; }
+.fx-link:hover { color: var(--sl-accent); }

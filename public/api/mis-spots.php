@@ -14,7 +14,7 @@ $id = (int)$c['id'];
 $mios = function () use ($pdo, $id): array {
   $q = $pdo->prepare('SELECT * FROM spots WHERE cliente_id = ? ORDER BY creado DESC');
   $q->execute([$id]);
-  $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true)], $q->fetchAll());
+  $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'borrarPedido' => (bool)$s['borrar_pedido'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true)], $q->fetchAll());
   // Todas las fotos que subió (en sus spots y en los de otros): son las únicas que puede borrar.
   $q = $pdo->prepare("SELECT f.id, f.archivo, f.estado, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
     WHERE f.cliente_id = ? AND f.estado <> 'rechazada' ORDER BY f.id DESC LIMIT 300");
@@ -80,6 +80,19 @@ if ($accion === 'foto') {
   if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
   $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2]]);
   evento($pdo, $id, 'spot_foto', $s['nombre']);
+  responder(200, ['ok' => true] + $mios());
+}
+
+if ($accion === 'pedir_borrar') {
+  // Solo es una solicitud: el admin decide si lo oculta o lo mantiene.
+  $q = $pdo->prepare("SELECT id, nombre FROM spots WHERE id = ? AND cliente_id = ? AND estado IN ('publicado', 'pendiente') AND borrar_pedido IS NULL");
+  $q->execute([(int)($_POST['spot'] ?? 0), $id]);
+  $s = $q->fetch();
+  if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
+  $motivo = mb_substr(trim(strip_tags((string)($_POST['motivo'] ?? ''))), 0, 1000);
+  $pdo->prepare('UPDATE spots SET borrar_pedido = NOW(), borrar_motivo = ? WHERE id = ?')->execute([$motivo ?: null, $s['id']]);
+  evento($pdo, $id, 'spot_pide_borrar', $s['nombre']);
+  enviar_correo(AVISOS, "Piden borrar un spot: {$s['nombre']}", "$nombre ({$c['correo']}) pide borrar el spot «{$s['nombre']}»." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nDecide en el backoffice: " . url_base() . "/admin/");
   responder(200, ['ok' => true] + $mios());
 }
 

@@ -18,6 +18,13 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
     setDatos(r?.ok ? await r.json() : { spots: [], fotos: [] });
   };
   useEffect(() => { cargar(); }, []);
+  const pedirBorrar = async (s: Spot) => {
+    const motivo = prompt(`¿Por qué quieres quitar «${s.nombre}»? Lo revisamos: si otras personas ya subieron fotos, puede que se quede en el mapa.`);
+    if (motivo === null) return;
+    const f = new FormData(); f.append("accion", "pedir_borrar"); f.append("spot", String(s.id)); f.append("motivo", motivo);
+    const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
+    if (r?.ok) { setDatos(await r.json()); setAviso("Recibimos tu solicitud. Te avisamos por correo lo que decidamos."); } else alert("No se pudo enviar.");
+  };
   const borrar = async (id: number) => {
     if (!confirm("¿Borrar esta foto? Se quita del spot y no se puede recuperar.")) return;
     const f = new FormData(); f.append("accion", "borrar_foto"); f.append("id", String(id));
@@ -57,7 +64,11 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
                   <span className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")} · {fotos.length} foto(s)</span>
                   {s.estado === "rechazado" && s.motivo && <span className="fx-small">Motivo: {s.motivo}</span>}
                 </div>
-                <span className={`fx-estado fx-estado-${s.estado}`}>{etiqueta[s.estado] ?? s.estado}</span>
+                <div className="fx-spot-acciones">
+                  <span className={`fx-estado fx-estado-${s.estado}`}>{etiqueta[s.estado] ?? s.estado}</span>
+                  {s.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
+                    : ["publicado", "pendiente"].includes(s.estado) && <button className="fx-link" onClick={() => pedirBorrar(s)}>Pedir que se borre</button>}
+                </div>
               </li>
             );
           })}

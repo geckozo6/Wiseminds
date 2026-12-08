@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '7';
+  $VERSION = '8';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -235,6 +235,10 @@ function migrar(PDO $pdo): void {
   // v7: crédito libre en fotos de spots que sube el admin (p. ej. el nombre del fotógrafo que la mandó por otro lado).
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'credito'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN credito VARCHAR(120) NULL AFTER cliente_id");
+  }
+  // v8: quien propuso un spot puede pedir que se borre; el admin decide.
+  if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'borrar_pedido'")->fetch()) {
+    $pdo->exec("ALTER TABLE spots ADD COLUMN borrar_pedido DATETIME NULL, ADD COLUMN borrar_motivo TEXT NULL");
   }
   @file_put_contents($marca, $VERSION);
 }

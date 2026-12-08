@@ -7,7 +7,7 @@ $pdo = exigir_db();
 exigir_admin($pdo);
 $lista = function () use ($pdo): array {
   $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id
-    ORDER BY s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
+    ORDER BY s.borrar_pedido IS NOT NULL DESC, s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
   // Todas las fotos vigentes (aprobadas y pendientes), agrupadas por spot, con su autor.
   $porSpot = [];
   foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada' ORDER BY f.id")->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f);
@@ -15,6 +15,7 @@ $lista = function () use ($pdo): array {
   $nombres = array_column($spots, 'nombre', 'id');
   return [
     'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
+      'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'],
       'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
     'fotos' => array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
   ];
@@ -57,6 +58,17 @@ if ($accion === 'editar') {
     enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
   }
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
+} elseif ($accion === 'resolver_borrado') {
+  // Decide la solicitud de borrado: ocultar el spot o mantenerlo. Se avisa a quien lo pidió.
+  $s = $spot((int)($d['id'] ?? 0));
+  if (!$s['borrar_pedido']) responder(400, ['ok' => false, 'error' => 'pedido']);
+  $ocultar = ($d['decision'] ?? '') === 'ocultar';
+  $nota = mb_substr(trim((string)($d['motivo'] ?? '')), 0, 1000);
+  $pdo->prepare('UPDATE spots SET borrar_pedido = NULL, borrar_motivo = NULL' . ($ocultar ? ", estado = 'oculto'" : '') . ' WHERE id = ?')->execute([$s['id']]);
+  if ($s['correo']) enviar_correo($s['correo'], 'Sobre tu solicitud para borrar un spot', "Hola:\n\n" . ($ocultar
+    ? "Quitamos del mapa el spot «{$s['nombre']}», como pediste."
+    : "Revisamos tu solicitud y por ahora el spot «{$s['nombre']}» se queda en el mapa.") . ($nota ? "\n\n$nota" : '') . "\n\nHora Dorada", 'contacto@wiseminds.mx');
+  evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, $ocultar ? 'spot_borrado_aceptado' : 'spot_borrado_negado', $s['nombre']);
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
   $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);

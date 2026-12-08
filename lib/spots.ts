@@ -2,7 +2,7 @@
 export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
-  mini?: string; fotos?: number | SpotFoto[]; autor?: { nombre: string; url: string }; motivo?: string;
+  mini?: string; fotos?: number | SpotFoto[]; autor?: { nombre: string; url: string }; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string;
 };
 export type SpotFoto = { id: number; url: string; mini: string; ancho: number; alto: number; estado: string; autor: { nombre: string; url: string } };
 

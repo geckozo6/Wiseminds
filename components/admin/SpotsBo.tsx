@@ -36,7 +36,7 @@ export default function SpotsBo() {
     return !!j?.ok;
   };
   if (!d) return <p className="sl-muted">Cargando…</p>;
-  const pendientes = d.spots.filter((s) => s.estado === "pendiente");
+  const pendientes = d.spots.filter((s) => s.estado === "pendiente" || s.borrarPedido);
 
   return (
     <div>
@@ -117,6 +117,15 @@ function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, un
   };
   return (
     <div className="bo-spot sl-card">
+      {s.borrarPedido && (
+        <div className="bo-pedido">
+          <b>{s.autor?.nombre} pide borrar este spot.</b> {s.borrarMotivo && <>Motivo: «{s.borrarMotivo}»</>} · tiene {s.fotos.length} foto(s)
+          <div className="bo-acciones">
+            <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "resolver_borrado", id: s.id, decision: "ocultar", motivo: "" })}>Quitarlo del mapa</button>
+            <button className="sl-btn sl-btn-ghost" onClick={() => { const m = prompt("Mensaje para quien lo pidió (opcional):"); if (m !== null) accion({ accion: "resolver_borrado", id: s.id, decision: "mantener", motivo: m }); }}>Mantenerlo</button>
+          </div>
+        </div>
+      )}
       <div className="bo-spot-grid">
         <div>
           <label>Nombre<input value={f.nombre} onChange={set("nombre")} /></label>
