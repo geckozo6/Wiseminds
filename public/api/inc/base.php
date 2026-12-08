@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '3';
+  $VERSION = '4';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -159,6 +159,18 @@ function migrar(PDO $pdo): void {
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY hash (hash)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v4: álbumes del portafolio (secciones públicas, p. ej. Bodas, Paisaje).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS albumes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    cliente_id INT UNSIGNED NOT NULL,
+    nombre VARCHAR(60) NOT NULL,
+    orden INT NOT NULL DEFAULT 0,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY cliente (cliente_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  if (!$pdo->query("SHOW COLUMNS FROM fotos LIKE 'album_id'")->fetch()) {
+    $pdo->exec("ALTER TABLE fotos ADD COLUMN album_id INT UNSIGNED NULL AFTER cliente_id, ADD KEY album (album_id)");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -252,7 +264,7 @@ function dir_fotos(int $cliente): string {
 // Datos públicos del perfil a partir del registro del cliente.
 function perfil(array $c): array {
   $d = json_decode((string)($c['datos'] ?? ''), true) ?: [];
-  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla'];
+  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla', 'venta', 'margen'];
   $p = [];
   foreach ($campos as $k) $p[$k] = (string)($d[$k] ?? '');
   $p['nombre'] = $p['nombre'] ?: (string)($c['nombre'] ?? '');
@@ -261,12 +273,19 @@ function perfil(array $c): array {
 }
 
 function fotos_de(PDO $pdo, int $cliente): array {
-  $q = $pdo->prepare('SELECT id, archivo, ancho, alto, portada FROM fotos WHERE cliente_id = ? ORDER BY portada DESC, orden, id');
+  $q = $pdo->prepare('SELECT id, album_id, archivo, ancho, alto, portada FROM fotos WHERE cliente_id = ? ORDER BY orden, id');
   $q->execute([$cliente]);
   return array_map(fn($f) => [
-    'id' => (int)$f['id'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'portada' => (bool)$f['portada'],
+    'id' => (int)$f['id'], 'album' => $f['album_id'] === null ? null : (int)$f['album_id'],
+    'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'portada' => (bool)$f['portada'],
     'url' => '/api/foto.php?f=' . $f['archivo'], 'mini' => '/api/foto.php?f=' . $f['archivo'] . '&t=1',
   ], $q->fetchAll());
+}
+
+function albumes_de(PDO $pdo, int $cliente): array {
+  $q = $pdo->prepare('SELECT id, nombre FROM albumes WHERE cliente_id = ? ORDER BY orden, id');
+  $q->execute([$cliente]);
+  return array_map(fn($a) => ['id' => (int)$a['id'], 'nombre' => $a['nombre']], $q->fetchAll());
 }
 
 // ---------- Backoffice ----------

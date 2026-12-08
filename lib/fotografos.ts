@@ -116,3 +116,28 @@ export const locaciones: Locacion[] = [
 ];
 
 export const locacion = (slug: string) => locaciones.find((l) => l.slug === slug);
+
+// ---------- Página del fotógrafo ----------
+
+// Diseños que el fotógrafo elige en su panel. El id se guarda en su perfil (campo "plantilla").
+export type PlantillaId = "noche" | "galeria" | "editorial" | "mosaico" | "pelicula";
+export const plantillas: { id: PlantillaId; nombre: string; para: string; fondo: string; tinta: string; acento: string }[] = [
+  { id: "noche", nombre: "Noche", para: "Portada a sangre y galería en columnas. Para paisaje y viaje.", fondo: "#0c0a09", tinta: "#f4ede3", acento: "#e9a35a" },
+  { id: "galeria", nombre: "Galería", para: "Blanco, sobrio y en cuadrícula pareja. Que hablen las fotos.", fondo: "#ffffff", tinta: "#111111", acento: "#111111" },
+  { id: "editorial", nombre: "Editorial", para: "Papel crema y serifa, fotos grandes una tras otra. Para bodas y retrato.", fondo: "#f3eee5", tinta: "#2a2420", acento: "#9a5b34" },
+  { id: "mosaico", nombre: "Mosaico", para: "Negro de borde a borde, filas sin espacios. Para calle y moda.", fondo: "#000000", tinta: "#ffffff", acento: "#ff5a36" },
+  { id: "pelicula", nombre: "Película", para: "Tira horizontal como negativo de 35 mm. Para series y documental.", fondo: "#16140f", tinta: "#e8e2d0", acento: "#d4b25c" },
+];
+export const plantilla = (id?: string) => plantillas.find((p) => p.id === id) ?? plantillas[0];
+
+// Impresiones (MAQUETA): costo base de la imprenta por formato. Precios de EJEMPLO, aún sin imprenta elegida.
+// El fotógrafo le suma su margen; el precio al público = costo base × (1 + margen).
+export const impresiones: { id: string; formato: string; medida: string; base: number }[] = [
+  { id: "foto-20x30", formato: "Papel fotográfico mate", medida: "20 × 30 cm", base: 180 },
+  { id: "foto-30x45", formato: "Papel fotográfico mate", medida: "30 × 45 cm", base: 320 },
+  { id: "fineart-40x60", formato: "Papel fine art algodón", medida: "40 × 60 cm", base: 690 },
+  { id: "marco-30x45", formato: "Enmarcada, marco negro con paspartú", medida: "30 × 45 cm", base: 950 },
+  { id: "canvas-60x90", formato: "Canvas en bastidor", medida: "60 × 90 cm", base: 1450 },
+];
+export const margenes = [20, 30, 50, 80, 100];
+export const precioPublico = (base: number, margen: number) => Math.round((base * (1 + margen / 100)) / 10) * 10;

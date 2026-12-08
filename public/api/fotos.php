@@ -27,6 +27,15 @@ function escalar(GdImage $img, int $max): GdImage {
   return $n;
 }
 
+// Álbum del propio cliente, o null (sin álbum).
+function album_valido(PDO $pdo, int $cliente): ?int {
+  $a = (int)($_POST['album'] ?? 0);
+  if ($a <= 0) return null;
+  $q = $pdo->prepare('SELECT id FROM albumes WHERE id = ? AND cliente_id = ?');
+  $q->execute([$a, $cliente]);
+  return $q->fetchColumn() ? $a : null;
+}
+
 if ($accion === 'subir') {
   $n = $pdo->prepare('SELECT COUNT(*) FROM fotos WHERE cliente_id = ?');
   $n->execute([$id]);
@@ -43,8 +52,15 @@ if ($accion === 'subir') {
   if (!guardar($grande, "$dir/$nombre") || !guardar(escalar($grande, LADO_MINI), "$dir/$nombre-t")) responder(500, ['ok' => false, 'error' => 'guardar']);
   $hayPortada = $pdo->prepare('SELECT COUNT(*) FROM fotos WHERE cliente_id = ? AND portada = 1');
   $hayPortada->execute([$id]);
-  $pdo->prepare('INSERT INTO fotos (cliente_id, archivo, ancho, alto, portada, orden) VALUES (?, ?, ?, ?, ?, ?)')
-    ->execute([$id, "$id-$nombre", imagesx($grande), imagesy($grande), (int)$hayPortada->fetchColumn() === 0 ? 1 : 0, time()]);
+  $pdo->prepare('INSERT INTO fotos (cliente_id, album_id, archivo, ancho, alto, portada, orden) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    ->execute([$id, album_valido($pdo, $id), "$id-$nombre", imagesx($grande), imagesy($grande), (int)$hayPortada->fetchColumn() === 0 ? 1 : 0, time()]);
+} elseif ($accion === 'ordenar') {
+  // Recibe los ids en el nuevo orden (separados por coma). Solo toca fotos del propio cliente.
+  $ids = array_slice(array_map('intval', explode(',', (string)($_POST['ids'] ?? ''))), 0, MAX_FOTOS);
+  $q = $pdo->prepare('UPDATE fotos SET orden = ? WHERE id = ? AND cliente_id = ?');
+  foreach ($ids as $i => $foto) $q->execute([$i, $foto, $id]);
+} elseif ($accion === 'album') {
+  $pdo->prepare('UPDATE fotos SET album_id = ? WHERE id = ? AND cliente_id = ?')->execute([album_valido($pdo, $id), (int)($_POST['id'] ?? 0), $id]);
 } elseif ($accion === 'borrar' || $accion === 'portada') {
   $foto = (int)($_POST['id'] ?? 0);
   $q = $pdo->prepare('SELECT archivo FROM fotos WHERE id = ? AND cliente_id = ?');

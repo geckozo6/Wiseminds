@@ -226,9 +226,12 @@ export const sectores: Sector[] = [
       },
     ],
     plantillas: [
-      { id: "noche", name: "Noche", note: "Negro y blanco", bg: "#0b0b0c", surface: "#151517", ink: "#f2f2f2", accent: "#ffffff", font: sans },
-      { id: "carbon", name: "Carbón", note: "Carbón y ámbar", bg: "#121110", surface: "#1c1a18", ink: "#efe9e1", accent: "#d39a4c", font: serif },
-      { id: "galeria", name: "Galería", note: "Blanco y negro", bg: "#fafafa", surface: "#ffffff", ink: "#111111", accent: "#111111", font: sans },
+      // Mismos 5 diseños que el fotógrafo puede cambiar después en su panel (lib/fotografos.ts → plantillas).
+      { id: "noche", name: "Noche", note: "Oscuro, portada a sangre", bg: "#0c0a09", surface: "#16130f", ink: "#f4ede3", accent: "#e9a35a", font: serif },
+      { id: "galeria", name: "Galería", note: "Blanco, cuadrícula pareja", bg: "#ffffff", surface: "#f4f4f4", ink: "#111111", accent: "#111111", font: sans },
+      { id: "editorial", name: "Editorial", note: "Crema y serifa", bg: "#f3eee5", surface: "#fbf8f2", ink: "#2a2420", accent: "#9a5b34", font: serif },
+      { id: "mosaico", name: "Mosaico", note: "Negro, sin espacios", bg: "#000000", surface: "#111111", ink: "#ffffff", accent: "#ff5a36", font: sans },
+      { id: "pelicula", name: "Película", note: "Tira de 35 mm", bg: "#16140f", surface: "#211e17", ink: "#e8e2d0", accent: "#d4b25c", font: sans },
     ],
     reglas: promesas,
   },

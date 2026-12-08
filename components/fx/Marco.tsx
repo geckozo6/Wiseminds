@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { fx } from "@/lib/fotografos";
 import { sl } from "@/lib/sitiolisto";
 
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
+// Al bajar, el menú se queda arriba con fondo (también cuando flota sobre el hero).
 export function Encabezado({ sobre = false }: { sobre?: boolean }) {
+  const abajo = useScroll();
   return (
-    <header className={`fx-nav ${sobre ? "is-over" : ""}`}>
+    <header className={`fx-nav ${sobre ? "is-over" : ""} ${abajo ? "is-abajo" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
         <Link href="/fotografos/" className="fx-brand">{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
@@ -40,3 +45,14 @@ export function Pie() {
 
 // Etiqueta visible para contenido de muestra.
 export const Ejemplo = ({ children = "Ejemplo" }: { children?: React.ReactNode }) => <span className="fx-ejemplo">{children}</span>;
+
+export function useScroll(umbral = 40) {
+  const [abajo, setAbajo] = useState(false);
+  useEffect(() => {
+    const ver = () => setAbajo(scrollY > umbral);
+    ver();
+    addEventListener("scroll", ver, { passive: true });
+    return () => removeEventListener("scroll", ver);
+  }, [umbral]);
+  return abajo;
+}

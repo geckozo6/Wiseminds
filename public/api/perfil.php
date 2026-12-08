@@ -8,12 +8,15 @@ $pdo = exigir_db();
 $c = exigir_cliente($pdo);
 $d = cuerpo_json();
 
-$limites = ['nombre' => 80, 'especialidad' => 60, 'ciudad' => 80, 'frase' => 140, 'descripcion' => 1500, 'precio' => 8, 'anticipo' => 6, 'instagram' => 40, 'whatsapp' => 20, 'plantilla' => 20];
+$limites = ['nombre' => 80, 'especialidad' => 60, 'ciudad' => 80, 'frase' => 140, 'descripcion' => 1500, 'precio' => 8, 'anticipo' => 6, 'instagram' => 40, 'whatsapp' => 20, 'plantilla' => 20, 'venta' => 2, 'margen' => 3];
 $datos = json_decode((string)($c['datos'] ?? ''), true) ?: [];
 foreach ($limites as $k => $max) {
   if (array_key_exists($k, $d) && is_scalar($d[$k])) $datos[$k] = mb_substr(trim(strip_tags((string)$d[$k])), 0, $max);
 }
 if (($datos['precio'] ?? '') !== '' && !ctype_digit($datos['precio'])) responder(400, ['ok' => false, 'error' => 'precio']);
+if (!in_array($datos['plantilla'] ?? '', ['', 'noche', 'galeria', 'editorial', 'mosaico', 'pelicula'], true)) $datos['plantilla'] = 'noche';
+if (!in_array($datos['venta'] ?? '', ['', 'si'], true)) $datos['venta'] = '';
+if (($datos['margen'] ?? '') !== '' && (!ctype_digit($datos['margen']) || (int)$datos['margen'] > 300)) responder(400, ['ok' => false, 'error' => 'margen']);
 
 $slug = mb_strtolower(trim((string)($d['slug'] ?? $c['slug'] ?? '')));
 if ($slug !== '' && !preg_match('/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/', $slug)) responder(400, ['ok' => false, 'error' => 'slug']);

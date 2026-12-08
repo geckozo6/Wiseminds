@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useScroll } from "@/components/fx/Marco";
+import { fx, impresiones, plantilla, precioPublico } from "@/lib/fotografos";
 
-type Datos = { vistaPrevia: boolean; perfil: Record<string, string>; fotos: { id: number; url: string; mini: string; portada: boolean; ancho: number; alto: number }[] };
+type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
+type Album = { id: number; nombre: string };
+type Datos = { vistaPrevia: boolean; perfil: Record<string, string>; fotos: Foto[]; albumes: Album[] };
 
-const mxn = (v: string) => `${new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(Number(v))} MXN`;
+const mxn = (v: number | string) => `${new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(Number(v))}`;
 
-// Página pública del fotógrafo: /f/<slug>/ (o /fotografos/perfil/?u=<slug>). Se llena con los datos del panel.
+// Página pública del fotógrafo: /f/<slug>/ (o /fotografos/perfil/?u=<slug>). Se llena con los datos del panel
+// y se dibuja con el diseño que eligió (?tpl= permite verla con otro diseño sin guardarlo, para la vista previa).
 export default function PerfilPublico() {
   const [d, setD] = useState<Datos | null | undefined>(undefined);
+  const [tpl, setTpl] = useState<string | null>(null);
   useEffect(() => {
-    const slug = new URLSearchParams(location.search).get("u") ?? location.pathname.match(/^\/f\/([a-z0-9-]+)/)?.[1] ?? "";
+    const q = new URLSearchParams(location.search);
+    const slug = q.get("u") ?? location.pathname.match(/^\/f\/([a-z0-9-]+)/)?.[1] ?? "";
+    setTpl(q.get("tpl"));
     fetch(`/api/publico.php?u=${encodeURIComponent(slug)}`, { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { setD(j); if (j) document.title = j.perfil.nombre; })
@@ -19,44 +27,148 @@ export default function PerfilPublico() {
 
   if (d === undefined) return <p className="fx-wrap fx-muted fx-pad">Cargando…</p>;
   if (d === null) return <div className="fx-wrap fx-pad"><h1 className="fx-h1">Página no encontrada</h1></div>;
+  return <Pagina d={d} tpl={plantilla(tpl ?? d.perfil.plantilla).id} />;
+}
+
+function Pagina({ d, tpl }: { d: Datos; tpl: string }) {
   const { perfil: p, fotos } = d;
   const portada = fotos.find((f) => f.portada) ?? fotos[0];
-  const wa = p.whatsapp.replace(/\D/g, "");
+  const albumes = d.albumes.filter((a) => fotos.some((f) => f.album === a.id));
+  const [album, setAlbum] = useState<number | 0>(0);
+  const visibles = useMemo(() => fotos.filter((f) => (album ? f.album === album : f !== portada || fotos.length === 1)), [fotos, album, portada]);
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const wa = (p.whatsapp ?? "").replace(/\D/g, "");
+  const venta = p.venta === "si";
+  const margen = Number(p.margen || 50);
+  const abajo = useScroll();
+  const ig = p.instagram ? (p.instagram.startsWith("@") ? p.instagram : `@${p.instagram}`) : "";
+
   return (
-    <div>
+    <div className={`tp tp-${tpl}`}>
       {d.vistaPrevia && <p className="fx-preview-bar">Vista previa: solo tú la ves hasta que la publiquemos.</p>}
-      <section className="fx-hero fx-hero-perfil">
-        {portada && <picture><img src={portada.url} alt="" /></picture>}
-        <div className="fx-wrap fx-hero-in">
-          <p className="fx-eyebrow">{[p.especialidad, p.ciudad].filter(Boolean).join(" · ")}</p>
-          <h1 className="fx-display fx-display-sm">{p.nombre}</h1>
-          {p.frase && <p className="fx-lead">{p.frase}</p>}
-          <div className="fx-actions">
-            {wa && <a className="fx-btn fx-btn-light" href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">Reservar sesión</a>}
-            {p.instagram && <a className="fx-btn fx-btn-ghost" href={`https://instagram.com/${p.instagram.replace("@", "")}`} target="_blank" rel="noopener">{p.instagram.startsWith("@") ? p.instagram : `@${p.instagram}`}</a>}
-          </div>
+      <header className={`tp-nav ${abajo ? "is-abajo" : ""}`}>
+        <a href="#inicio" className="tp-marca">{p.nombre}</a>
+        <nav aria-label="Secciones">
+          <a href="#portafolio">Portafolio</a>
+          {venta && <a href="#impresiones">Impresiones</a>}
+          <a href="#sobre-mi">Sobre mí</a>
+          {wa && <a href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener" className="tp-btn">Reservar</a>}
+        </nav>
+      </header>
+
+      <section id="inicio" className="tp-hero">
+        {portada && tpl !== "galeria" && <img className="tp-hero-img" src={portada.url} alt="" />}
+        <div className="tp-hero-txt">
+          <p className="tp-eyebrow">{[p.especialidad, p.ciudad].filter(Boolean).join(" · ")}</p>
+          <h1 className="tp-nombre">{p.nombre}</h1>
+          {p.frase && <p className="tp-frase">{p.frase}</p>}
         </div>
       </section>
-      <section className="fx-section">
-        <div className="fx-wrap">
-          <div className="fx-masonry">
-            {fotos.filter((f) => f !== portada).map((f) => <img key={f.id} src={f.url} alt="" loading="lazy" width={f.ancho} height={f.alto} />)}
+
+      <section id="portafolio" className="tp-portafolio">
+        {albumes.length > 0 && (
+          <div className="tp-albumes" role="tablist" aria-label="Álbumes">
+            <button role="tab" aria-selected={album === 0} onClick={() => setAlbum(0)}>Todo</button>
+            {albumes.map((a) => <button key={a.id} role="tab" aria-selected={album === a.id} onClick={() => setAlbum(a.id)}>{a.nombre}</button>)}
           </div>
+        )}
+        <div className="tp-grid">
+          {visibles.map((f, i) => (
+            <button key={f.id} className="tp-foto" style={{ "--r": f.ancho / f.alto } as React.CSSProperties} onClick={() => setAbierta(i)} aria-label={`Ver foto ${i + 1}`}>
+              <img src={tpl === "galeria" || tpl === "mosaico" ? f.mini : f.url} alt="" loading="lazy" width={f.ancho} height={f.alto} />
+            </button>
+          ))}
         </div>
+        {visibles.length === 0 && <p className="tp-vacio">Aún no hay fotos en esta sección.</p>}
       </section>
-      <section className="fx-section fx-alt">
-        <div className="fx-wrap fx-split">
+
+      {venta && (
+        <section id="impresiones" className="tp-seccion tp-impresiones">
           <div>
-            <p className="fx-eyebrow">Sobre mí</p>
-            <p className="fx-lead fx-lead-dark">{p.descripcion}</p>
+            <p className="tp-eyebrow">Impresiones</p>
+            <h2 className="tp-h2">Llévate una foto a casa</h2>
+            <p className="tp-texto">Elige cualquier foto del portafolio y pídela impresa o enmarcada. La imprimimos en laboratorio y te llega a domicilio.</p>
+            <span className="fx-ejemplo">Maqueta · precios de ejemplo</span>
           </div>
-          <dl className="fx-facts fx-facts-col">
-            {p.precio && <div><dt>Sesiones desde</dt><dd>{mxn(p.precio)}</dd></div>}
-            {p.anticipo && <div><dt>Anticipo para apartar</dt><dd>{p.anticipo}</dd></div>}
-            {p.ciudad && <div><dt>Ciudad</dt><dd>{p.ciudad}</dd></div>}
-          </dl>
+          <ul className="tp-formatos" data-ejemplo>
+            {impresiones.map((m) => (
+              <li key={m.id}><span>{m.formato}<small>{m.medida}</small></span><b>{mxn(precioPublico(m.base, margen))}</b></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section id="sobre-mi" className="tp-seccion tp-sobre">
+        <div>
+          <p className="tp-eyebrow">Sobre mí</p>
+          <p className="tp-texto tp-texto-lg">{p.descripcion}</p>
         </div>
+        <dl className="tp-datos">
+          {p.precio && <div><dt>Sesiones desde</dt><dd>{mxn(p.precio)} MXN</dd></div>}
+          {p.anticipo && <div><dt>Anticipo para apartar</dt><dd>{p.anticipo}</dd></div>}
+          {p.ciudad && <div><dt>Ciudad</dt><dd>{p.ciudad}</dd></div>}
+          {ig && <div><dt>Instagram</dt><dd><a href={`https://instagram.com/${ig.slice(1)}`} target="_blank" rel="noopener">{ig}</a></dd></div>}
+        </dl>
+        {wa && <a className="tp-btn tp-btn-lg" href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">Escríbeme por WhatsApp</a>}
       </section>
+
+      <footer className="tp-pie">
+        <span>© {new Date().getFullYear()} {p.nombre}</span>
+        <a href="/fotografos/">Página hecha con {fx.name}</a>
+      </footer>
+
+      {abierta !== null && visibles[abierta] && (
+        <Visor fotos={visibles} i={abierta} setI={setAbierta} venta={venta} margen={margen} />
+      )}
+    </div>
+  );
+}
+
+function Visor({ fotos, i, setI, venta, margen }: { fotos: Foto[]; i: number; setI: (n: number | null) => void; venta: boolean; margen: number }) {
+  const f = fotos[i];
+  const [formato, setFormato] = useState(impresiones[1].id);
+  const mover = useCallback((k: number) => setI((i + k + fotos.length) % fotos.length), [i, fotos.length, setI]);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setI(null);
+      if (e.key === "ArrowRight") mover(1);
+      if (e.key === "ArrowLeft") mover(-1);
+    };
+    addEventListener("keydown", tecla);
+    document.body.style.overflow = "hidden";
+    return () => { removeEventListener("keydown", tecla); document.body.style.overflow = ""; };
+  }, [mover, setI]);
+  const m = impresiones.find((x) => x.id === formato)!;
+  // Aviso honesto de resolución: a 150 ppp, cuántos cm aguanta el lado largo de la foto.
+  const cmMax = Math.round((Math.max(f.ancho, f.alto) / 150) * 2.54);
+  const cmPide = Number(m.medida.match(/(\d+) cm$/)?.[1] ?? 0);
+  return (
+    <div className={`tp-visor ${venta ? "con-venta" : ""}`} role="dialog" aria-modal="true" aria-label="Foto">
+      <button className="tp-visor-x" onClick={() => setI(null)} aria-label="Cerrar">✕</button>
+      <div className="tp-visor-foto">
+        <img src={f.url} alt="" />
+        {fotos.length > 1 && <>
+          <button className="tp-visor-nav is-prev" onClick={() => mover(-1)} aria-label="Anterior">‹</button>
+          <button className="tp-visor-nav is-next" onClick={() => mover(1)} aria-label="Siguiente">›</button>
+        </>}
+      </div>
+      {venta && (
+        <aside className="tp-visor-venta" data-ejemplo>
+          <p className="tp-eyebrow">Llévala impresa</p>
+          <div className="tp-opciones">
+            {impresiones.map((x) => (
+              <label key={x.id} className={x.id === formato ? "is-on" : ""}>
+                <input type="radio" name="formato" checked={x.id === formato} onChange={() => setFormato(x.id)} />
+                <span>{x.formato}<small>{x.medida}</small></span>
+                <b>{mxn(precioPublico(x.base, margen))}</b>
+              </label>
+            ))}
+          </div>
+          {cmPide > cmMax && <p className="tp-aviso">Esta foto rinde bien hasta unos {cmMax} cm de lado largo. Para {m.medida} conviene pedir el archivo original al fotógrafo.</p>}
+          <button className="tp-btn tp-btn-lg" disabled>Pedir impresión · próximamente</button>
+          <p className="tp-nota">Maqueta: precios de ejemplo, aún no se aceptan pedidos.</p>
+        </aside>
+      )}
     </div>
   );
 }

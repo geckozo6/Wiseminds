@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fx } from "@/lib/fotografos";
+import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/lib/fotografos";
 import { revisarTexto, sector } from "@/lib/sitiolisto";
 
 type Perfil = Record<string, string>;
-type Foto = { id: number; url: string; mini: string; portada: boolean; ancho: number; alto: number };
-type Yo = { correo: string; estado: string; publico: boolean; perfil: Perfil; fotos: Foto[] };
+type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
+type Album = { id: number; nombre: string };
+type Yo = { correo: string; estado: string; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[] };
+
+const mxn = (v: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(v);
 
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/${ruta}`, { credentials: "same-origin", ...init });
 const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -17,6 +20,7 @@ const errores: Record<string, string> = {
   precio: "El precio va en números, sin signos.",
   maximo: "Llegaste al máximo de 40 fotos.",
   tipo: "Solo fotos JPG, PNG o WebP.",
+  margen: "El margen va en números, de 0 a 300.",
 };
 
 // Reduce la foto en el navegador antes de subirla (más rápido y sin chocar con los límites del hosting).
@@ -77,9 +81,10 @@ function Entrar({ aviso }: { aviso: string }) {
 }
 
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
-  const [tab, setTab] = useState<"perfil" | "fotos">("perfil");
+  const [tab, setTab] = useState<Tab>("resumen");
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
+  const tabs: [Tab, string, number?][] = [["resumen", "Resumen"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -92,12 +97,140 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button className="fx-btn fx-btn-ghost" onClick={salir}>Salir</button>
         </div>
       </div>
-      {!yo.publico && <p className="q-note">Tu página aún no es pública. Cuando esté lista, la publicamos en wiseminds.mx{enlace || "/f/tu-nombre/"}.</p>}
       <div className="fx-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "perfil"} onClick={() => setTab("perfil")}>Perfil</button>
-        <button role="tab" aria-selected={tab === "fotos"} onClick={() => setTab("fotos")}>Fotos <span>{yo.fotos.length}</span></button>
+        {tabs.map(([id, txt, n]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
+        ))}
       </div>
-      {tab === "perfil" ? <EditarPerfil yo={yo} setYo={setYo} /> : <Fotos yo={yo} setYo={setYo} />}
+      {tab === "resumen" && <Resumen yo={yo} ir={setTab} />}
+      {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
+      {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
+      {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
+      {tab === "impresiones" && <Impresiones yo={yo} setYo={setYo} />}
+    </div>
+  );
+}
+
+type Tab = "resumen" | "perfil" | "fotos" | "diseno" | "impresiones";
+
+// Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
+async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {
+  const r = await api("perfil.php", json({ ...yo.perfil, ...cambios })).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  if (r?.ok) { setYo({ ...yo, perfil: d.perfil }); return "Guardado ✓"; }
+  return errores[d.error] ?? "No se pudo guardar.";
+}
+
+// Vista previa de su página dentro del panel (misma página pública, en un iframe).
+function Vista({ slug, tpl, alto = 640 }: { slug: string; tpl?: string; alto?: number }) {
+  if (!slug) return <p className="fx-empty">Elige la dirección de tu página en <b>Perfil</b> para ver la vista previa.</p>;
+  return (
+    <div className="fx-vista">
+      <div className="fx-vista-bar"><i /><i /><i /><span>wiseminds.mx/f/{slug}/</span></div>
+      <iframe key={tpl} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${slug}${tpl ? `&tpl=${tpl}` : ""}`} style={{ height: alto }} />
+    </div>
+  );
+}
+
+function Resumen({ yo, ir }: { yo: Yo; ir: (t: Tab) => void }) {
+  const p = yo.perfil;
+  const pasos: [boolean, string, Tab][] = [
+    [!!(p.nombre && p.slug && p.especialidad && p.ciudad), "Nombre, dirección, especialidad y ciudad", "perfil"],
+    [(p.descripcion ?? "").length >= 80, "Descripción de tu estilo (80 caracteres o más)", "perfil"],
+    [!!p.whatsapp, "WhatsApp para que te escriban", "perfil"],
+    [yo.fotos.length >= 6, `Al menos 6 fotos (llevas ${yo.fotos.length})`, "fotos"],
+    [yo.fotos.some((f) => f.portada), "Foto de portada", "fotos"],
+    [yo.albumes.length > 0, "Tus fotos ordenadas en álbumes (opcional)", "fotos"],
+    [!!p.plantilla, "Diseño elegido", "diseno"],
+  ];
+  const hechos = pasos.filter(([ok]) => ok).length;
+  return (
+    <div className="fx-resumen">
+      <div className="fx-resumen-col">
+        <div className="fx-card">
+          <p className="fx-eyebrow">Tu página</p>
+          <p className="fx-resumen-estado"><b className={yo.publico ? "is-on" : ""}>{yo.publico ? "Publicada" : "Aún no publicada"}</b></p>
+          <p className="fx-muted fx-small">{yo.publico ? "Cualquiera puede verla en" : "Cuando la completes la publicamos en"} <b>wiseminds.mx/f/{p.slug || "tu-nombre"}/</b></p>
+        </div>
+        <div className="fx-card">
+          <p className="fx-eyebrow">Para dejarla lista · {hechos} de {pasos.length}</p>
+          <div className="fx-progreso"><i style={{ width: `${(hechos / pasos.length) * 100}%` }} /></div>
+          <ul className="fx-check">
+            {pasos.map(([ok, txt, t]) => (
+              <li key={txt} className={ok ? "is-ok" : ""}><span aria-hidden>{ok ? "✓" : "○"}</span>{txt}{!ok && <button onClick={() => ir(t)}>Completar</button>}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="fx-stats">
+          <div><b>{yo.fotos.length}</b><span>fotos de 40</span></div>
+          <div><b>{yo.albumes.length}</b><span>álbumes</span></div>
+          <div><b>{plantilla(p.plantilla).nombre}</b><span>diseño</span></div>
+        </div>
+      </div>
+      <Vista slug={p.slug} />
+    </div>
+  );
+}
+
+function Diseno({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
+  const actual = plantilla(yo.perfil.plantilla).id;
+  const [elegida, setElegida] = useState(actual);
+  const [estado, setEstado] = useState("");
+  return (
+    <div className="fx-diseno">
+      <div>
+        <p className="fx-muted">Elige cómo se ve tu página. Puedes cambiarlo cuando quieras; tus fotos y textos no cambian.</p>
+        <div className="fx-plantillas" role="radiogroup" aria-label="Diseño">
+          {plantillas.map((t) => (
+            <button key={t.id} role="radio" aria-checked={elegida === t.id} className={`fx-plantilla ${elegida === t.id ? "is-on" : ""}`} onClick={() => { setElegida(t.id); setEstado(""); }}>
+              <span className={`fx-mini-tpl mt-${t.id}`} style={{ background: t.fondo, color: t.tinta }} aria-hidden>
+                <i style={{ background: t.acento }} /><em /><em /><em /><em /><em /><em />
+              </span>
+              <b>{t.nombre}{t.id === actual && <small> · actual</small>}</b>
+              <span className="fx-small fx-muted">{t.para}</span>
+            </button>
+          ))}
+        </div>
+        <div className="fx-form-actions">
+          <button className="fx-btn fx-btn-accent" disabled={elegida === actual} onClick={async () => { setEstado("Guardando…"); setEstado(await guardarPerfil(yo, setYo, { plantilla: elegida })); }}>Usar este diseño</button>
+          <span className="fx-muted" role="status">{estado}</span>
+        </div>
+      </div>
+      <Vista slug={yo.perfil.slug} tpl={elegida} alto={720} />
+    </div>
+  );
+}
+
+function Impresiones({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
+  const [venta, setVenta] = useState(yo.perfil.venta === "si");
+  const [margen, setMargen] = useState(Number(yo.perfil.margen || 50));
+  const [estado, setEstado] = useState("");
+  return (
+    <div className="fx-impresiones">
+      <div className="q-note"><b>Maqueta.</b> Así funcionará la venta de impresiones; los precios son de ejemplo y todavía no se aceptan pedidos ni pagos.</div>
+      <label className="fx-switch">
+        <input type="checkbox" checked={venta} onChange={(e) => setVenta(e.target.checked)} />
+        <span><b>Vender impresiones de mis fotos</b><small className="fx-muted">Aparece una sección de impresiones y, al abrir cualquier foto, la opción de pedirla impresa o enmarcada.</small></span>
+      </label>
+      <label className="fx-margen">Tu ganancia sobre el costo de la imprenta
+        <select value={margen} onChange={(e) => setMargen(Number(e.target.value))}>
+          {margenes.map((m) => <option key={m} value={m}>{m} %</option>)}
+        </select>
+      </label>
+      <table className="fx-table fx-precios" data-ejemplo>
+        <thead><tr><th>Formato</th><th>Costo imprenta</th><th>Tu ganancia</th><th>Precio al público</th></tr></thead>
+        <tbody>
+          {impresiones.map((m) => {
+            const pub = precioPublico(m.base, margen);
+            return <tr key={m.id}><td>{m.formato}<small>{m.medida}</small></td><td>{mxn(m.base)}</td><td>{mxn(pub - m.base)}</td><td><b>{mxn(pub)}</b></td></tr>;
+          })}
+        </tbody>
+      </table>
+      <p className="fx-muted fx-small">La imprenta imprime, empaca y envía directo a tu cliente. Tú no tocas el pedido: solo recibes tu ganancia.</p>
+      <div className="fx-form-actions">
+        <button className="fx-btn fx-btn-accent" onClick={async () => { setEstado("Guardando…"); setEstado(await guardarPerfil(yo, setYo, { venta: venta ? "si" : "", margen: String(margen) })); }}>Guardar</button>
+        <span className="fx-muted" role="status">{estado}</span>
+      </div>
     </div>
   );
 }
@@ -158,20 +291,36 @@ function EditarPerfil({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
 
 function Fotos({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
   const [estado, setEstado] = useState("");
+  const [encima, setEncima] = useState(false);
+  const [filtro, setFiltro] = useState<number | "todas" | "sin">("todas");
+  const [arrastrada, setArrastrada] = useState<number | null>(null);
+  const [orden, setOrden] = useState<Foto[]>(yo.fotos);
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => setOrden(yo.fotos), [yo.fotos]);
+
+  // Evita que el navegador abra la foto si se suelta fuera del recuadro.
+  useEffect(() => {
+    const parar = (e: DragEvent) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
+    addEventListener("dragover", parar);
+    addEventListener("drop", parar);
+    return () => { removeEventListener("dragover", parar); removeEventListener("drop", parar); };
+  }, []);
+
   const accion = async (datos: FormData) => {
     const r = await api("fotos.php", { method: "POST", body: datos }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok) setYo({ ...yo, fotos: d.fotos });
     return r?.ok ? "" : errores[d.error] ?? "No se pudo.";
   };
-  const subir = async (lista: FileList | null) => {
-    if (!lista?.length) return;
+  const subir = async (lista: FileList | File[] | null) => {
+    const archivos = [...(lista ?? [])].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
+    if (!archivos.length) { if (lista?.length) setEstado(errores.tipo); return; }
     let fallas = 0;
-    for (const [i, f] of [...lista].entries()) {
-      setEstado(`Subiendo ${i + 1} de ${lista.length}…`);
+    for (const [i, f] of archivos.entries()) {
+      setEstado(`Subiendo ${i + 1} de ${archivos.length}…`);
       const datos = new FormData();
       datos.append("accion", "subir");
+      if (typeof filtro === "number") datos.append("album", String(filtro));
       try { datos.append("foto", await reducir(f), "foto.jpg"); } catch { fallas++; continue; }
       const e = await accion(datos);
       if (e) { fallas++; setEstado(e); if (e === errores.maximo) break; }
@@ -179,34 +328,108 @@ function Fotos({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
     setEstado(fallas ? `Listo, ${fallas} no se pudieron subir.` : "Listo ✓");
     if (input.current) input.current.value = "";
   };
-  const sobre = (id: number, a: "borrar" | "portada") => {
+  const sobre = (id: number, a: "borrar" | "portada" | "album", album?: string) => {
     const d = new FormData();
     d.append("accion", a);
     d.append("id", String(id));
+    if (album !== undefined) d.append("album", album);
     accion(d).then(setEstado);
   };
+  const albumes = async (cuerpo: Record<string, unknown>) => {
+    const r = await api("albumes.php", json(cuerpo)).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (r?.ok) setYo({ ...yo, albumes: d.albumes, fotos: d.fotos });
+    else setEstado(d.error === "max_albumes" ? "Máximo 12 álbumes." : "No se pudo.");
+    return d;
+  };
+  const nuevo = async () => {
+    const nombre = prompt("Nombre del álbum (ej. Bodas, Paisaje, Retrato)")?.trim();
+    if (!nombre) return;
+    const d = await albumes({ accion: "crear", nombre });
+    if (d.albumes?.length) setFiltro(d.albumes[d.albumes.length - 1].id);
+  };
+  // Reordenar arrastrando una foto sobre otra; se guarda al soltar.
+  const mover = (sobreId: number) => {
+    if (arrastrada === null || arrastrada === sobreId) return;
+    const lista = [...orden];
+    const de = lista.findIndex((f) => f.id === arrastrada);
+    const a = lista.findIndex((f) => f.id === sobreId);
+    lista.splice(a, 0, lista.splice(de, 1)[0]);
+    setOrden(lista);
+  };
+  const guardarOrden = () => {
+    setArrastrada(null);
+    if (orden.map((f) => f.id).join() === yo.fotos.map((f) => f.id).join()) return;
+    const d = new FormData();
+    d.append("accion", "ordenar");
+    d.append("ids", orden.map((f) => f.id).join(","));
+    accion(d).then((e) => setEstado(e || "Orden guardado ✓"));
+  };
+  const visibles = orden.filter((f) => (filtro === "todas" ? true : filtro === "sin" ? f.album === null : f.album === filtro));
+  const album = typeof filtro === "number" ? yo.albumes.find((a) => a.id === filtro) : undefined;
+
   return (
     <div>
-      <label className="fx-drop">
+      <div className="fx-albumes">
+        <button aria-pressed={filtro === "todas"} onClick={() => setFiltro("todas")}>Todas <span>{yo.fotos.length}</span></button>
+        {yo.albumes.map((a) => (
+          <button key={a.id} aria-pressed={filtro === a.id} onClick={() => setFiltro(a.id)}>{a.nombre} <span>{yo.fotos.filter((f) => f.album === a.id).length}</span></button>
+        ))}
+        {yo.albumes.length > 0 && <button aria-pressed={filtro === "sin"} onClick={() => setFiltro("sin")}>Sin álbum <span>{yo.fotos.filter((f) => f.album === null).length}</span></button>}
+        <button className="fx-albumes-nuevo" onClick={nuevo}>+ Nuevo álbum</button>
+      </div>
+      {album && (
+        <p className="fx-muted fx-small fx-album-acciones">
+          Álbum <b>{album.nombre}</b>: las fotos que subas aquí entran a este álbum.
+          <button onClick={() => { const n = prompt("Nuevo nombre", album.nombre)?.trim(); if (n) albumes({ accion: "renombrar", id: album.id, nombre: n }); }}>Renombrar</button>
+          <button onClick={() => { if (confirm(`¿Borrar el álbum "${album.nombre}"? Las fotos no se borran, quedan sin álbum.`)) albumes({ accion: "borrar", id: album.id }).then(() => setFiltro("todas")); }}>Borrar álbum</button>
+        </p>
+      )}
+      <label
+        className={`fx-drop ${encima ? "is-encima" : ""}`}
+        onDragEnter={(e) => { e.preventDefault(); setEncima(true); }}
+        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setEncima(false); }}
+        onDrop={(e) => { e.preventDefault(); setEncima(false); subir(e.dataTransfer.files); }}
+      >
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => subir(e.target.files)} />
-        <b>Sube tus fotos</b>
-        <span className="fx-muted">JPG, PNG o WebP. Las reducimos y les quitamos los datos de ubicación. Máximo 40.</span>
+        <b>{encima ? "Suelta tus fotos aquí" : "Arrastra tus fotos aquí o haz clic para elegirlas"}</b>
+        <span className="fx-muted">JPG, PNG o WebP. Las reducimos y les quitamos los datos de ubicación. Máximo 40.{album ? ` Entran al álbum ${album.nombre}.` : ""}</span>
       </label>
       <p className="fx-muted" role="status">{estado}</p>
-      {yo.fotos.length === 0 ? (
-        <p className="fx-empty">Aún no subes fotos. La primera que subas será la portada.</p>
+      {visibles.length === 0 ? (
+        <p className="fx-empty">{yo.fotos.length === 0 ? "Aún no subes fotos. La primera que subas será la portada." : "No hay fotos aquí todavía."}</p>
       ) : (
-        <div className="fx-fotos">
-          {yo.fotos.map((f) => (
-            <figure key={f.id} className={f.portada ? "is-portada" : ""}>
-              <img src={f.mini} alt="" loading="lazy" />
-              <figcaption>
-                {f.portada ? <span>Portada</span> : <button type="button" onClick={() => sobre(f.id, "portada")}>Hacer portada</button>}
-                <button type="button" onClick={() => confirm("¿Borrar esta foto?") && sobre(f.id, "borrar")}>Borrar</button>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+        <>
+          {visibles.length > 1 && <p className="fx-muted fx-small">Arrastra una foto sobre otra para cambiar el orden en tu página.</p>}
+          <div className="fx-fotos">
+            {visibles.map((f) => (
+              <figure
+                key={f.id}
+                className={`${f.portada ? "is-portada" : ""} ${arrastrada === f.id ? "is-arrastrada" : ""}`}
+                draggable
+                onDragStart={(e) => { setArrastrada(f.id); e.dataTransfer.effectAllowed = "move"; }}
+                onDragEnter={() => mover(f.id)}
+                onDragOver={(e) => { if (arrastrada !== null) e.preventDefault(); }}
+                onDrop={(e) => { e.preventDefault(); guardarOrden(); }}
+                onDragEnd={guardarOrden}
+              >
+                <img src={f.mini} alt="" loading="lazy" draggable={false} />
+                {f.portada && <span className="fx-portada-tag">Portada</span>}
+                <figcaption>
+                  <select value={f.album ?? ""} onChange={(e) => sobre(f.id, "album", e.target.value)} aria-label="Álbum">
+                    <option value="">Sin álbum</option>
+                    {yo.albumes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+                  </select>
+                  <span className="fx-foto-acciones">
+                    {!f.portada && <button type="button" onClick={() => sobre(f.id, "portada")}>Portada</button>}
+                    <button type="button" onClick={() => confirm("¿Borrar esta foto?") && sobre(f.id, "borrar")}>Borrar</button>
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
