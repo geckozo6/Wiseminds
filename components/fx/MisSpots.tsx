@@ -5,7 +5,6 @@ import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
 import type { Spot, SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
-import MiPerfil from "./MiPerfil";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";
 
@@ -62,7 +61,6 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
 
   return (
     <div className="fx-mis-spots">
-      <MiPerfil />
       <div className="fx-fila-entre">
         <div>
           <h2 className="fx-h3">Tus spots</h2>

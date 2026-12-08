@@ -60,7 +60,7 @@ export default function MiPerfil() {
       <div className="fx-perfil-grid">
         <div className="fx-perfil-datos">
           <label>Nombre con el que firmas<input value={form.nombre} maxLength={80} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></label>
-          <label>Presentación corta <span className="fx-muted">(opcional)</span><textarea rows={2} maxLength={200} value={form.bio} placeholder="Ej. Fotógrafa de paisaje en Oaxaca. Bodas y retrato." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
+          <label>Presentación corta (opcional)<textarea rows={2} maxLength={200} value={form.bio} placeholder="Ej. Fotógrafa de paisaje en Oaxaca. Bodas y retrato." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
           <label className="fx-check"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /> Poner mi firma sobre mis fotos</label>
           {form.firma && <div className="fx-firma-muestra"><span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre}`)}</span></div>}
           <p className="fx-muted fx-small">La firma va abajo a la derecha en todas tus fotos de spots (también en las que ya subiste). Tu @ sale en la firma cuando lo verifiquemos.</p>

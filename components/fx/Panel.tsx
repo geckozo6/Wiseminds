@@ -6,6 +6,7 @@ import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/l
 import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
+import MiPerfil from "./MiPerfil";
 
 type Perfil = Record<string, string>;
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
@@ -143,8 +144,8 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Perfil"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["spots", "Spots"]]
-    : [["spots", "Mis spots"]];
+    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"]]
+    : [["spots", "Mis spots"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -166,6 +167,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}
+      {tab === "miperfil" && <MiPerfil />}
       {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
       {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
@@ -174,7 +176,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "fotos" | "diseno" | "impresiones" | "spots";
+type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {
