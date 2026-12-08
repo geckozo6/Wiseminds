@@ -10,14 +10,14 @@ $lista = function () use ($pdo): array {
     ORDER BY s.borrar_pedido IS NOT NULL DESC, s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
   // Todas las fotos vigentes (aprobadas y pendientes), agrupadas por spot, con su autor.
   $porSpot = [];
-  foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada' ORDER BY f.id")->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f);
-  $pend = $pdo->query(SQL_FOTO_SPOT . " JOIN spots s ON s.id = f.spot_id WHERE f.estado = 'pendiente' AND s.estado = 'publicado' ORDER BY f.id")->fetchAll();
+  foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada'" . ORDEN_FOTOS_SPOT)->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f, true);
+  $pend = $pdo->query(SQL_FOTO_SPOT . " WHERE f.estado = 'pendiente' AND sp.estado = 'publicado' ORDER BY f.id")->fetchAll();
   $nombres = array_column($spots, 'nombre', 'id');
   return [
-    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
+    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s, true), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
       'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'],
       'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
-    'fotos' => array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
+    'fotos' => array_map(fn($f) => foto_spot($f, true) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
   ];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $lista());

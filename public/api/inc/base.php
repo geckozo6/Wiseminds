@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '8';
+  $VERSION = '9';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -239,6 +239,13 @@ function migrar(PDO $pdo): void {
   // v8: quien propuso un spot puede pedir que se borre; el admin decide.
   if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'borrar_pedido'")->fetch()) {
     $pdo->exec("ALTER TABLE spots ADD COLUMN borrar_pedido DATETIME NULL, ADD COLUMN borrar_motivo TEXT NULL");
+  }
+  // v9: spots anónimos (el sitio no muestra a quien lo compartió; el admin sí) y orden propio de cada quien en sus fotos.
+  if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'anonimo'")->fetch()) {
+    $pdo->exec("ALTER TABLE spots ADD COLUMN anonimo TINYINT(1) NOT NULL DEFAULT 0");
+  }
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'orden'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN orden INT NOT NULL DEFAULT 0");
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -494,30 +501,40 @@ function slug_libre(PDO $pdo, string $nombre): string {
   }
 }
 
-const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector
-  FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id';
+const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector,
+  sp.anonimo AS spot_anonimo, sp.cliente_id AS spot_autor
+  FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id LEFT JOIN spots sp ON sp.id = f.spot_id';
+// Las fotos se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
+const ORDEN_FOTOS_SPOT = ' ORDER BY (SELECT MIN(f2.id) FROM spot_fotos f2 WHERE f2.spot_id = f.spot_id AND f2.cliente_id <=> f.cliente_id AND f2.credito <=> f.credito), f.orden, f.id';
+const ANONIMO = 'Un miembro de la comunidad';
 
-function foto_spot(array $f): array {
+// $real: el admin (y la propia persona) ven el nombre real aunque sea anónimo.
+function foto_spot(array $f, bool $real = false): array {
   return [
     'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'],
-    'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f),
+    'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f, $real),
   ];
 }
 
 // Fotos de un spot: aprobadas; con $todas, también las pendientes (para el admin y el autor). Nunca las rechazadas.
-function fotos_spot(PDO $pdo, int $spot, bool $todas = false): array {
-  $q = $pdo->prepare(SQL_FOTO_SPOT . ' WHERE f.spot_id = ?' . ($todas ? " AND f.estado <> 'rechazada'" : " AND f.estado = 'publicada'") . ' ORDER BY f.id');
+function fotos_spot(PDO $pdo, int $spot, bool $todas = false, bool $real = false): array {
+  $q = $pdo->prepare(SQL_FOTO_SPOT . ' WHERE f.spot_id = ?' . ($todas ? " AND f.estado <> 'rechazada'" : " AND f.estado = 'publicada'") . ORDEN_FOTOS_SPOT);
   $q->execute([$spot]);
-  return array_map('foto_spot', $q->fetchAll());
+  return array_map(fn($f) => foto_spot($f, $real), $q->fetchAll());
 }
 
 // Quién subió algo (cada foto conserva su autor). Si es fotógrafo con página publicada, liga a su página.
-function autor_de(array $f): array {
+// Si el spot es anónimo, ni el spot ni las fotos de quien lo compartió muestran su nombre en el sitio.
+function autor_de(array $f, bool $real = false): array {
   if (!empty($f['credito'])) return ['nombre' => (string)$f['credito'], 'url' => ''];
   if (empty($f['cliente_id'])) return ['nombre' => 'Hora Dorada', 'url' => ''];
+  $anonimo = !empty($f['anonimo']) || (!empty($f['spot_anonimo']) && (int)$f['cliente_id'] === (int)($f['spot_autor'] ?? 0));
+  if ($anonimo && !$real) return ['nombre' => ANONIMO, 'url' => ''];
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
+  $nombre = (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo');
+  if ($anonimo) return ['nombre' => "$nombre (anónimo)", 'url' => ''];
   $url = ($f['autor_sector'] ?? '') === 'fotografos' && in_array($f['autor_estado'] ?? '', ESTADOS_PUBLICOS, true) && !empty($f['autor_slug']) ? '/f/' . $f['autor_slug'] . '/' : '';
-  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo'), 'url' => $url];
+  return ['nombre' => $nombre, 'url' => $url];
 }
 
 function spot_publico(array $s): array {
@@ -526,6 +543,7 @@ function spot_publico(array $s): array {
     'lat' => $s['lat'] !== null ? (float)$s['lat'] : null, 'lng' => $s['lng'] !== null ? (float)$s['lng'] : null,
     'ciudad' => (string)$s['ciudad'], 'entidad' => (string)$s['entidad'], 'categoria' => (string)$s['categoria'],
     'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
+    'anonimo' => !empty($s['anonimo']),
   ];
 }
 

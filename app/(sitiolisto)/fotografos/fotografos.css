@@ -595,3 +595,10 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-spot-acciones { display: grid; gap: 6px; justify-items: end; }
 .fx-link { font: inherit; font-size: .82rem; background: none; border: 0; padding: 0; color: var(--sl-muted); text-decoration: underline; cursor: pointer; }
 .fx-link:hover { color: var(--sl-accent); }
+.fx-grupo-fotos { margin: 18px 0 26px; padding-top: 14px; border-top: 1px solid var(--sl-line, rgba(0,0,0,.1)); }
+.fx-grupo-fotos h4 { margin: 0 0 10px; font-size: 1rem; }
+.fx-mis-fotos li[draggable] { cursor: grab; }
+.fx-mis-fotos li.fx-arrastrando { opacity: .45; }
+.fx-foto-botones { display: flex; gap: 6px; flex-wrap: wrap; }
+.fx-foto-botones .fx-btn { padding: 4px 10px; font-size: .82rem; }
+.fx-subir-mas { display: grid; gap: 8px; margin-top: 12px; max-width: 520px; }

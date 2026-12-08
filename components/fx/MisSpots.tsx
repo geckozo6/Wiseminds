@@ -4,13 +4,26 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Spot, SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
+import ZonaArchivos from "./ZonaArchivos";
+import { reducir } from "./reducir";
 
 const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado: "Publicado", rechazado: "No publicado", oculto: "Oculto", publicada: "Publicada", rechazada: "No publicada" };
+const MAX = 6; // fotos por persona en cada spot (igual que el servidor)
 
-// Pestaña del panel: los spots que propuso la persona y las fotos que sumó a spots de otros.
+type MiFoto = { id: number; spotId: number; mini: string; estado: string; spot: string; slug: string };
+type Datos = { spots: Spot[]; fotos: MiFoto[] };
+
+async function mandar(campos: Record<string, string | Blob>): Promise<{ ok: boolean; j: (Datos & { error?: string }) | null }> {
+  const f = new FormData();
+  Object.entries(campos).forEach(([k, v]) => (v instanceof Blob ? f.append(k, v, "foto.jpg") : f.append(k, v)));
+  const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
+  const j = r ? await r.json().catch(() => null) : null;
+  return { ok: !!r?.ok && !!j?.ok, j };
+}
+
+// Pestaña del panel: los spots que propuso la persona y sus fotos. Cada quien ordena, sube y borra solo lo suyo.
 export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean }) {
-  type MiFoto = { id: number; mini: string; estado: string; spot: string; slug: string };
-  const [datos, setDatos] = useState<{ spots: Spot[]; fotos: MiFoto[] } | null>(null);
+  const [datos, setDatos] = useState<Datos | null>(null);
   const [form, setForm] = useState(abrirForm);
   const [aviso, setAviso] = useState("");
   const cargar = async () => {
@@ -21,15 +34,12 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   const pedirBorrar = async (s: Spot) => {
     const motivo = prompt(`¿Por qué quieres quitar «${s.nombre}»? Lo revisamos: si otras personas ya subieron fotos, puede que se quede en el mapa.`);
     if (motivo === null) return;
-    const f = new FormData(); f.append("accion", "pedir_borrar"); f.append("spot", String(s.id)); f.append("motivo", motivo);
-    const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
-    if (r?.ok) { setDatos(await r.json()); setAviso("Recibimos tu solicitud. Te avisamos por correo lo que decidamos."); } else alert("No se pudo enviar.");
+    const { ok, j } = await mandar({ accion: "pedir_borrar", spot: String(s.id), motivo });
+    if (ok && j) { setDatos(j); setAviso("Recibimos tu solicitud. Te avisamos por correo lo que decidamos."); } else alert("No se pudo enviar.");
   };
-  const borrar = async (id: number) => {
-    if (!confirm("¿Borrar esta foto? Se quita del spot y no se puede recuperar.")) return;
-    const f = new FormData(); f.append("accion", "borrar_foto"); f.append("id", String(id));
-    const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
-    if (r?.ok) setDatos(await r.json()); else alert("No se pudo borrar.");
+  const anonimo = async (s: Spot, valor: boolean) => {
+    const { ok, j } = await mandar({ accion: "anonimo", spot: String(s.id), valor: valor ? "1" : "0" });
+    if (ok && j) setDatos(j); else alert("No se pudo cambiar.");
   };
   if (!datos) return <p className="fx-muted">Cargando…</p>;
 
@@ -40,12 +50,20 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
     </div>
   );
 
+  // Fotos agrupadas por spot; los spots propios salen aunque aún no tengan fotos tuyas.
+  const grupos = new Map<number, { nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[] }>();
+  for (const s of datos.spots) if (s.estado !== "rechazado" && s.estado !== "oculto") grupos.set(s.id, { nombre: s.nombre, slug: s.estado === "publicado" ? s.slug : "", puedeSubir: true, fotos: [] });
+  for (const f of datos.fotos) {
+    if (!grupos.has(f.spotId)) grupos.set(f.spotId, { nombre: f.spot, slug: f.slug, puedeSubir: !!f.slug, fotos: [] });
+    grupos.get(f.spotId)!.fotos.push(f);
+  }
+
   return (
     <div className="fx-mis-spots">
       <div className="fx-fila-entre">
         <div>
           <h2 className="fx-h3">Tus spots</h2>
-          <p className="fx-muted">Comparte lugares buenos para fotografiar. Salen en el <Link href="/fotografos/spots/">mapa de spots</Link> con tu nombre y tus fotos.</p>
+          <p className="fx-muted">Comparte lugares buenos para fotografiar. Salen en el <Link href="/fotografos/spots/">mapa de spots</Link> con tu nombre (o como anónimo, si lo prefieres) y tus fotos.</p>
         </div>
         <button className="fx-btn fx-btn-accent" onClick={() => setForm(true)}>+ Proponer un spot</button>
       </div>
@@ -63,6 +81,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
                   <b>{s.estado === "publicado" ? <Link href={`/fotografos/spots/${s.slug}/`}>{s.nombre}</Link> : s.nombre}</b>
                   <span className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")} · {fotos.length} foto(s)</span>
                   {s.estado === "rechazado" && s.motivo && <span className="fx-small">Motivo: {s.motivo}</span>}
+                  <label className="fx-check fx-small"><input type="checkbox" checked={!!s.anonimo} onChange={(e) => anonimo(s, e.target.checked)} /> Mostrar como anónimo</label>
                 </div>
                 <div className="fx-spot-acciones">
                   <span className={`fx-estado fx-estado-${s.estado}`}>{etiqueta[s.estado] ?? s.estado}</span>
@@ -75,19 +94,82 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
         </ul>
       )}
       <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
-      <p className="fx-muted fx-small">Todas las que has subido, en tus spots y en los de otros. Solo tú (y nosotros, si algo no cumple) puedes borrarlas; las de otras personas no las puedes tocar.</p>
-      {datos.fotos.length === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
+      <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
+      {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
+        [...grupos.entries()].map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)
+      )}
+    </div>
+  );
+}
+
+function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
+  spotId: number; nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[]; alCambiar: (d: Datos) => void;
+}) {
+  const [orden, setOrden] = useState(fotos);
+  const [arrastrando, setArrastrando] = useState<number | null>(null);
+  const [subiendo, setSubiendo] = useState("");
+  const [derechos, setDerechos] = useState(false);
+  useEffect(() => setOrden(fotos), [fotos]);
+
+  const guardarOrden = async (lista: MiFoto[]) => {
+    const { ok, j } = await mandar({ accion: "ordenar", spot: String(spotId), ids: lista.map((f) => f.id).join(",") });
+    if (ok && j) alCambiar(j); else { alert("No se pudo guardar el orden."); setOrden(fotos); }
+  };
+  const mover = (de: number, a: number) => {
+    if (de === a || a < 0 || a >= orden.length) return;
+    const l = [...orden]; const [x] = l.splice(de, 1); l.splice(a, 0, x);
+    setOrden(l); guardarOrden(l);
+  };
+  const borrar = async (id: number) => {
+    if (!confirm("¿Borrar esta foto? Se quita del spot y no se puede recuperar.")) return;
+    const { ok, j } = await mandar({ accion: "borrar_foto", id: String(id) });
+    if (ok && j) alCambiar(j); else alert("No se pudo borrar.");
+  };
+  const subir = async (archivos: File[]) => {
+    if (!derechos) return alert("Confirma que las fotos son tuyas antes de subirlas.");
+    const libres = MAX - orden.length;
+    let ultimo: Datos | null = null;
+    for (const [i, a] of archivos.slice(0, libres).entries()) {
+      setSubiendo(`Subiendo ${i + 1} de ${Math.min(archivos.length, libres)}…`);
+      const { ok, j } = await mandar({ accion: "foto", spot: String(spotId), derechos: "1", foto: await reducir(a, 2000).catch(() => a) });
+      if (!ok) { alert(j?.error === "maximo" ? `Ya tienes ${MAX} fotos en este spot.` : "Una foto no se pudo subir."); break; }
+      ultimo = j;
+    }
+    setSubiendo("");
+    if (ultimo) alCambiar(ultimo); else if (archivos.length > libres) alert(`Ya tienes ${MAX} fotos en este spot.`);
+  };
+
+  return (
+    <section className="fx-grupo-fotos">
+      <h4>{slug ? <Link href={`/fotografos/spots/${slug}/`}>{nombre}</Link> : nombre} <span className="fx-muted fx-small">· {orden.length} de {MAX}</span></h4>
+      {orden.length > 0 && (
         <ul className="fx-mis-fotos">
-          {datos.fotos.map((f) => (
-            <li key={f.id}>
-              <img src={f.mini} alt="" loading="lazy" />
-              <span className="fx-small">{f.slug ? <Link href={`/fotografos/spots/${f.slug}/`}>{f.spot}</Link> : f.spot}</span>
+          {orden.map((f, i) => (
+            <li key={f.id} draggable className={arrastrando === i ? "fx-arrastrando" : ""}
+              onDragStart={(e) => { setArrastrando(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
+              onDragOver={(e) => { if (arrastrando !== null) e.preventDefault(); }}
+              onDrop={(e) => { e.preventDefault(); if (arrastrando !== null) mover(arrastrando, i); setArrastrando(null); }}
+              onDragEnd={() => setArrastrando(null)}>
+              <img src={f.mini} alt="" loading="lazy" draggable={false} />
               <span className={`fx-estado fx-estado-${f.estado}`}>{etiqueta[f.estado] ?? f.estado}</span>
-              <button className="fx-btn fx-btn-ghost" onClick={() => borrar(f.id)}>Borrar</button>
+              <div className="fx-foto-botones">
+                <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i - 1)} disabled={i === 0} aria-label="Mover antes">←</button>
+                <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i + 1)} disabled={i === orden.length - 1} aria-label="Mover después">→</button>
+                <button className="fx-btn fx-btn-ghost" onClick={() => borrar(f.id)}>Borrar</button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+      {puedeSubir && orden.length < MAX && (
+        <div className="fx-subir-mas">
+          {subiendo ? <p className="fx-muted fx-small" role="status">{subiendo}</p> : (
+            <ZonaArchivos compacta multiple accept="image/jpeg,image/png,image/webp" onArchivos={subir}
+              titulo="Sube más fotos a este spot" ayuda={`Arrastra aquí o haz clic · te quedan ${MAX - orden.length}`} />
+          )}
+          <label className="fx-check fx-small"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
+        </div>
+      )}
+    </section>
   );
 }

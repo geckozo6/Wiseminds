@@ -18,6 +18,7 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
   const [liga, setLiga] = useState("");
   const [fotos, setFotos] = useState<File[]>([]);
   const [derechos, setDerechos] = useState(false);
+  const [anonimo, setAnonimo] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const set = (k: keyof typeof vacio) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setD({ ...d, [k]: e.target.value });
@@ -51,6 +52,7 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
     f.append("lat", String(pin[0]));
     f.append("lng", String(pin[1]));
     f.append("derechos", derechos ? "1" : "0");
+    f.append("anonimo", anonimo ? "1" : "0");
     for (const a of fotos.slice(0, 6)) f.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg");
     const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
@@ -99,7 +101,8 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
             ))}
           </ul>
         )}
-        <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada con mi nombre.</label>
+        <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
+        <label className="fx-check"><input type="checkbox" checked={anonimo} onChange={(e) => setAnonimo(e.target.checked)} /> Publicar como anónimo: en el sitio sale «Un miembro de la comunidad» en lugar de tu nombre. Nosotros sí sabemos quién lo compartió.</label>
       </fieldset>
       {error && <p className="q-alert" role="alert">{error}</p>}
       <button type="submit" className="fx-btn fx-btn-accent" disabled={enviando}>{enviando ? "Enviando…" : "Proponer spot"}</button>

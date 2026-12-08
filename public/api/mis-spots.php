@@ -14,12 +14,12 @@ $id = (int)$c['id'];
 $mios = function () use ($pdo, $id): array {
   $q = $pdo->prepare('SELECT * FROM spots WHERE cliente_id = ? ORDER BY creado DESC');
   $q->execute([$id]);
-  $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'borrarPedido' => (bool)$s['borrar_pedido'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true)], $q->fetchAll());
+  $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'borrarPedido' => (bool)$s['borrar_pedido'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true, true)], $q->fetchAll());
   // Todas las fotos que subió (en sus spots y en los de otros): son las únicas que puede borrar.
-  $q = $pdo->prepare("SELECT f.id, f.archivo, f.estado, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
-    WHERE f.cliente_id = ? AND f.estado <> 'rechazada' ORDER BY f.id DESC LIMIT 300");
+  $q = $pdo->prepare("SELECT f.id, f.spot_id, f.archivo, f.estado, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+    WHERE f.cliente_id = ? AND f.estado <> 'rechazada' ORDER BY f.spot_id DESC, f.orden, f.id LIMIT 300");
   $q->execute([$id]);
-  $fotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'], 'estado' => $f['estado'],
+  $fotos = array_map(fn($f) => ['id' => (int)$f['id'], 'spotId' => (int)$f['spot_id'], 'mini' => '/api/spot-foto.php?t=1&f=' . $f['archivo'], 'estado' => $f['estado'],
     'spot' => $f['nombre'], 'slug' => $f['spot_estado'] === 'publicado' ? $f['slug'] : ''], $q->fetchAll());
   return ['spots' => $spots, 'fotos' => $fotos];
 };
@@ -50,14 +50,14 @@ if ($accion === 'crear') {
   $q = $pdo->prepare("SELECT slug FROM spots WHERE estado <> 'rechazado' AND ABS(lat - ?) < 0.0008 AND ABS(lng - ?) < 0.0008 LIMIT 1");
   $q->execute([$s['lat'], $s['lng']]);
   if ($dup = $q->fetchColumn()) responder(400, ['ok' => false, 'error' => 'duplicado', 'slug' => $dup]);
-  $pdo->prepare('INSERT INTO spots (slug, cliente_id, nombre, lat, lng, ciudad, entidad, categoria, luz, acceso, costo, descripcion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-    ->execute([slug_libre($pdo, $s['nombre']), $id, $s['nombre'], $s['lat'], $s['lng'], $s['ciudad'], $s['entidad'], $s['categoria'], $s['luz'], $s['acceso'], $s['costo'], $s['descripcion']]);
+  $pdo->prepare('INSERT INTO spots (slug, cliente_id, nombre, lat, lng, ciudad, entidad, categoria, luz, acceso, costo, descripcion, anonimo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    ->execute([slug_libre($pdo, $s['nombre']), $id, $s['nombre'], $s['lat'], $s['lng'], $s['ciudad'], $s['entidad'], $s['categoria'], $s['luz'], $s['acceso'], $s['costo'], $s['descripcion'], ($_POST['anonimo'] ?? '') === '1' ? 1 : 0]);
   $spot = (int)$pdo->lastInsertId();
   $subidas = 0;
   for ($i = 0; $i < min($n, MAX_FOTOS_SPOT); $i++) {
     $r = guardar_foto_spot(['error' => $archivos['error'][$i], 'tmp_name' => $archivos['tmp_name'][$i]]);
     if (!is_array($r)) continue;
-    $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$spot, $id, $r[0], $r[1], $r[2]]);
+    $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden) VALUES (?,?,?,?,?,?)')->execute([$spot, $id, $r[0], $r[1], $r[2], $i]);
     $subidas++;
   }
   if (!$subidas) { $pdo->prepare('DELETE FROM spots WHERE id = ?')->execute([$spot]); responder(400, ['ok' => false, 'error' => 'tipo']); }
@@ -73,12 +73,12 @@ if ($accion === 'foto') {
   $q->execute([(int)($_POST['spot'] ?? 0), $id]);
   $s = $q->fetch();
   if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
-  $n = $pdo->prepare('SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND cliente_id = ?');
+  $n = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND cliente_id = ? AND estado <> 'rechazada'");
   $n->execute([$s['id'], $id]);
   if ((int)$n->fetchColumn() >= MAX_FOTOS_SPOT) responder(400, ['ok' => false, 'error' => 'maximo']);
   $r = guardar_foto_spot($_FILES['foto'] ?? []);
   if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
-  $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto) VALUES (?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2]]);
+  $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden) VALUES (?,?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2], time()]);
   evento($pdo, $id, 'spot_foto', $s['nombre']);
   responder(200, ['ok' => true] + $mios());
 }
@@ -93,6 +93,20 @@ if ($accion === 'pedir_borrar') {
   $pdo->prepare('UPDATE spots SET borrar_pedido = NOW(), borrar_motivo = ? WHERE id = ?')->execute([$motivo ?: null, $s['id']]);
   evento($pdo, $id, 'spot_pide_borrar', $s['nombre']);
   enviar_correo(AVISOS, "Piden borrar un spot: {$s['nombre']}", "$nombre ({$c['correo']}) pide borrar el spot «{$s['nombre']}»." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nDecide en el backoffice: " . url_base() . "/admin/");
+  responder(200, ['ok' => true] + $mios());
+}
+
+if ($accion === 'anonimo') {
+  // Mostrar u ocultar su nombre en un spot que compartió (el admin siempre sabe quién fue).
+  $pdo->prepare('UPDATE spots SET anonimo = ? WHERE id = ? AND cliente_id = ?')->execute([($_POST['valor'] ?? '') === '1' ? 1 : 0, (int)($_POST['spot'] ?? 0), $id]);
+  responder(200, ['ok' => true] + $mios());
+}
+
+if ($accion === 'ordenar') {
+  // Nuevo orden de SUS fotos en un spot (ids separados por coma). Las de otras personas no se tocan.
+  $ids = array_slice(array_map('intval', explode(',', (string)($_POST['ids'] ?? ''))), 0, 50);
+  $q = $pdo->prepare('UPDATE spot_fotos SET orden = ? WHERE id = ? AND cliente_id = ? AND spot_id = ?');
+  foreach ($ids as $i => $foto) $q->execute([$i, $foto, $id, (int)($_POST['spot'] ?? 0)]);
   responder(200, ['ok' => true] + $mios());
 }
 
