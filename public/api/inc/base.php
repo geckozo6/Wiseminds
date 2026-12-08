@@ -52,6 +52,8 @@ function db(): ?PDO {
       PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
       PDO::ATTR_EMULATE_PREPARES => false,
     ]);
+    // Misma hora en MySQL y en PHP (Ciudad de México, sin horario de verano desde 2022).
+    $pdo->exec("SET time_zone = '-06:00'");
     migrar($pdo);
   } catch (Throwable $e) {
     error_log('wiseminds db: ' . $e->getMessage());
@@ -63,7 +65,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '2';
+  $VERSION = '3';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -130,6 +132,17 @@ function migrar(PDO $pdo): void {
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY archivo (archivo),
     KEY cliente (cliente_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // Backoffice: accesos y sesiones de administradores (por correo).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS admin_accesos (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    correo VARCHAR(200) NOT NULL,
+    hash CHAR(64) NOT NULL,
+    tipo VARCHAR(10) NOT NULL DEFAULT 'enlace',
+    vence DATETIME NOT NULL,
+    usado DATETIME NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY hash (hash)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
@@ -239,4 +252,29 @@ function fotos_de(PDO $pdo, int $cliente): array {
     'id' => (int)$f['id'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'portada' => (bool)$f['portada'],
     'url' => '/api/foto.php?f=' . $f['archivo'], 'mini' => '/api/foto.php?f=' . $f['archivo'] . '&t=1',
   ], $q->fetchAll());
+}
+
+// ---------- Backoffice ----------
+
+const COOKIE_ADMIN = 'wm_admin';
+const ESTADOS = ['nuevo', 'contactado', 'pago', 'configurando', 'publicado', 'activo', 'cancelado'];
+
+// Correos con acceso al backoffice: 'admins' en config.php, o el de contacto.
+function admins(): array {
+  return array_map('mb_strtolower', (array)(config()['admins'] ?? ['contacto@wiseminds.mx']));
+}
+
+function admin_actual(PDO $pdo): ?string {
+  $codigo = $_COOKIE[COOKIE_ADMIN] ?? '';
+  if (!is_string($codigo) || !preg_match('/^[a-f0-9]{64}$/', $codigo)) return null;
+  $q = $pdo->prepare("SELECT correo FROM admin_accesos WHERE hash = ? AND tipo = 'sesion' AND vence > NOW()");
+  $q->execute([hash('sha256', $codigo)]);
+  $correo = $q->fetchColumn();
+  return $correo && in_array($correo, admins(), true) ? $correo : null;
+}
+
+function exigir_admin(PDO $pdo): string {
+  $a = admin_actual($pdo);
+  if (!$a) responder(401, ['ok' => false, 'error' => 'sesion']);
+  return $a;
 }

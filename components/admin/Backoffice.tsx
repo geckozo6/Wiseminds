@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number };
+type Detalle = { cliente: Cliente & { datos: Record<string, string>; notas: string | null }; eventos: { tipo: string; detalle: string | null; creado: string }[]; fotos: { id: number; mini: string; portada: boolean }[] };
+
+const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
+const post = (ruta: string, body: unknown) => api(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const sectores: Record<string, string> = { fotografos: "Fotógrafos", locaciones: "Locaciones", consultorio: "Salud", legal: "Legal" };
+const fecha = (s: string) => new Date(s.replace(" ", "T")).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export default function Backoffice() {
+  const [datos, setDatos] = useState<{ admin: string; estados: string[]; clientes: Cliente[] } | null | undefined>(undefined);
+  const cargar = async () => {
+    const r = await api("clientes.php").catch(() => null);
+    setDatos(r?.ok ? await r.json() : null);
+  };
+  useEffect(() => { cargar(); }, []);
+  if (datos === undefined) return <p className="sl-muted">Cargando…</p>;
+  if (datos === null) return <Entrar />;
+  return <Tablero {...datos} recargar={cargar} salir={async () => { await post("salir.php", {}); setDatos(null); }} />;
+}
+
+function Entrar() {
+  const [correo, setCorreo] = useState("");
+  const [listo, setListo] = useState(false);
+  const vencido = typeof location !== "undefined" && location.search.includes("error=enlace");
+  return (
+    <div className="bo-login sl-card">
+      <h1 className="sl-h2">Backoffice</h1>
+      {listo ? (
+        <p role="status">Si el correo tiene acceso, te llegó un enlace. Vence en 15 minutos.</p>
+      ) : (
+        <form onSubmit={async (e) => { e.preventDefault(); const r = await post("acceso.php", { correo }).catch(() => null); if (r?.ok) setListo(true); }}>
+          {vencido && <p className="q-alert">El enlace venció o ya se usó.</p>}
+          <label>Correo<input type="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} /></label>
+          <button className="sl-btn sl-btn-primary" type="submit">Enviarme el enlace</button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function Tablero({ admin, estados, clientes, recargar, salir }: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
+  const [estado, setEstado] = useState("");
+  const [sector, setSector] = useState("");
+  const [buscar, setBuscar] = useState("");
+  const [abierto, setAbierto] = useState<number | null>(null);
+  const conteo = (e: string) => clientes.filter((c) => c.estado === e && (!sector || c.sector === sector)).length;
+  const lista = useMemo(() => clientes.filter((c) =>
+    (!estado || c.estado === estado) && (!sector || c.sector === sector) &&
+    (!buscar || `${c.nombre} ${c.correo} ${c.ciudad}`.toLowerCase().includes(buscar.toLowerCase()))), [clientes, estado, sector, buscar]);
+
+  return (
+    <div className="bo">
+      <div className="bo-top">
+        <h1 className="sl-h2">Clientes</h1>
+        <span className="sl-muted">{admin}</span>
+        <button className="sl-btn sl-btn-ghost" onClick={salir}>Salir</button>
+      </div>
+      <div className="bo-filtros">
+        <button className={!estado ? "is-on" : ""} onClick={() => setEstado("")}>Todos <b>{clientes.filter((c) => !sector || c.sector === sector).length}</b></button>
+        {estados.map((e) => <button key={e} className={estado === e ? "is-on" : ""} onClick={() => setEstado(e)}>{e} <b>{conteo(e)}</b></button>)}
+      </div>
+      <div className="bo-filtros">
+        <select value={sector} onChange={(e) => setSector(e.target.value)}>
+          <option value="">Todos los sectores</option>
+          {Object.entries(sectores).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <input placeholder="Buscar nombre, correo o ciudad" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+      </div>
+      <div className={`bo-cuerpo ${abierto ? "con-detalle" : ""}`}>
+        <table className="bo-tabla">
+          <thead><tr><th>Nombre</th><th>Sector</th><th>Estado</th><th>Ciudad</th><th>Actualizado</th></tr></thead>
+          <tbody>
+            {lista.map((c) => (
+              <tr key={c.id} className={abierto === c.id ? "is-on" : ""} onClick={() => setAbierto(c.id)}>
+                <td><b>{c.nombre || "Sin nombre"}</b><small>{c.correo}</small></td>
+                <td>{sectores[c.sector] ?? c.sector}</td>
+                <td><span className={`bo-estado bo-${c.estado}`}>{c.estado}</span></td>
+                <td>{c.ciudad ?? "—"}</td>
+                <td>{fecha(c.actualizado)}</td>
+              </tr>
+            ))}
+            {lista.length === 0 && <tr><td colSpan={5} className="sl-muted">Sin resultados.</td></tr>}
+          </tbody>
+        </table>
+        {abierto && <Ficha id={abierto} estados={estados} cerrar={() => setAbierto(null)} cambio={recargar} />}
+      </div>
+    </div>
+  );
+}
+
+function Ficha({ id, estados, cerrar, cambio }: { id: number; estados: string[]; cerrar: () => void; cambio: () => void }) {
+  const [d, setD] = useState<Detalle | null>(null);
+  const [notas, setNotas] = useState("");
+  const [avisar, setAvisar] = useState(true);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    setD(null); setMsg("");
+    api(`cliente.php?id=${id}`).then((r) => r.json()).then((j: Detalle) => { setD(j); setNotas(j.cliente.notas ?? ""); });
+  }, [id]);
+  if (!d) return <aside className="bo-ficha sl-card">Cargando…</aside>;
+  const c = d.cliente;
+  const guardar = async (body: Record<string, unknown>, texto: string) => {
+    const r = await post("cliente.php", { id, ...body });
+    if (r.ok) { setD(await r.json()); setMsg(texto); cambio(); } else setMsg("No se pudo guardar.");
+  };
+  const wa = (c.whatsapp ?? "").replace(/\D/g, "");
+  return (
+    <aside className="bo-ficha sl-card">
+      <button className="bo-cerrar" onClick={cerrar} aria-label="Cerrar">×</button>
+      <p className="sl-label">{sectores[c.sector] ?? c.sector} · #{c.id}</p>
+      <h2>{c.nombre || "Sin nombre"}</h2>
+      <p className="bo-links">
+        <a href={`mailto:${c.correo}`}>{c.correo}</a>
+        {wa && <a href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">WhatsApp</a>}
+        {c.slug && <a href={`/fotografos/perfil/?u=${c.slug}`} target="_blank">Ver página</a>}
+      </p>
+
+      <div className="bo-bloque">
+        <label>Estado
+          <select value={c.estado} onChange={(e) => guardar({ estado: e.target.value, avisar }, `Estado: ${e.target.value}`)}>
+            {estados.map((e) => <option key={e}>{e}</option>)}
+          </select>
+        </label>
+        {c.sector === "fotografos" && c.estado !== "pago" && (
+          <label className="bo-check"><input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} /> Al pasar a «pago», mandarle la invitación a su panel</label>
+        )}
+        {msg && <p className="sl-muted" role="status">{msg}</p>}
+      </div>
+
+      <div className="bo-bloque">
+        <label>Notas internas<textarea rows={3} value={notas} onChange={(e) => setNotas(e.target.value)} /></label>
+        <button className="sl-btn sl-btn-ghost" onClick={() => guardar({ notas }, "Notas guardadas")}>Guardar notas</button>
+      </div>
+
+      <h3>Respuestas del cuestionario</h3>
+      <dl className="bo-datos">
+        {Object.entries(c.datos).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+
+      {d.fotos.length > 0 && (<><h3>Fotos ({d.fotos.length})</h3><div className="bo-fotos">{d.fotos.map((f) => <img key={f.id} src={f.mini} alt="" />)}</div></>)}
+
+      <h3>Historial</h3>
+      <ol className="bo-eventos">
+        {d.eventos.map((e, i) => <li key={i}><span>{fecha(e.creado)}</span> {e.tipo}{e.detalle ? `: ${e.detalle}` : ""}</li>)}
+      </ol>
+    </aside>
+  );
+}

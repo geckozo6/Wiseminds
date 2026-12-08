@@ -23,8 +23,8 @@ if ($slug !== '') {
   if ($q->fetchColumn()) responder(409, ['ok' => false, 'error' => 'slug_ocupado']);
 }
 
-$pdo->prepare('UPDATE clientes SET datos = ?, slug = ?, nombre = ? WHERE id = ?')
-  ->execute([json_encode($datos, JSON_UNESCAPED_UNICODE), $slug ?: null, $datos['nombre'] ?? $c['nombre'], $c['id']]);
+$pdo->prepare('UPDATE clientes SET datos = ?, slug = ?, nombre = ?, ciudad = ?, whatsapp = ? WHERE id = ?')
+  ->execute([json_encode($datos, JSON_UNESCAPED_UNICODE), $slug ?: null, $datos['nombre'] ?? $c['nombre'], ($datos['ciudad'] ?? '') ?: $c['ciudad'], ($datos['whatsapp'] ?? '') ?: $c['whatsapp'], $c['id']]);
 evento($pdo, (int)$c['id'], 'perfil_actualizado');
 $c['datos'] = json_encode($datos);
 $c['slug'] = $slug;
