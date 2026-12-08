@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '11';
+  $VERSION = '12';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -270,7 +270,33 @@ function migrar(PDO $pdo): void {
   foreach ($pdo->query("SELECT id, nombre, correo FROM clientes WHERE (slug IS NULL OR slug = '') AND sector = 'comunidad'")->fetchAll() as $m) {
     $pdo->prepare('UPDATE clientes SET slug = ? WHERE id = ?')->execute([slug_miembro_libre($pdo, (string)($m['nombre'] ?: strtok((string)$m['correo'], '@'))), $m['id']]);
   }
+  // v12: una persona por correo. Lo de comunidad (spots, fotos, ligas, marcas, datos) vive en su primer registro de Hora Dorada.
+  foreach ($pdo->query("SELECT correo FROM clientes WHERE sector IN ('" . implode("','", SECTORES_HD) . "') GROUP BY correo HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN) as $correo) {
+    unificar_persona($pdo, (string)$correo);
+  }
   @file_put_contents($marca, $VERSION);
+}
+
+// Pasa a la persona (su primer registro de Hora Dorada) lo de comunidad que haya quedado en sus otros registros.
+function unificar_persona(PDO $pdo, string $correo): void {
+  $q = $pdo->prepare("SELECT * FROM clientes WHERE correo = ? AND sector IN ('" . implode("','", SECTORES_HD) . "') ORDER BY id");
+  $q->execute([$correo]);
+  $regs = $q->fetchAll();
+  if (count($regs) < 2) return;
+  $p = array_shift($regs);
+  $pid = (int)$p['id'];
+  $dp = json_decode((string)$p['datos'], true) ?: [];
+  foreach ($regs as $r) {
+    $rid = (int)$r['id'];
+    foreach (['UPDATE spots SET cliente_id = ? WHERE cliente_id = ?', 'UPDATE spot_fotos SET cliente_id = ? WHERE cliente_id = ?',
+      'UPDATE perfil_ligas SET cliente_id = ? WHERE cliente_id = ?', 'UPDATE IGNORE spot_marcas SET cliente_id = ? WHERE cliente_id = ?',
+      'UPDATE IGNORE spot_datos SET cliente_id = ? WHERE cliente_id = ?'] as $sql) $pdo->prepare($sql)->execute([$pid, $rid]);
+    $pdo->prepare('DELETE FROM spot_marcas WHERE cliente_id = ?')->execute([$rid]);
+    $pdo->prepare('DELETE FROM spot_datos WHERE cliente_id = ?')->execute([$rid]);
+    $dr = json_decode((string)$r['datos'], true) ?: [];
+    foreach (['bio', 'firma'] as $k) if (empty($dp[$k]) && !empty($dr[$k])) $dp[$k] = $dr[$k];
+  }
+  $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($dp, JSON_UNESCAPED_UNICODE), $pid]);
 }
 
 function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): void {
@@ -285,6 +311,9 @@ const ESTADOS_PANEL = ['pago', 'configurando', 'publicado', 'activo'];
 // Estados en los que su página es pública.
 const ESTADOS_PUBLICOS = ['publicado', 'activo'];
 const COOKIE = 'wm_sesion';
+const SECTORES_HD = ['comunidad', 'fotografos', 'locaciones'];
+// Página publicada de fotógrafo de la persona (mismo correo), para ligar su nombre a ella. Requiere alias c de clientes.
+const SQL_PAGINA = "(SELECT p.slug FROM clientes p WHERE p.correo = c.correo AND p.sector = 'fotografos' AND p.estado IN ('publicado','activo') AND p.slug <> '' ORDER BY p.id LIMIT 1)";
 const DIAS_SESION = 30;
 
 function es_local(): bool {
@@ -327,17 +356,40 @@ function miembro_actual(PDO $pdo): ?array {
   $q = $pdo->prepare('SELECT c.* FROM sesiones s JOIN clientes c ON c.id = s.cliente_id WHERE s.hash = ? AND s.vence > NOW()');
   $q->execute([hash('sha256', $codigo)]);
   $c = $q->fetch();
-  return $c && $c['estado'] !== 'cancelado' ? $c : null;
+  if (!$c || $c['estado'] === 'cancelado') return null;
+  $p = persona_de($pdo, $c);
+  // Un miembro de comunidad dado de baja no entra; un fotógrafo que canceló su plan sigue siendo miembro.
+  return $p['sector'] === 'comunidad' && $p['estado'] === 'cancelado' ? null : $p;
+}
+
+// La persona detrás de un registro: en Hora Dorada es su primer registro con ese correo (comunidad, fotógrafo o espacio).
+// Ahí viven su perfil, sus ligas y lo que aporta a la comunidad; su página y su espacio son registros aparte.
+function persona_de(PDO $pdo, array $c): array {
+  if (!in_array($c['sector'], SECTORES_HD, true)) return $c;
+  $q = $pdo->prepare("SELECT * FROM clientes WHERE correo = ? AND sector IN ('" . implode("','", SECTORES_HD) . "') ORDER BY id LIMIT 1");
+  $q->execute([$c['correo']]);
+  return $q->fetch() ?: $c;
+}
+
+// Sus registros de Hora Dorada por sector (comunidad, fotografos, locaciones).
+function registros_de(PDO $pdo, string $correo): array {
+  $q = $pdo->prepare("SELECT * FROM clientes WHERE correo = ? AND sector IN ('" . implode("','", SECTORES_HD) . "') ORDER BY id");
+  $q->execute([$correo]);
+  $r = [];
+  foreach ($q->fetchAll() as $c) $r[$c['sector']] = $c;
+  return $r;
 }
 
 function tiene_panel(array $c): bool {
   return $c['sector'] === 'fotografos' && in_array($c['estado'], ESTADOS_PANEL, true);
 }
 
-// Fotógrafo con panel de su página abierto, o null.
+// Registro de fotógrafo con panel de su página abierto de quien tiene sesión, o null.
 function cliente_actual(PDO $pdo): ?array {
-  $c = miembro_actual($pdo);
-  return $c && tiene_panel($c) ? $c : null;
+  $m = miembro_actual($pdo);
+  if (!$m) return null;
+  $f = registros_de($pdo, (string)$m['correo'])['fotografos'] ?? ($m['sector'] === 'fotografos' ? $m : null);
+  return $f && tiene_panel($f) ? $f : null;
 }
 
 function exigir_miembro(PDO $pdo): array {
@@ -532,7 +584,7 @@ function slug_libre(PDO $pdo, string $nombre): string {
   }
 }
 
-const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector,
+const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, ' . SQL_PAGINA . ' AS pagina_slug,
   sp.anonimo AS spot_anonimo, sp.cliente_id AS spot_autor
   FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id LEFT JOIN spots sp ON sp.id = f.spot_id';
 // Las fotos se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
@@ -572,7 +624,7 @@ function autor_de(array $f, bool $real = false): array {
   $nombre = (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? 'Fotógrafo');
   if ($anonimo) return ['nombre' => "$nombre (anónimo)", 'url' => ''];
   // Su página de fotógrafo (si la tiene publicada) o su perfil de comunidad; y su primera liga verificada (Instagram, web…).
-  $pagina = ($f['autor_sector'] ?? '') === 'fotografos' && in_array($f['autor_estado'] ?? '', ESTADOS_PUBLICOS, true) && !empty($f['autor_slug']) ? '/f/' . $f['autor_slug'] . '/' : '';
+  $pagina = !empty($f['pagina_slug']) ? '/f/' . $f['pagina_slug'] . '/' : '';
   $url = $pagina ?: (!empty($f['autor_slug']) ? '/fotografos/comunidad/' . $f['autor_slug'] . '/' : '');
   $pdo = db();
   $red = $pdo ? (ligas_de($pdo, (int)$f['cliente_id'])[0] ?? null) : null;
@@ -729,7 +781,7 @@ function datos_spot(PDO $pdo, int $spot): array {
 // Puntos de la comunidad: spots publicados (no anónimos), fotos aprobadas y spots en los que aportó datos (1 por spot, para que no se inflen). $desde limita a un periodo.
 function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array {
   $f = $desde ? ' AND x.creado >= ' . $pdo->quote($desde) : '';
-  $sql = "SELECT c.id, c.nombre, c.datos, c.slug, c.estado, c.sector,
+  $sql = "SELECT c.id, c.nombre, c.datos, c.slug, c.estado, c.sector, " . SQL_PAGINA . " AS pagina_slug,
       (SELECT COUNT(*) FROM spots x WHERE x.cliente_id = c.id AND x.estado = 'publicado' AND x.anonimo = 0$f) AS spots,
       (SELECT COUNT(*) FROM spot_fotos x JOIN spots s ON s.id = x.spot_id WHERE x.cliente_id = c.id AND x.estado = 'publicada' AND s.estado = 'publicado'
          AND NOT (s.anonimo = 1 AND s.cliente_id = c.id)$f) AS fotos,
@@ -738,7 +790,7 @@ function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array
     HAVING spots + fotos + datos > 0 ORDER BY spots * 10 + fotos * 3 + datos DESC, c.id LIMIT " . (int)$limite;
   return array_map(function ($c) use ($pdo) {
     $d = json_decode((string)$c['datos'], true) ?: [];
-    $url = $c['sector'] === 'fotografos' && in_array($c['estado'], ESTADOS_PUBLICOS, true) && $c['slug'] ? '/f/' . $c['slug'] . '/' : '';
+    $url = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : ($c['slug'] ? '/fotografos/comunidad/' . $c['slug'] . '/' : '');
     return ['id' => (int)$c['id'], 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'url' => $url,
       'spots' => (int)$c['spots'], 'fotos' => (int)$c['fotos'], 'datos' => (int)$c['datos'],
       'puntos' => (int)$c['spots'] * 10 + (int)$c['fotos'] * 3 + (int)$c['datos'], 'insignias' => insignias($pdo, (int)$c['id'])];

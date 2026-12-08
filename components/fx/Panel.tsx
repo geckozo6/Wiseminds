@@ -10,7 +10,9 @@ import MisSpots from "./MisSpots";
 type Perfil = Record<string, string>;
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
 type Album = { id: number; nombre: string };
-type Yo = { correo: string; estado: string; sector: string; panel: boolean; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[] };
+type Servicio = { estado: string; nombre: string; slug: string };
+type Yo = { correo: string; estado: string; sector: string; panel: boolean; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[];
+  servicios: { fotografos?: Servicio; locaciones?: Servicio } };
 
 const mxn = (v: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(v);
 
@@ -58,8 +60,8 @@ function Entrar({ aviso }: { aviso: string }) {
   return (
     <div className="fx-acceso">
       <div className="fx-login">
-        <p className="fx-eyebrow">Panel de clientes</p>
-        <h1 className="fx-h1">Administra <em>tu página</em></h1>
+        <p className="fx-eyebrow">Miembros de Hora Dorada</p>
+        <h1 className="fx-h1">Entra a <em>tu cuenta</em></h1>
         {listo ? (
           <p className="fx-lead fx-lead-dark" role="status">Si tu correo está registrado, te llegó un enlace para entrar. Vence en 15 minutos. Revisa también tu carpeta de spam.</p>
         ) : (
@@ -73,33 +75,66 @@ function Entrar({ aviso }: { aviso: string }) {
         <p className="fx-muted fx-small">Para volver después, recuerda: <b>wiseminds.mx/panel</b></p>
       </div>
       <aside className="fx-acceso-info">
-        <h2>¿Quién entra aquí?</h2>
+        <h2>Una sola cuenta para todo</h2>
+        <p className="fx-muted fx-small">Con tu correo entras a todo lo que tienes en Hora Dorada: tus spots y tu perfil, tu página de fotógrafo y tu espacio en renta.</p>
         <div className="fx-acceso-op fx-para-foto">
-          <span className="fx-sello">Fotógrafos</span>
-          <p>Con tu plan activo: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
+          <span className="fx-sello">Tu página</span>
+          <p>Si contrataste tu sitio: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
         </div>
         <div className="fx-acceso-op">
           <span className="fx-sello">Comunidad</span>
-          <p>Cualquiera que se registre: propones spots y subes tus fotos al mapa. ¿No tienes cuenta? <Link href="/fotografos/spots/agregar/">Créala aquí</Link>.</p>
+          <p>Todos los miembros: compartes spots y fotos con tu crédito, y conectas tus redes. ¿No tienes cuenta? <Link href="/fotografos/spots/agregar/">Créala aquí</Link>.</p>
         </div>
         <div className="fx-acceso-op fx-para-dueno">
-          <span className="fx-sello">Espacios en renta</span>
+          <span className="fx-sello">Tu espacio</span>
           <p>Todavía no hay panel para quien renta su espacio. Las solicitudes de reserva te llegan por correo y las confirmamos contigo.</p>
         </div>
-        <p className="fx-muted fx-small">¿Aún no eres cliente? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">renta tu espacio</Link>.</p>
+        <p className="fx-muted fx-small">¿Quieres sumar algo? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">renta tu espacio</Link>.</p>
       </aside>
     </div>
   );
 }
 
-// Aviso para quien entra sin página habilitada (comunidad, registro en revisión o espacio en renta).
-function AvisoSinPanel({ yo }: { yo: Yo }) {
-  const t = yo.sector === "fotografos"
-    ? <>Tu registro de fotógrafo está en revisión. Tu página se habilita aquí mismo cuando confirmemos tu plan; mientras, ya puedes compartir spots.</>
-    : yo.sector === "locaciones"
-      ? <>Estamos revisando tu espacio en renta; las solicitudes de reserva te llegan por correo. Mientras, puedes compartir spots.</>
-      : <>Eres parte de la comunidad. ¿Quieres tu propia página de fotógrafo con reservas? <Link href="/fotografos/empezar/">Arma tu sitio</Link>.</>;
-  return <p className="fx-nota-panel">{t}</p>;
+const estados: Record<string, string> = {
+  nuevo: "En revisión", contactado: "En revisión", pago: "Configurando", configurando: "Configurando",
+  publicado: "Publicada", activo: "Activo", cancelado: "Cancelado",
+};
+
+// Lo que tiene la persona: su membresía (siempre) y lo que activó encima, con el siguiente paso de cada cosa.
+function Membresia({ yo }: { yo: Yo }) {
+  const f = yo.servicios?.fotografos;
+  const l = yo.servicios?.locaciones;
+  const vivo = (x?: Servicio) => x && x.estado !== "cancelado";
+  return (
+    <section className="fx-membresia" aria-label="Tu membresía">
+      <div className="fx-memb fx-memb-base is-on">
+        <span className="fx-memb-t">Tu membresía · Comunidad</span>
+        <b>Miembro ✓</b>
+        <span className="fx-muted fx-small">Tus spots, tus fotos con tu crédito y tus redes verificadas.</span>
+      </div>
+      <p className="fx-memb-extra">Complementos</p>
+      <div className={`fx-memb${vivo(f) ? " is-on" : ""}`}>
+        <span className="fx-memb-t">+ Mi página</span>
+        {vivo(f) ? <>
+          <b>{estados[f!.estado] ?? f!.estado}</b>
+          <span className="fx-muted fx-small">{yo.panel ? "Edítala en las pestañas de abajo." : "Te contactamos para el pago; aquí se habilita tu panel."}</span>
+        </> : <>
+          <b>Sin activar</b>
+          <Link href="/fotografos/empezar/" className="fx-small">Arma tu sitio con dominio y reservas →</Link>
+        </>}
+      </div>
+      <div className={`fx-memb${vivo(l) ? " is-on" : ""}`}>
+        <span className="fx-memb-t">+ Mi espacio en renta</span>
+        {vivo(l) ? <>
+          <b>{estados[l!.estado] ?? l!.estado}{l!.nombre && <span className="fx-muted"> · {l!.nombre}</span>}</b>
+          <span className="fx-muted fx-small">Las solicitudes de reserva te llegan por correo.</span>
+        </> : <>
+          <b>Sin activar</b>
+          <Link href="/fotografos/publicar-locacion/" className="fx-small">Renta tu azotea, terraza o estudio →</Link>
+        </>}
+      </div>
+    </section>
+  );
 }
 
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
@@ -122,12 +157,12 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button className="fx-btn fx-btn-ghost" onClick={salir}>Salir</button>
         </div>
       </div>
+      <Membresia yo={yo} />
       <div className="fx-tabs" role="tablist">
         {tabs.map(([id, txt, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
-      {!yo.panel && <AvisoSinPanel yo={yo} />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}

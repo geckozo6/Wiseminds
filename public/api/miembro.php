@@ -6,7 +6,7 @@ require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
 header('Cache-Control: public, max-age=120');
 $slug = (string)($_GET['s'] ?? '');
-$q = $pdo->prepare("SELECT * FROM clientes WHERE slug = ? AND estado <> 'cancelado'");
+$q = $pdo->prepare("SELECT c.*, " . SQL_PAGINA . " AS pagina_slug FROM clientes c WHERE c.slug = ? AND c.estado <> 'cancelado'");
 $q->execute([$slug]);
 $c = $q->fetch();
 if (!$c) responder(404, ['ok' => false, 'error' => 'perfil']);
@@ -25,7 +25,7 @@ if ($filas) {
   foreach ($pdo->query("SELECT id, nombre, slug FROM spots WHERE id IN ($ids)")->fetchAll() as $s) $nombres[(int)$s['id']] = $s;
 }
 $fotos = array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[(int)$f['spot_id']]['nombre'] ?? '', 'slug' => $nombres[(int)$f['spot_id']]['slug'] ?? ''], $filas);
-$pagina = $c['sector'] === 'fotografos' && in_array($c['estado'], ESTADOS_PUBLICOS, true) ? '/f/' . $c['slug'] . '/' : '';
+$pagina = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : '';
 $hay = $spots || $fotos || ligas_de($pdo, $id);
 responder(200, ['ok' => true, 'perfil' => [
   'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''), 'slug' => $c['slug'],

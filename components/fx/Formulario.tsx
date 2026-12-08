@@ -3,6 +3,7 @@ import Cuestionario from "@/components/sl/Cuestionario";
 import { Encabezado, Pie } from "./Marco";
 import { money } from "@/lib/site";
 import { sector } from "@/lib/sitiolisto";
+import AvisoMiembro from "./AvisoMiembro";
 
 // Página dedicada a un solo formulario, para que no se confunda el de fotógrafos con el de dueños de locaciones.
 // Cada uno tiene su color: fotógrafos en ámbar sobre oscuro; dueños en verde sobre crema.
@@ -46,6 +47,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
               <br />¿Ya te registraste? No llenes esto otra vez: <Link href="/fotografos/cuenta/">entra a tu panel →</Link>
             </p>
           </header>
+          <AvisoMiembro />
           <p className="fx-muted fx-small">Lo que escribes se guarda en este navegador hasta que lo envías.</p>
           <Cuestionario id={tipo} />
         </div>

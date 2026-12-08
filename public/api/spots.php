@@ -6,7 +6,7 @@ $pdo = exigir_db();
 header('Cache-Control: public, max-age=120');
 $slug = (string)($_GET['s'] ?? '');
 if ($slug !== '') {
-  $q = $pdo->prepare("SELECT s.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.slug = ?");
+  $q = $pdo->prepare("SELECT s.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, " . SQL_PAGINA . " AS pagina_slug FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.slug = ?");
   $q->execute([$slug]);
   $s = $q->fetch();
   // El admin puede ver la vista previa de un spot que aún no se publica.
