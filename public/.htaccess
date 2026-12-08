@@ -26,3 +26,9 @@
 
 # Página de error propia.
 ErrorDocument 404 /404.html
+
+# Páginas de fotógrafos: /f/<nombre>/ muestra la plantilla, que se llena desde /api/publico.php.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^f/([a-z0-9-]+)/?$ /fotografos/perfil/index.html [L]
+</IfModule>

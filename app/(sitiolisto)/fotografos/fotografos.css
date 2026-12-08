@@ -178,3 +178,27 @@ body:has(.fx) { background: #0c0a09; }
 .pv-reglas { margin: 4px 0 14px; padding-left: 18px; font-size: 0.85rem; }
 .pv-locaciones .pv-facts { background: color-mix(in srgb, var(--p-ink) 10%, transparent); }
 @media (max-width: 700px) { .fx-hero::after { background: linear-gradient(180deg, rgba(0,0,0,.2) 20%, rgba(12,10,9,.55) 45%, rgba(12,10,9,.95) 100%); } }
+
+/* Panel del fotógrafo */
+.fx-pad { padding: 140px 0; }
+.fx-login { max-width: 460px; margin: 40px auto 80px; display: grid; gap: 24px; }
+.fx-form { max-width: 720px; }
+.fx-form-actions { display: flex; align-items: center; gap: 16px; }
+.fx-drop { display: grid; gap: 6px; place-items: center; text-align: center; border: 1.5px dashed var(--sl-input); border-radius: 16px; padding: 40px 20px; cursor: pointer; }
+.fx-drop:hover { border-color: var(--sl-accent); }
+.fx-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fx-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.fx-fotos figure { margin: 0; border-radius: 12px; overflow: hidden; background: var(--sl-surface); border: 1px solid var(--sl-line); }
+.fx-fotos figure.is-portada { border-color: var(--sl-accent); }
+.fx-fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.fx-fotos figcaption { display: flex; justify-content: space-between; padding: 8px 10px; font-size: 0.8rem; }
+.fx-fotos figcaption span { color: var(--sl-accent); }
+.fx-fotos button { background: none; border: 0; color: var(--sl-muted); font: inherit; cursor: pointer; padding: 0; }
+.fx-fotos button:hover { color: var(--sl-ink); }
+
+/* Página pública del fotógrafo */
+.fx-hero-perfil { min-height: max(560px, 85svh); }
+.fx-masonry { columns: 3 320px; column-gap: 14px; }
+.fx-masonry img { width: 100%; margin-bottom: 14px; border-radius: 10px; break-inside: avoid; }
+.fx-facts-col { grid-template-columns: 1fr; margin: 0; }
+.fx-preview-bar { position: fixed; z-index: 40; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--sl-accent); color: var(--sl-accent-ink); padding: 8px 16px; border-radius: 999px; font-size: 0.85rem; margin: 0; }
