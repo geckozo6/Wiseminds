@@ -5,8 +5,9 @@
 export const sl = {
   name: "Sitio Listo",
   domain: "sitiolisto.mx", // Aún no comprado.
-  // Adónde se envían las respuestas (Formspree, Tally…). Vacío = prototipo: solo se guardan en el navegador.
-  formEndpoint: "",
+  // Adónde se envían las respuestas: script PHP en el mismo hosting (public/api/solicitud.php).
+  // Vacío = prototipo: solo se guardan en el navegador.
+  formEndpoint: "/api/solicitud.php",
   contactEmail: "contacto@wiseminds.mx",
 };
 

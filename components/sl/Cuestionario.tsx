@@ -17,6 +17,9 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
   const [d, setD] = useState<Datos>(conPlantilla ? { plantilla: s.plantillas[0].id } : {});
   const [paso, setPaso] = useState(0);
   const [enviado, setEnviado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  const [trampa, setTrampa] = useState("");
 
   useEffect(() => {
     try {
@@ -60,10 +63,18 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
   );
 
   const enviar = async () => {
-    if (sl.formEndpoint) {
-      await fetch(sl.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ sector: id, ...d }) });
+    setError("");
+    if (!sl.formEndpoint) return setEnviado(true);
+    setEnviando(true);
+    try {
+      const r = await fetch(sl.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ sector: id, ...d, sitio_web: trampa }) });
+      if (!r.ok) throw new Error(String(r.status));
+      setEnviado(true);
+    } catch (e) {
+      setError(String(e).includes("429") ? "Recibimos varios envíos desde aquí. Intenta en una hora." : "No se pudo enviar.");
+    } finally {
+      setEnviando(false);
     }
-    setEnviado(true);
   };
 
   const actual = s.pasos[paso];
@@ -134,7 +145,9 @@ export default function Cuestionario({ id }: { id: Sector["id"] }) {
               ) : (
                 <>
                   <p className="q-legal">Al enviar aceptas el <a href="/aviso-de-privacidad/" target="_blank">aviso de privacidad</a>.</p>
-                  <button type="button" className="sl-btn sl-btn-primary" disabled={avance < 100} onClick={enviar}>Enviar mis datos</button>
+                  <label className="q-trampa" aria-hidden="true">No llenar<input tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} /></label>
+                  <button type="button" className="sl-btn sl-btn-primary" disabled={avance < 100 || enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar mis datos"}</button>
+                  {error && <p className="q-alert" role="alert">{error} Escríbenos a <a href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a>.</p>}
                 </>
               )}
             </div>

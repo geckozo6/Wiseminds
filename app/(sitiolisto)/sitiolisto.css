@@ -176,3 +176,4 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .pv-galeria .pv-shot { filter: grayscale(1); }
 .pv-fotografos .pv-facts { background: color-mix(in srgb, var(--p-ink) 10%, transparent); }
 .q-legal { font-size: 0.85rem; color: var(--sl-muted); }
+.q-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
