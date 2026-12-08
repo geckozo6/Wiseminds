@@ -36,7 +36,7 @@ export default function SpotsBo() {
     return !!j?.ok;
   };
   if (!d) return <p className="sl-muted">Cargando…</p>;
-  const pendientes = d.spots.filter((s) => s.estado === "pendiente" || s.borrarPedido);
+  const pendientes = d.spots.filter((s) => s.estado === "pendiente" || s.borrarPedido || (s.reportes ?? 0) > 0);
 
   return (
     <div>
@@ -85,6 +85,7 @@ function Todos({ spots, abierto, setAbierto, accion, subir }: { spots: SpotBo[];
           <option value="">Todos los estados</option>{["publicado", "pendiente", "rechazado", "oculto"].map((x) => <option key={x}>{x}</option>)}
         </select>
         {sinUbicacion > 0 && <span className="sl-muted">{sinUbicacion} sin ubicación</span>}
+        <Completar spots={spots} accion={accion} />
       </div>
       <table className="bo-tabla">
         <thead><tr><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Fotos</th><th>Estado</th></tr></thead>
@@ -92,7 +93,7 @@ function Todos({ spots, abierto, setAbierto, accion, subir }: { spots: SpotBo[];
           {lista.map((s) => (
             <Fragment key={s.id}>
               <tr onClick={() => setAbierto(abierto === s.id ? null : s.id)} className="bo-fila">
-                <td>{s.nombre}{s.lat === null && " ⚠"}</td><td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td>
+                <td>{s.destacado && "★ "}{s.nombre}{s.lat === null && " ⚠"}{(s.reportes ?? 0) > 0 && " · reportado"}</td><td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td>
                 <td>{categorias[s.categoria] ?? "—"}</td><td>{s.fotos.length || "—"}</td><td>{s.estado}</td>
               </tr>
               {abierto === s.id && <tr><td colSpan={5}><Editor s={s} accion={accion} subir={subir} /></td></tr>}
@@ -123,6 +124,15 @@ function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, un
           <div className="bo-acciones">
             <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "resolver_borrado", id: s.id, decision: "ocultar", motivo: "" })}>Quitarlo del mapa</button>
             <button className="sl-btn sl-btn-ghost" onClick={() => { const m = prompt("Mensaje para quien lo pidió (opcional):"); if (m !== null) accion({ accion: "resolver_borrado", id: s.id, decision: "mantener", motivo: m }); }}>Mantenerlo</button>
+          </div>
+        </div>
+      )}
+      {(s.reportes ?? 0) > 0 && (
+        <div className="bo-pedido">
+          <b>{s.reportes} {s.reportes === 1 ? "persona reporta" : "personas reportan"} que este spot cerró o tiene restricciones.</b> Revísalo y ocúltalo si ya no se puede usar.
+          <div className="bo-acciones">
+            <button className="sl-btn sl-btn-primary" onClick={() => estado("ocultar")}>Ocultarlo</button>
+            <button className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "limpiar_reportes", id: s.id })}>Sigue bien: quitar reportes</button>
           </div>
         </div>
       )}
@@ -170,6 +180,7 @@ function Editor({ s, accion, subir }: { s: SpotBo; accion: (b: Record<string, un
         {s.estado !== "publicado" && <button className="sl-btn sl-btn-primary" onClick={() => estado("aprobar")}>Aprobar y publicar</button>}
         {s.estado === "pendiente" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("rechazar")}>Rechazar</button>}
         {s.estado === "publicado" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("ocultar")}>Ocultar</button>}
+        {s.estado === "publicado" && <button className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "destacar", id: s.id, valor: !s.destacado })}>{s.destacado ? "★ Quitar de destacado" : "☆ Destacar en portada"}</button>}
       </div>
     </div>
   );
@@ -283,5 +294,55 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
         </>
       )}
     </div>
+  );
+}
+
+// Tipo de spot sugerido por el nombre (solo se usa si el spot no tiene tipo; el admin lo puede cambiar).
+const PISTAS: [RegExp, string][] = [
+  [/cenote|playa|laguna|lago|r[ií]o|cascada|salto|presa|manantial|balneario|bah[ií]a|isla|poza|ojo de agua/i, "playa"],
+  [/mirador|cerro|pe[ñn]a|volc[aá]n|monta[ñn]a|cumbre|nevado/i, "mirador"],
+  [/mural|graffiti|arte urbano|galer[ií]a/i, "arte"],
+  [/catedral|bas[ií]lica|templo|iglesia|parroquia|santuario|monumento|universidad|faro|torre|hotel|convento|ex ?convento|hacienda|museo|palacio|teatro|acueducto|zona arqueol|pir[aá]mide|ruinas|biblioteca|capilla|edificio/i, "arquitectura"],
+  [/bosque|parque nacional|reserva|ca[ñn]|barranca|grutas?|cueva|desierto|dunas?|jard[ií]n bot|selva|valle|sierra/i, "naturaleza"],
+  [/pueblo|villa |real de|barrio/i, "pueblo"],
+  [/calle|callej[oó]n|cjon\.?|avenida|paseo|plaza|parque|glorieta|^centro|centro$|mercado|puente|centro hist|malec[oó]n|z[oó]calo|kiosko|estaci[oó]n/i, "urbano"],
+];
+const tipoPorNombre = (n: string) => PISTAS.find(([r]) => r.test(n))?.[1] ?? "";
+
+// Completa en lote ciudad y estado (OpenStreetMap, desde tu navegador: 1 por segundo) y sugiere el tipo por el nombre.
+function Completar({ spots, accion }: { spots: SpotBo[]; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const [progreso, setProgreso] = useState("");
+  const faltan = spots.filter((s) => s.lat !== null && (!s.entidad || !s.categoria));
+  if (!faltan.length && !progreso) return null;
+  const correr = async () => {
+    if (!confirm(`Voy a completar ${faltan.length} spots. Tarda cerca de ${Math.ceil(faltan.filter((s) => !s.entidad).length * 1.1 / 60)} min; no cierres esta pestaña.`)) return;
+    let tanda: Record<string, unknown>[] = [];
+    let sinTipo = 0;
+    for (let i = 0; i < faltan.length; i++) {
+      const s = faltan[i];
+      setProgreso(`Completando ${i + 1} de ${faltan.length}…`);
+      let ciudad = "", entidad = "";
+      if (!s.entidad) {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=es&lat=${s.lat}&lon=${s.lng}`);
+          const a = (await r.json()).address ?? {};
+          ciudad = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county ?? "";
+          entidad = entidadDe(a.state ?? "");
+        } catch { /* sigue */ }
+        await new Promise((ok) => setTimeout(ok, 1100));
+      }
+      const categoria = s.categoria ? "" : tipoPorNombre(s.nombre);
+      if (!s.categoria && !categoria) sinTipo++;
+      tanda.push({ id: s.id, ciudad, entidad, categoria });
+      if (tanda.length === 20 || i === faltan.length - 1) { await accion({ accion: "completar", filas: tanda }); tanda = []; }
+    }
+    setProgreso(`Listo.${sinTipo ? ` ${sinTipo} spots quedaron sin tipo: no se pudo adivinar por el nombre, ponlo a mano.` : ""}`);
+  };
+  return (
+    <span className="bo-completar">
+      {progreso ? <span className="sl-muted">{progreso}</span> : (
+        <button className="sl-btn sl-btn-ghost" onClick={correr}>Completar lo que falta ({faltan.filter((s) => !s.entidad).length} sin estado, {faltan.filter((s) => !s.categoria).length} sin tipo)</button>
+      )}
+    </span>
   );
 }

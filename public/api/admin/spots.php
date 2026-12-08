@@ -6,8 +6,10 @@ require dirname(__DIR__) . '/inc/base.php';
 $pdo = exigir_db();
 exigir_admin($pdo);
 $lista = function () use ($pdo): array {
-  $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id
-    ORDER BY s.borrar_pedido IS NOT NULL DESC, s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
+  $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos,
+      (SELECT COUNT(*) FROM spot_datos x WHERE x.spot_id = s.id AND x.campo = 'sigue' AND x.valor <> 'abierto') AS reportes
+    FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id
+    ORDER BY s.borrar_pedido IS NOT NULL DESC, reportes > 0 DESC, s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
   // Todas las fotos vigentes (aprobadas y pendientes), agrupadas por spot, con su autor.
   $porSpot = [];
   foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada'" . ORDEN_FOTOS_SPOT)->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f, true);
@@ -15,7 +17,7 @@ $lista = function () use ($pdo): array {
   $nombres = array_column($spots, 'nombre', 'id');
   return [
     'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s, true), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
-      'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'],
+      'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'], 'reportes' => (int)$s['reportes'],
       'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
     'fotos' => array_map(fn($f) => foto_spot($f, true) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
   ];
@@ -44,6 +46,15 @@ if ($accion === 'editar') {
   if ($err) responder(400, ['ok' => false, 'error' => $err]);
   $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=? WHERE id=?')
     ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $s['id']]);
+} elseif ($accion === 'destacar') {
+  // Spot destacado: sale primero en el mapa y en la portada. Solo uno a la vez.
+  $s = $spot((int)($d['id'] ?? 0));
+  $pdo->exec('UPDATE spots SET destacado = 0');
+  if (!empty($d['valor'])) $pdo->prepare('UPDATE spots SET destacado = 1 WHERE id = ?')->execute([$s['id']]);
+} elseif ($accion === 'limpiar_reportes') {
+  // El admin revisó que el spot sigue bien: se quitan los reportes de cerrado o restringido.
+  $s = $spot((int)($d['id'] ?? 0));
+  $pdo->prepare("DELETE FROM spot_datos WHERE spot_id = ? AND campo = 'sigue' AND valor <> 'abierto'")->execute([$s['id']]);
 } elseif (in_array($accion, ['aprobar', 'rechazar', 'ocultar'], true)) {
   $s = $spot((int)($d['id'] ?? 0));
   if ($accion === 'aprobar' && ($s['lat'] === null || $s['lng'] === null)) responder(400, ['ok' => false, 'error' => 'ubicacion']);
@@ -86,6 +97,15 @@ if ($accion === 'editar') {
     $ok++;
   }
   if (!$ok) responder(400, ['ok' => false, 'error' => 'tipo']);
+} elseif ($accion === 'completar') {
+  // Llenar en lote lo que falta (ciudad, estado, tipo) sin pisar lo que ya tiene cada spot: {filas: [{id, ciudad, entidad, categoria}]}.
+  $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 100);
+  $up = $pdo->prepare("UPDATE spots SET ciudad = IF(COALESCE(ciudad, '') = '', ?, ciudad), entidad = IF(COALESCE(entidad, '') = '', NULLIF(?, ''), entidad), categoria = IF(COALESCE(categoria, '') = '', NULLIF(?, ''), categoria) WHERE id = ?");
+  foreach ($filas as $f) {
+    if (!is_array($f)) continue;
+    $up->execute([mb_substr(trim((string)($f['ciudad'] ?? '')), 0, 80), in_array($f['entidad'] ?? '', ENTIDADES, true) ? $f['entidad'] : '',
+      in_array($f['categoria'] ?? '', CATEGORIAS, true) ? $f['categoria'] : '', (int)($f['id'] ?? 0)]);
+  }
 } elseif ($accion === 'importar') {
   // Filas ya revisadas en el navegador: {nombre, nota, lat, lng, ciudad, entidad, google}. Se publican directo (las curó el admin).
   $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 500);

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
+import { fx } from "@/lib/fotografos";
 
 export const dynamic = "force-static";
 
@@ -28,6 +29,7 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow },
       { userAgent: aiBots, allow: "/", disallow },
     ],
-    sitemap: `${site.url}/sitemap.xml`,
+    // El sitemap de spots solo se anuncia cuando Hora Dorada se abre a Google (fx.indexar).
+    sitemap: fx.indexar ? [`${site.url}/sitemap.xml`, `${site.url}/sitemap-spots.xml`] : `${site.url}/sitemap.xml`,
   };
 }

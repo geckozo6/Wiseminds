@@ -6,6 +6,10 @@ export const fx = {
   name: "Hora Dorada", // Provisional, sin dominio comprado.
   domain: "horadorada.mx", // Provisional.
   anticipo: 50, // % que se paga al reservar una locación (propuesta).
+  // Interruptor de Google para todo /fotografos/. Mientras sea false, ninguna página se indexa.
+  // Al cambiarlo a true: también cambiar INDEXAR_FX en public/api/inc/base.php (fichas de spot y sitemap).
+  indexar: false,
+  descripcion: "Comunidad de fotógrafos en México: mapa de spots para fotografiar, páginas con reservas y espacios en renta por hora.",
 };
 
 export type Perfil = { slug: string; name: string; specialty: string; city: string; img: string; alt: string; desde: number };

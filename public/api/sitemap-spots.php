@@ -1,0 +1,17 @@
+<?php
+// Sitemap de Hora Dorada: mapa, top, páginas por estado y por tipo (solo las que tienen spots) y cada spot publicado.
+declare(strict_types=1);
+require __DIR__ . '/inc/base.php';
+$pdo = exigir_db();
+header('Content-Type: application/xml; charset=utf-8');
+header('Cache-Control: public, max-age=3600');
+$b = url_base() . '/fotografos/spots/';
+$urls = [[$b, null, '0.9'], [$b . 'top/', null, '0.5']];
+foreach ($pdo->query("SELECT entidad, COUNT(*) n, MAX(actualizado) u FROM spots WHERE estado = 'publicado' AND entidad <> '' GROUP BY entidad")->fetchAll() as $r) $urls[] = [$b . 'en/' . slug_de($r['entidad']) . '/', $r['u'], '0.7'];
+foreach ($pdo->query("SELECT categoria, COUNT(*) n, MAX(actualizado) u FROM spots WHERE estado = 'publicado' AND categoria IN ('" . implode("','", CATEGORIAS) . "') AND categoria <> 'otro' GROUP BY categoria")->fetchAll() as $r) $urls[] = [$b . 'tipo/' . $r['categoria'] . '/', $r['u'], '0.6'];
+foreach ($pdo->query("SELECT slug, actualizado FROM spots WHERE estado = 'publicado' ORDER BY id")->fetchAll() as $r) $urls[] = [$b . $r['slug'] . '/', $r['actualizado'], '0.6'];
+echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+foreach ($urls as [$loc, $mod, $pri]) {
+  echo '  <url><loc>' . htmlspecialchars($loc, ENT_XML1) . '</loc>' . ($mod ? '<lastmod>' . substr((string)$mod, 0, 10) . '</lastmod>' : '') . "<priority>$pri</priority></url>\n";
+}
+echo "</urlset>\n";

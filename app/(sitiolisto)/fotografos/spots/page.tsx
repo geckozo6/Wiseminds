@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ExplorarSpots from "@/components/fx/ExplorarSpots";
+import LigasSpots from "@/components/fx/LigasSpots";
 import { Encabezado, Pie } from "@/components/fx/Marco";
 import { fx, locaciones } from "@/lib/fotografos";
 
@@ -23,10 +24,12 @@ export default function Page() {
               <p className="fx-lead fx-lead-dark">Lugares que comparten fotógrafos de todo México, con fotos reales y tips de luz. Y espacios que se rentan por hora.</p>
             </div>
             <div className="fx-detail-actions">
+              <Link href="/fotografos/spots/top/" className="fx-btn fx-btn-ghost">Top de la comunidad</Link>
               <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-accent">+ Comparte un spot</Link>
             </div>
           </div>
           <ExplorarSpots rentas={locaciones.map(({ slug, name, zona, lat, lng, img }) => ({ slug, name, zona, lat, lng, img }))} />
+          <LigasSpots />
         </div>
       </main>
       <Pie />

@@ -11,11 +11,11 @@ const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div c
 export type Renta = { slug: string; name: string; zona: string; lat: number; lng: number; img: string };
 
 // Mapa de spots: los de la comunidad (desde la base) y los espacios en renta (de la página).
-export default function ExplorarSpots({ rentas }: { rentas: Renta[] }) {
+export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[]; inicial?: { entidad?: string; cat?: string } }) {
   const [spots, setSpots] = useState<Spot[] | null>(null);
   const [tipo, setTipo] = useState<"todos" | "libre" | "renta">("todos");
-  const [entidad, setEntidad] = useState("");
-  const [cat, setCat] = useState("");
+  const [entidad, setEntidad] = useState(inicial.entidad ?? "");
+  const [cat, setCat] = useState(inicial.cat ?? "");
   const [q, setQ] = useState("");
   useEffect(() => {
     fetch("/api/spots.php").then((r) => r.json()).then((j) => setSpots(j.ok ? j.spots : [])).catch(() => setSpots([]));
@@ -29,7 +29,15 @@ export default function ExplorarSpots({ rentas }: { rentas: Renta[] }) {
     ...(tipo !== "renta" ? libres.map((s) => ({ id: `s${s.id}`, lat: s.lat!, lng: s.lng!, tipo: "libre" as const, titulo: s.nombre, sub: [s.ciudad, s.entidad].filter(Boolean).join(", "), href: `/fotografos/spots/${s.slug}/`, mini: s.mini })) : []),
     ...(tipo !== "libre" ? enRenta.map((r) => ({ id: `r${r.slug}`, lat: r.lat, lng: r.lng, tipo: "renta" as const, titulo: r.name, sub: r.zona, href: `/fotografos/locaciones/${r.slug}/`, mini: r.img })) : []),
   ], [libres, enRenta, tipo]);
-  const usadas = useMemo(() => [...new Set((spots ?? []).map((s) => s.entidad).filter(Boolean))].sort(), [spots]);
+  const destacado = inicial.entidad || inicial.cat ? undefined : spots?.find((s) => s.destacado);
+  // Una página de estado o tipo sin spots no debe aparecer en Google (contenido vacío).
+  const vacia = spots !== null && (inicial.entidad || inicial.cat) && !spots.some((s) => (!inicial.entidad || s.entidad === inicial.entidad) && (!inicial.cat || s.categoria === inicial.cat));
+  useEffect(() => {
+    if (!vacia) return;
+    const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex"; document.head.appendChild(m);
+    return () => m.remove();
+  }, [vacia]);
+  const usadas = useMemo(() => [...new Set([...(spots ?? []).map((s) => s.entidad), inicial.entidad ?? ""].filter(Boolean))].sort(), [spots, inicial.entidad]);
 
   return (
     <>
@@ -43,6 +51,12 @@ export default function ExplorarSpots({ rentas }: { rentas: Renta[] }) {
         <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Tipo de lugar"><option value="">Todo tipo de lugar</option>{Object.entries(categorias).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input type="search" placeholder="Buscar spot o ciudad" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
       </div>
+      {destacado && !entidad && !cat && !q && (
+        <Link href={`/fotografos/spots/${destacado.slug}/`} className="fx-destacado fx-destacado-ancho">
+          {destacado.mini && <img src={destacado.mini} alt="" loading="lazy" />}
+          <span><small>Spot destacado</small><b>{destacado.nombre}</b><span className="fx-muted fx-small">{[destacado.ciudad, destacado.entidad].filter(Boolean).join(", ")}</span></span>
+        </Link>
+      )}
       <Mapa puntos={puntos} alto="68vh" />
       {spots === null ? <p className="fx-muted">Cargando spots…</p> : puntos.length === 0 ? (
         <p className="fx-empty">No hay spots con esos filtros.</p>

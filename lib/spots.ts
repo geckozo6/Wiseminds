@@ -2,7 +2,7 @@
 export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
-  mini?: string; fotos?: number | SpotFoto[]; autor?: { nombre: string; url: string }; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean;
+  mini?: string; fotos?: number | SpotFoto[]; autor?: { nombre: string; url: string }; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
 };
 export type SpotFoto = { id: number; url: string; mini: string; ancho: number; alto: number; estado: string; autor: { nombre: string; url: string } };
 
@@ -20,3 +20,33 @@ export const errSpot: Record<string, string> = {
 };
 
 export const comoLlegar = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
+// Datos prácticos que aporta la comunidad (mismo catálogo que DATOS_SPOT en el servidor).
+export const datosSpot: { campo: string; titulo: string; opciones?: Record<string, string>; ayuda?: string }[] = [
+  { campo: "sigue", titulo: "¿Sigue abierto?", opciones: { abierto: "Sigue abierto", restringido: "Con restricciones", cerrado: "Ya cerró / no se puede" } },
+  { campo: "acceso", titulo: "Acceso", opciones: accesos },
+  { campo: "dron", titulo: "Dron", opciones: { si: "Se puede volar", permiso: "Solo con permiso", no: "No se permite" } },
+  { campo: "mejor_hora", titulo: "Mejor hora", opciones: luces },
+  { campo: "horario", titulo: "Horario", ayuda: "Ej. Mar a dom, 9:00 a 18:00" },
+];
+export type DatoComunidad = { valor: string; votos: number; total: number; fecha: string };
+export type ComunidadSpot = {
+  sesion: boolean; marcas: { quiero: number; fui: number }; mias: string[];
+  datos: Record<string, DatoComunidad>; misDatos: Record<string, string>;
+};
+export type Insignia = { id: string; nombre: string; detalle: string };
+export type Contribuidor = { id: number; nombre: string; url: string; spots: number; fotos: number; datos: number; puntos: number; insignias: Insignia[] };
+
+// Igual que slug_de() en el servidor: «Ciudad de México» -> «ciudad-de-mexico».
+export const slugDe = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Texto de cada tipo de spot para su página (/fotografos/spots/tipo/<tipo>/).
+export const textoTipo: Record<string, { titulo: string; intro: string }> = {
+  urbano: { titulo: "Spots urbanos para fotografiar", intro: "Calles, callejones, puentes y rincones de ciudad con buena luz y fondos con carácter. Ideales para retrato, moda y sesiones casuales." },
+  naturaleza: { titulo: "Spots de naturaleza para fotografiar", intro: "Bosques, cascadas, cañones y paisajes abiertos. Lugares para sesiones al aire libre, paisaje y fotografía de viaje." },
+  arte: { titulo: "Murales y arte urbano para fotografiar", intro: "Muros pintados, arte urbano y fachadas de color que funcionan como fondo para retrato, moda y contenido para redes." },
+  arquitectura: { titulo: "Arquitectura para fotografiar", intro: "Edificios, iglesias, haciendas y espacios con líneas y texturas que vale la pena encuadrar." },
+  playa: { titulo: "Playas, cenotes y agua para fotografiar", intro: "Playas, lagunas, cenotes y ríos. Spots para sesiones con agua, atardeceres y fotografía de viaje." },
+  mirador: { titulo: "Miradores para fotografiar", intro: "Puntos altos con vista abierta: los mejores para amaneceres, atardeceres y paisaje." },
+  pueblo: { titulo: "Pueblos para fotografiar", intro: "Pueblos con calles empedradas, fachadas de color y vida local. Buenos para retrato, boda y fotografía documental." },
+};

@@ -93,6 +93,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
           })}
         </ul>
       )}
+      <Guardados />
       <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
       <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
       {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
@@ -170,6 +171,39 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
           <label className="fx-check fx-small"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> Las fotos son mías y doy permiso de mostrarlas en Hora Dorada.</label>
         </div>
       )}
+    </section>
+  );
+}
+
+// Spots que la persona marcó como «Quiero ir» o «Ya fui».
+function Guardados() {
+  const [g, setG] = useState<{ quiero: Spot[]; fui: Spot[] } | null>(null);
+  useEffect(() => {
+    fetch("/api/spot-comunidad.php?guardados=1", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then(setG).catch(() => {});
+  }, []);
+  if (!g) return null;
+  const lista = (titulo: string, spots: Spot[], vacio: string) => (
+    <div>
+      <h4>{titulo} <span className="fx-muted fx-small">({spots.length})</span></h4>
+      {spots.length === 0 ? <p className="fx-muted fx-small">{vacio}</p> : (
+        <ul className="fx-guardados">
+          {spots.map((s) => (
+            <li key={s.id}>
+              <Link href={`/fotografos/spots/${s.slug}/`}>
+                {s.mini ? <img src={s.mini} alt="" loading="lazy" /> : <span className="fx-spot-sinfoto" />}
+                <b>{s.nombre}</b><span className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  return (
+    <section className="fx-guardados-wrap">
+      <h3 className="fx-h4">Guardados</h3>
+      {lista("Quiero ir", g.quiero, "Marca «Quiero ir» en cualquier spot del mapa para tenerlo aquí.")}
+      {lista("Ya fui", g.fui, "Marca «Ya fui» en los spots donde ya fotografiaste.")}
     </section>
   );
 }

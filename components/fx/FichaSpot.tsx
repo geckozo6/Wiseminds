@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { accesos, categorias, comoLlegar, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
+import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
 
@@ -33,6 +34,8 @@ export default function FichaSpot() {
   if (s === undefined) return <p className="fx-muted">Cargando…</p>;
   if (s === null) return <div className="fx-empty"><p>No encontramos este spot.</p><Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link></div>;
   const lugar = [s.ciudad, s.entidad].filter(Boolean).join(", ");
+  // Quienes subieron fotos aquí y tienen página de fotógrafo publicada (sin repetir).
+  const fotografos = [...new Map(s.fotos.filter((f) => f.autor.url).map((f) => [f.autor.url, f.autor])).values()];
 
   const credito = (f: SpotFoto) => (f.autor.url ? <a href={f.autor.url}>{f.autor.nombre}</a> : f.autor.nombre);
   return (
@@ -48,7 +51,10 @@ export default function FichaSpot() {
             {s.fotos.length > 0 && <> · {s.fotos.length} {s.fotos.length === 1 ? "foto" : "fotos"} de {s.personas} {s.personas === 1 ? "persona" : "personas"}</>}
           </p>
         </div>
-        {s.lat !== null && <div className="fx-detail-actions"><a className="fx-btn fx-btn-light" href={comoLlegar(s.lat, s.lng!)} target="_blank" rel="noopener">Cómo llegar</a></div>}
+        <div className="fx-detail-actions fx-spot-botones">
+          {!previa && <MarcasSpot spot={s.id} />}
+          {s.lat !== null && <a className="fx-btn fx-btn-light" href={comoLlegar(s.lat, s.lng!)} target="_blank" rel="noopener">Cómo llegar</a>}
+        </div>
       </div>
       <div className="fx-detail-grid fx-spot-cuerpo">
         <div>
@@ -66,6 +72,13 @@ export default function FichaSpot() {
             </div>
           ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
           {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p></div>}
+          {fotografos.length > 0 && (
+            <div className="fx-spot-fotografos">
+              <h2 className="fx-h4">Fotógrafos que han trabajado aquí</h2>
+              <ul>{fotografos.map((a) => <li key={a.url}><a href={a.url}>{a.nombre}</a></li>)}</ul>
+              <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>
+            </div>
+          )}
           <SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} />
         </div>
         <aside className="fx-spot-lado">
@@ -75,6 +88,7 @@ export default function FichaSpot() {
             {s.acceso && <><dt>Acceso</dt><dd>{accesos[s.acceso]}{s.costo && ` · ${s.costo}`}</dd></>}
             {lugar && <><dt>Dónde</dt><dd>{lugar}</dd></>}
           </dl>
+          {!previa && <DatosComunidad spot={s.id} />}
         </aside>
       </div>
       {grande !== null && s.fotos[grande] && (

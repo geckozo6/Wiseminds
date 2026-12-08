@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '9';
+  $VERSION = '10';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -246,6 +246,19 @@ function migrar(PDO $pdo): void {
   }
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'orden'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN orden INT NOT NULL DEFAULT 0");
+  }
+  // v10: comunidad. Marcas por persona (quiero ir / ya fui), datos prácticos que aporta la comunidad y spot destacado.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_marcas (
+    cliente_id INT NOT NULL, spot_id INT NOT NULL, tipo VARCHAR(10) NOT NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (cliente_id, spot_id, tipo), KEY spot (spot_id, tipo)
+  ) DEFAULT CHARSET=utf8mb4");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_datos (
+    spot_id INT NOT NULL, cliente_id INT NOT NULL, campo VARCHAR(20) NOT NULL, valor VARCHAR(120) NOT NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (spot_id, cliente_id, campo), KEY campo (spot_id, campo)
+  ) DEFAULT CHARSET=utf8mb4");
+  if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'destacado'")->fetch()) {
+    $pdo->exec("ALTER TABLE spots ADD COLUMN destacado TINYINT(1) NOT NULL DEFAULT 0");
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -491,8 +504,16 @@ function slug_de(string $texto): string {
   return substr($t !== '' ? $t : 'spot', 0, 70);
 }
 
+// Interruptor de Google para Hora Dorada (va igual que fx.indexar en lib/fotografos.ts).
+const INDEXAR_FX = false;
+const NOMBRE_FX = 'Hora Dorada';
+
+// Rutas que ya usa el sitio bajo /fotografos/spots/: un spot no puede llamarse así.
+const SLUGS_RESERVADOS = ['agregar', 'ficha', 'en', 'tipo', 'top'];
+
 function slug_libre(PDO $pdo, string $nombre): string {
   $base = slug_de($nombre);
+  if (in_array($base, SLUGS_RESERVADOS, true)) $base .= '-spot';
   $q = $pdo->prepare('SELECT COUNT(*) FROM spots WHERE slug = ?');
   for ($i = 1; ; $i++) {
     $s = $i === 1 ? $base : "$base-$i";
@@ -543,8 +564,71 @@ function spot_publico(array $s): array {
     'lat' => $s['lat'] !== null ? (float)$s['lat'] : null, 'lng' => $s['lng'] !== null ? (float)$s['lng'] : null,
     'ciudad' => (string)$s['ciudad'], 'entidad' => (string)$s['entidad'], 'categoria' => (string)$s['categoria'],
     'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
-    'anonimo' => !empty($s['anonimo']),
+    'anonimo' => !empty($s['anonimo']), 'destacado' => !empty($s['destacado']),
   ];
+}
+
+// Datos prácticos que la comunidad aporta de cada spot: campo => valores válidos (null = texto libre corto).
+const DATOS_SPOT = [
+  'acceso' => ACCESOS,
+  'dron' => ['si', 'no', 'permiso'],
+  'mejor_hora' => LUCES,
+  'sigue' => ['abierto', 'restringido', 'cerrado'],
+  'horario' => null,
+];
+
+// Resumen de lo que dice la comunidad: por campo, el valor con más votos (o el texto más reciente) y cuántas personas opinaron.
+function datos_spot(PDO $pdo, int $spot): array {
+  $q = $pdo->prepare('SELECT campo, valor, COUNT(*) AS n, MAX(creado) AS ultimo FROM spot_datos WHERE spot_id = ? GROUP BY campo, valor ORDER BY campo, n DESC, ultimo DESC');
+  $q->execute([$spot]);
+  $r = [];
+  foreach ($q->fetchAll() as $d) {
+    if (!isset($r[$d['campo']])) $r[$d['campo']] = ['valor' => $d['valor'], 'votos' => (int)$d['n'], 'total' => 0, 'fecha' => substr((string)$d['ultimo'], 0, 10)];
+    $r[$d['campo']]['total'] += (int)$d['n'];
+  }
+  return $r;
+}
+
+// Puntos de la comunidad: spots publicados (no anónimos), fotos aprobadas y spots en los que aportó datos (1 por spot, para que no se inflen). $desde limita a un periodo.
+function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array {
+  $f = $desde ? ' AND x.creado >= ' . $pdo->quote($desde) : '';
+  $sql = "SELECT c.id, c.nombre, c.datos, c.slug, c.estado, c.sector,
+      (SELECT COUNT(*) FROM spots x WHERE x.cliente_id = c.id AND x.estado = 'publicado' AND x.anonimo = 0$f) AS spots,
+      (SELECT COUNT(*) FROM spot_fotos x JOIN spots s ON s.id = x.spot_id WHERE x.cliente_id = c.id AND x.estado = 'publicada' AND s.estado = 'publicado'
+         AND NOT (s.anonimo = 1 AND s.cliente_id = c.id)$f) AS fotos,
+      (SELECT COUNT(DISTINCT x.spot_id) FROM spot_datos x WHERE x.cliente_id = c.id$f) AS datos
+    FROM clientes c WHERE c.estado <> 'cancelado'
+    HAVING spots + fotos + datos > 0 ORDER BY spots * 10 + fotos * 3 + datos DESC, c.id LIMIT " . (int)$limite;
+  return array_map(function ($c) use ($pdo) {
+    $d = json_decode((string)$c['datos'], true) ?: [];
+    $url = $c['sector'] === 'fotografos' && in_array($c['estado'], ESTADOS_PUBLICOS, true) && $c['slug'] ? '/f/' . $c['slug'] . '/' : '';
+    return ['id' => (int)$c['id'], 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'url' => $url,
+      'spots' => (int)$c['spots'], 'fotos' => (int)$c['fotos'], 'datos' => (int)$c['datos'],
+      'puntos' => (int)$c['spots'] * 10 + (int)$c['fotos'] * 3 + (int)$c['datos'], 'insignias' => insignias($pdo, (int)$c['id'])];
+  }, $pdo->query($sql)->fetchAll());
+}
+
+// Insignias que se ganan aportando (se calculan, no se guardan). Los spots anónimos no cuentan en lo público.
+function insignias(PDO $pdo, int $cliente): array {
+  $q = $pdo->prepare("SELECT entidad, COUNT(*) AS n FROM spots WHERE cliente_id = ? AND estado = 'publicado' AND anonimo = 0 GROUP BY entidad ORDER BY n DESC");
+  $q->execute([$cliente]);
+  $porEstado = $q->fetchAll();
+  $spots = array_sum(array_map(fn($e) => (int)$e['n'], $porEstado));
+  $q = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' AND NOT (s.anonimo = 1 AND s.cliente_id = f.cliente_id)");
+  $q->execute([$cliente]);
+  $fotos = (int)$q->fetchColumn();
+  $q = $pdo->prepare('SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE cliente_id = ?');
+  $q->execute([$cliente]);
+  $datos = (int)$q->fetchColumn();
+  $r = [];
+  if ($spots >= 25) $r[] = ['id' => 'cartografo', 'nombre' => 'Cartógrafo', 'detalle' => '25 spots o más'];
+  elseif ($spots >= 10) $r[] = ['id' => 'explorador', 'nombre' => 'Explorador', 'detalle' => '10 spots o más'];
+  elseif ($spots >= 1) $r[] = ['id' => 'pionero', 'nombre' => 'Pionero', 'detalle' => 'Compartió su primer spot'];
+  foreach ($porEstado as $e) if ((int)$e['n'] >= 3 && $e['entidad']) $r[] = ['id' => 'local', 'nombre' => 'Guía de ' . $e['entidad'], 'detalle' => "{$e['n']} spots en {$e['entidad']}"];
+  if ($fotos >= 30) $r[] = ['id' => 'ojo', 'nombre' => 'Ojo de oro', 'detalle' => '30 fotos aprobadas o más'];
+  elseif ($fotos >= 10) $r[] = ['id' => 'lente', 'nombre' => 'Buen lente', 'detalle' => '10 fotos aprobadas o más'];
+  if ($datos >= 10) $r[] = ['id' => 'informante', 'nombre' => 'Informante', 'detalle' => 'Actualizó datos de 10 spots o más'];
+  return array_slice($r, 0, 5);
 }
 
 // Valida los campos de un spot que manda un miembro o el admin. Devuelve [datos, error].
