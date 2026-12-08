@@ -45,18 +45,33 @@ function db(): ?PDO {
   static $pdo = false;
   if ($pdo !== false) return $pdo;
   $c = config()['db'] ?? null;
-  if (!$c) return $pdo = null;
+  if (!is_array($c) || !isset($c['host'], $c['name'], $c['user'], $c['pass'])) {
+    $GLOBALS['db_error'] = 'config_db_incompleta';
+    return $pdo = null;
+  }
+  $paso = 'conexion';
   try {
     $pdo = new PDO("mysql:host={$c['host']};dbname={$c['name']};charset=utf8mb4", $c['user'], $c['pass'], [
       PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
       PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
       PDO::ATTR_EMULATE_PREPARES => false,
     ]);
+    $paso = 'zona_horaria';
     // Misma hora en MySQL y en PHP (Ciudad de México, sin horario de verano desde 2022).
     $pdo->exec("SET time_zone = '-06:00'");
+    $paso = 'esquema';
     migrar($pdo);
   } catch (Throwable $e) {
     error_log('wiseminds db: ' . $e->getMessage());
+    // Solo una categoría, nunca el mensaje (puede traer usuario o host).
+    $codigo = $e instanceof PDOException ? (int)($e->errorInfo[1] ?? $e->getCode()) : 0;
+    $GLOBALS['db_error'] = match (true) {
+      $codigo === 1045 => 'acceso_denegado',
+      $codigo === 1044 => 'sin_permiso_en_base',
+      $codigo === 1049 => 'base_inexistente',
+      $codigo === 2002 || $codigo === 2005 => 'host',
+      default => $paso . ($codigo ? '_' . $codigo : ''),
+    };
     $pdo = null;
   }
   return $pdo;
