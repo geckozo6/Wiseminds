@@ -80,7 +80,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '14';
+  $VERSION = '15';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -274,6 +274,19 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS spot_vistas (spot_id INT NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (spot_id, dia)) DEFAULT CHARSET=utf8mb4");
   $pdo->exec("CREATE TABLE IF NOT EXISTS spot_semana (semana CHAR(8) NOT NULL PRIMARY KEY, spot_id INT NOT NULL, criterio VARCHAR(12) NOT NULL,
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) DEFAULT CHARSET=utf8mb4");
+  // v15: fotos del hero de la portada, administrables. Las primeras vienen del sitio (img estática); las que sube el admin, de dir_datos()/hero.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS hero_fotos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, archivo VARCHAR(80) NOT NULL, lugar VARCHAR(120) NOT NULL DEFAULT '',
+    hora VARCHAR(40) NOT NULL DEFAULT '', alt VARCHAR(200) NOT NULL DEFAULT '', enfoque VARCHAR(20) NOT NULL DEFAULT '50,40', activa TINYINT(1) NOT NULL DEFAULT 1,
+    orden INT NOT NULL DEFAULT 0, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) DEFAULT CHARSET=utf8mb4");
+  if (!(int)$pdo->query('SELECT COUNT(*) FROM hero_fotos')->fetchColumn()) {
+    $q = $pdo->prepare('INSERT INTO hero_fotos (archivo, lugar, hora, alt, enfoque, orden) VALUES (?,?,?,?,?,?)');
+    foreach ([
+      ['/img/fotografos/hero-bernal.webp', 'Peña de Bernal, Querétaro', '7:12 p. m.', 'Atardecer sobre la Peña de Bernal y los techos del pueblo', '50,40'],
+      ['/img/fotografos/hero-reforma.webp', 'Ángel de la Independencia, Ciudad de México', '', 'El Ángel de la Independencia entre jacarandas y rascacielos de Reforma', '50,45'],
+      ['/img/fotografos/hero-calixtlahuaca.webp', 'Calixtlahuaca, Estado de México', '', 'Templo circular de piedra sobre una loma con pasto verde y cielo azul', '50,55'],
+      ['/img/fotografos/hero-reloj-floral.webp', 'Reloj floral, Zacatlán, Puebla', '', 'Reloj de flores rojas y verdes bajo un techo de luces de noche', '50,60'],
+    ] as $i => $h) $q->execute([...$h, $i]);
+  }
   // v14: encuadre de la miniatura («x,y,z»: centro en fracciones de la foto y zoom). La foto original no se recorta.
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'encuadre'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN encuadre VARCHAR(40) NULL");
@@ -919,28 +932,78 @@ function leer_encuadre(string $e): ?string {
   return round((float)$m[1], 4) . ',' . round((float)$m[2], 4) . ',' . round($z, 3);
 }
 
+// Recorte con proporción $razon (ancho/alto) centrado en el encuadre «x,y,z»; sin encuadre, al centro. Máximo $maxW de ancho.
+function recortar_gd(GdImage $img, float $razon, ?string $encuadre, int $maxW): GdImage {
+  $W = imagesx($img); $H = imagesy($img);
+  [$x, $y, $z] = ($e = leer_encuadre((string)$encuadre)) ? array_map('floatval', explode(',', $e)) : [0.5, 0.5, 1.0];
+  [$w, $h] = $W / $H > $razon ? [$H * $razon, $H] : [$W, $W / $razon];
+  $w /= $z; $h /= $z;
+  $sx = max(0, min($W - $w, $x * $W - $w / 2)); $sy = max(0, min($H - $h, $y * $H - $h / 2));
+  $tw = (int)min($maxW, round($w)); $th = (int)round($tw / $razon);
+  $t = imagecreatetruecolor($tw, $th);
+  imagecopyresampled($t, $img, 0, 0, (int)round($sx), (int)round($sy), $tw, $th, (int)round($w), (int)round($h));
+  return $t;
+}
+
+function guardar_webp(GdImage $i, string $ruta): bool {
+  return function_exists('imagewebp') ? imagewebp($i, $ruta, 82) : imagejpeg($i, $ruta, 86);
+}
+
 // Rehace la miniatura de una foto: con encuadre, recorte 3:2 en ese punto; sin él, la foto completa reducida (como al subirla).
 function miniatura_spot(string $archivo, ?string $encuadre): bool {
   $dir = dir_datos() . '/spots';
   $img = @imagecreatefromstring((string)@file_get_contents("$dir/$archivo"));
   if (!$img) return false;
   $W = imagesx($img); $H = imagesy($img);
-  if ($encuadre && ($e = leer_encuadre($encuadre))) {
-    [$x, $y, $z] = array_map('floatval', explode(',', $e));
-    [$w, $h] = $W / $H > 1.5 ? [$H * 1.5, $H] : [$W, $W / 1.5];
-    $w /= $z; $h /= $z;
-    $sx = max(0, min($W - $w, $x * $W - $w / 2)); $sy = max(0, min($H - $h, $y * $H - $h / 2));
-    $tw = (int)min(640, round($w)); $th = (int)round($tw / 1.5);
-    $t = imagecreatetruecolor($tw, $th);
-    imagecopyresampled($t, $img, 0, 0, (int)round($sx), (int)round($sy), $tw, $th, (int)round($w), (int)round($h));
-  } else {
+  if ($encuadre && leer_encuadre($encuadre)) $t = recortar_gd($img, 1.5, $encuadre, 640);
+  else {
     $k = min(1, 640 / max($W, $H));
     $t = imagecreatetruecolor((int)round($W * $k), (int)round($H * $k));
     imagecopyresampled($t, $img, 0, 0, 0, 0, imagesx($t), imagesy($t), $W, $H);
   }
   foreach (glob("$dir/$archivo-t-f*") ?: [] as $viejo) @unlink($viejo); // miniaturas con firma de la versión anterior
-  return function_exists('imagewebp') ? imagewebp($t, "$dir/$archivo-t", 80) : imagejpeg($t, "$dir/$archivo-t", 85);
+  return guardar_webp($t, "$dir/$archivo-t");
 }
+
+// Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
+const CARPETAS_IMG = ['avatares', 'hero'];
+function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
+  if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
+  if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
+  $info = @getimagesize($f['tmp_name']);
+  if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) return 'tipo';
+  $img = @imagecreatefromstring((string)file_get_contents($f['tmp_name']));
+  if (!$img) return 'imagen';
+  if ($razon) $img = recortar_gd($img, $razon, $encuadre, $max);
+  else {
+    $W = imagesx($img); $H = imagesy($img); $k = min(1, $max / max($W, $H));
+    if ($k < 1) { $n = imagecreatetruecolor((int)round($W * $k), (int)round($H * $k)); imagecopyresampled($n, $img, 0, 0, 0, 0, imagesx($n), imagesy($n), $W, $H); $img = $n; }
+  }
+  $dir = dir_datos() . "/$carpeta";
+  if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  $nombre = bin2hex(random_bytes(12));
+  if (!guardar_webp($img, "$dir/$nombre")) return 'guardar';
+  return [$nombre, imagesx($img), imagesy($img)];
+}
+// Spots favoritos de alguien, en el orden en que los eligió.
+function favoritos_de(PDO $pdo, int $cliente): array {
+  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
+    FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND m.tipo = 'favorito' AND s.estado = 'publicado' ORDER BY m.creado LIMIT " . MAX_FAVORITOS);
+  $q->execute([$cliente]);
+  return array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])], $q->fetchAll());
+}
+// Foto del hero tal como la ve la portada. Las del sitio traen su ruta; las subidas, solo el nombre del archivo.
+function hero_publica(array $h): array {
+  return ['url' => str_starts_with((string)$h['archivo'], '/') ? (string)$h['archivo'] : url_imagen('hero', (string)$h['archivo']),
+    'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque']];
+}
+function url_imagen(string $carpeta, string $nombre): string {
+  return '/api/img.php?c=' . $carpeta . '&f=' . $nombre;
+}
+
+// Tipos de sesión que alguien de la comunidad puede ofrecer (la etiqueta se muestra en su perfil y sirve de filtro).
+const TIPOS_SESION = ['sociales', 'retrato', 'familia', 'pareja', 'maternidad', 'eventos', 'corporativo', 'publicidad', 'producto', 'moda', 'inmobiliaria', 'gastronomia'];
+const MAX_FAVORITOS = 12;
 
 // Miniatura de la portada que traen las consultas como «archivo|encuadre».
 function mini_portada(string $p): string {

@@ -11,7 +11,7 @@ $filas = $pdo->query("SELECT c.id, c.nombre, c.datos, c.slug, c.creado, " . SQL_
     (SELECT COUNT(*) FROM spots x WHERE x.cliente_id = c.id AND x.estado = 'publicado' AND x.anonimo = 0) AS spots,
     (SELECT COUNT(*) FROM spot_fotos x JOIN spots s ON s.id = x.spot_id WHERE x.cliente_id = c.id AND x.estado = 'publicada' AND s.estado = 'publicado'
        AND NOT (s.anonimo = 1 AND s.cliente_id = c.id)) AS fotos,
-    (SELECT COUNT(DISTINCT x.spot_id) FROM spot_datos x WHERE x.cliente_id = c.id) AS datos,
+    (SELECT COUNT(DISTINCT x.spot_id) FROM spot_datos x WHERE x.cliente_id = c.id) AS n_datos,
     (SELECT CONCAT_WS('|', x.archivo, x.encuadre) FROM spot_fotos x JOIN spots s ON s.id = x.spot_id WHERE x.cliente_id = c.id AND x.estado = 'publicada'
        AND s.estado = 'publicado' AND NOT (s.anonimo = 1 AND s.cliente_id = c.id) ORDER BY x.id DESC LIMIT 1) AS foto_spot,
     (SELECT GROUP_CONCAT(DISTINCT s.entidad SEPARATOR '|') FROM spots s WHERE s.cliente_id = c.id AND s.estado = 'publicado' AND s.anonimo = 0 AND s.entidad <> '') AS entidades
@@ -33,16 +33,24 @@ if ($slugs) {
 $personas = [];
 foreach ($filas as $c) {
   $pag = $c['pagina_slug'] ? ($paginas[$c['pagina_slug']] ?? null) : null;
-  $spots = (int)$c['spots']; $fotos = (int)$c['fotos']; $datos = (int)$c['datos'];
-  if (!$pag && $spots + $fotos + $datos === 0) continue;
+  $spots = (int)$c['spots']; $fotos = (int)$c['fotos']; $datos = (int)$c['n_datos'];
   $d = json_decode((string)$c['datos'], true) ?: [];
-  $foto = $pag && $pag['portada'] ? '/api/foto.php?f=' . $pag['portada'] . '&t=1' : ($c['foto_spot'] ? mini_portada((string)$c['foto_spot']) : '');
+  if (!$pag && $spots + $fotos + $datos === 0 && empty($d['sesiones']) && empty($d['avatar'])) continue;
+  // Foto de la tarjeta: la portada que eligió en su perfil; si no, la de su página; si no, su foto más reciente.
+  $foto = '';
+  if (!empty($d['portada'])) {
+    $q = $pdo->prepare("SELECT f.archivo, f.encuadre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'");
+    $q->execute([(int)$d['portada'], $c['id']]);
+    if ($f = $q->fetch()) $foto = mini_spot($f['archivo'], $f['encuadre']);
+  }
+  if (!$foto) $foto = $pag && $pag['portada'] ? '/api/foto.php?f=' . $pag['portada'] . '&t=1' : ($c['foto_spot'] ? mini_portada((string)$c['foto_spot']) : '');
+  $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
   $personas[] = [
     'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'],
     'perfil' => '/fotografos/comunidad/' . $c['slug'] . '/',
     'pagina' => $pag ? '/f/' . $c['pagina_slug'] . '/' : '',
     'especialidad' => $pag['especialidad'] ?? '', 'ciudad' => $pag['ciudad'] ?? '', 'desde' => (int)preg_replace('/\D/', '', (string)($pag['precio'] ?? '')) ?: null,
-    'foto' => $foto, 'entidades' => $c['entidades'] ? explode('|', (string)$c['entidades']) : [],
+    'foto' => $foto, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'entidades' => $c['entidades'] ? explode('|', (string)$c['entidades']) : [],
     'spots' => $spots, 'fotos' => $fotos, 'datos' => $datos, 'puntos' => $spots * 10 + $fotos * 3 + $datos,
     'insignias' => array_column(insignias($pdo, (int)$c['id']), 'nombre'), 'creado' => substr((string)$c['creado'], 0, 10),
   ];

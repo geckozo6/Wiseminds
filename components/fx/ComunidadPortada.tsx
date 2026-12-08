@@ -25,14 +25,31 @@ export default function ComunidadPortada({ muestra, etiqueta }: { muestra: React
           <div className="fx-people">
             {reales.map((p) => <TarjetaPersona key={p.perfil} p={p} />)}
             {reales.length < 4 && (
-              <Link href="/fotografos/#unete" className="fx-person fx-miembro-sumate">
-                <span>Tu perfil puede estar aquí</span>
-                <small>Comparte un spot o arma tu página de reservas y apareces en la comunidad.</small>
-              </Link>
+              <Sumate total={personas?.length ?? 0} />
             )}
           </div>
         )}
       <p className="fx-centro"><Link href="/fotografos/comunidad/">Explorar la comunidad: busca por estado, especialidad o quién aporta más →</Link></p>
     </>
+  );
+}
+
+// Tarjeta «este lugar es tuyo»: se ve como un perfil sin dueño (foto, avatar vacío, nombre por escribir)
+// para que quien la vea se imagine ahí, no como un aviso más.
+function Sumate({ total }: { total: number }) {
+  const fondo = "/img/fotografos/hero-calixtlahuaca.webp";
+  return (
+    <Link href="/fotografos/#unete" className="fx-person fx-sumate">
+      <span className="fx-sumate-foto">
+        <img src={fondo} alt="" loading="lazy" />
+        <span className="fx-sumate-sello">Disponible</span>
+      </span>
+      <span className="fx-sumate-avatar" aria-hidden="true">+</span>
+      <span className="fx-sumate-nombre">Tu nombre aquí</span>
+      <span className="fx-sumate-fantasma" aria-hidden="true"><i /> <i /></span>
+      <span className="fx-sumate-texto">Quien busca fotógrafo en tu ciudad ya está mirando esta lista. Falta tu foto.</span>
+      <span className="fx-btn fx-btn-accent fx-sumate-cta">Crear mi perfil →</span>
+      <small className="fx-sumate-micro">Toma un minuto. Solo tu correo{total > 1 ? ` · ya somos ${total}` : ""}.</small>
+    </Link>
   );
 }

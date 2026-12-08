@@ -2,20 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { tiposLiga, type Liga } from "@/lib/spots";
+import { tiposLiga, tiposSesion, type Liga, type Spot } from "@/lib/spots";
+import Encuadre from "./Encuadre";
+import { reducir } from "./reducir";
 
-type Perfil = { slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string };
+type Perfil = {
+  slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string;
+  avatar: string; sesiones: string[]; portada: number; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
+};
 
 const errores: Record<string, string> = {
   liga: "Esa liga no se ve bien. Escribe tu @usuario o la dirección completa.",
   red: "Esa liga no es de la red que elegiste.",
   ocupada: "Esa liga ya está verificada por otra persona. Si es tuya, escríbenos.",
-  maximo: "Puedes tener hasta 5 ligas.", nombre: "Escribe tu nombre.", limite: "Demasiados intentos. Espera unos minutos.",
+  maximo: "Puedes tener hasta 5 ligas.", favoritos: "Puedes tener hasta 12 spots favoritos.", tipo: "Usa una foto JPG, PNG o WebP.", nombre: "Escribe tu nombre.", limite: "Demasiados intentos. Espera unos minutos.",
 };
 
-async function enviar(campos: Record<string, string>): Promise<{ j: (Perfil & { error?: string }) | null; ok: boolean }> {
+async function enviar(campos: Record<string, string | Blob>): Promise<{ j: (Perfil & { error?: string }) | null; ok: boolean }> {
   const f = new FormData();
-  Object.entries(campos).forEach(([k, v]) => f.append(k, v));
+  Object.entries(campos).forEach(([k, v]) => (v instanceof Blob ? f.append(k, v, "foto.jpg") : f.append(k, v)));
   const r = await fetch("/api/mi-perfil.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
   const j = r ? await r.json().catch(() => null) : null;
   return { j, ok: !!r?.ok };
@@ -24,15 +29,16 @@ async function enviar(campos: Record<string, string>): Promise<{ j: (Perfil & { 
 // Perfil de comunidad: cómo te acreditamos, tus ligas verificadas y tu firma en las fotos.
 export default function MiPerfil() {
   const [p, setP] = useState<Perfil | null>(null);
-  const [form, setForm] = useState({ nombre: "", bio: "", firma: false });
+  const [form, setForm] = useState({ nombre: "", bio: "", firma: false, sesiones: [] as string[], portada: 0 });
+  const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
-  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma }); if (j.aviso) setMsg(j.aviso); };
+  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada }); if (j.aviso) setMsg(j.aviso); };
   useEffect(() => { fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j && tomar(j)).catch(() => {}); }, []);
   if (!p) return null;
 
   const guardar = async () => {
-    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0" });
+    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0", sesiones: form.sesiones.join(","), portada: String(form.portada) });
     if (ok && j) { tomar(j); setMsg("Guardado."); } else setMsg(errores[j?.error ?? ""] ?? "No se pudo guardar.");
   };
   const agregar = async (e: React.FormEvent) => {
@@ -45,6 +51,17 @@ export default function MiPerfil() {
     const { j, ok } = await enviar({ accion, id: String(id) });
     if (ok && j) tomar(j); else setMsg(errores[j?.error ?? ""] ?? "No se pudo.");
   };
+
+  const subirAvatar = async (encuadre: string | null) => {
+    const a = avatar!.archivo; URL.revokeObjectURL(avatar!.url); setAvatar(null); setMsg("Subiendo tu foto…");
+    const { j, ok } = await enviar({ accion: "avatar", encuadre: encuadre ?? "", foto: await reducir(a, 2000).catch(() => a) });
+    if (ok && j) { tomar(j); setMsg("Foto de perfil lista."); } else setMsg(errores[j?.error ?? ""] ?? "No se pudo subir la foto.");
+  };
+  const favorito = async (spot: number, valor: boolean) => {
+    const { j, ok } = await enviar({ accion: "favorito", spot: String(spot), valor: valor ? "1" : "0" });
+    if (ok && j) tomar(j); else setMsg(errores[j?.error ?? ""] ?? "No se pudo.");
+  };
+  const sesion = (k: string) => setForm({ ...form, sesiones: form.sesiones.includes(k) ? form.sesiones.filter((x) => x !== k) : [...form.sesiones, k] });
 
   return (
     <section className="fx-mi-perfil">
@@ -59,11 +76,34 @@ export default function MiPerfil() {
 
       <div className="fx-perfil-grid">
         <div className="fx-perfil-datos">
+          <div className="fx-avatar-editar">
+            {p.avatar ? <img src={p.avatar} alt="Tu foto de perfil" /> : <span aria-hidden="true">{(form.nombre || "?").slice(0, 1)}</span>}
+            <div>
+              <b>Foto de perfil</b>
+              <label className="fx-btn fx-btn-ghost fx-btn-chico">{p.avatar ? "Cambiar" : "Subir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const a = e.target.files?.[0]; e.target.value = ""; if (a) setAvatar({ archivo: a, url: URL.createObjectURL(a) }); }} /></label>
+              {p.avatar && <button className="fx-link" onClick={async () => { const { j, ok } = await enviar({ accion: "quitar_avatar" }); if (ok && j) tomar(j); }}>Quitar</button>}
+            </div>
+          </div>
+          {avatar && <Encuadre src={avatar.url} razon={1} titulo="Acomoda tu foto de perfil" ayuda="Arrastra y acerca hasta que tu cara quede dentro del círculo." alCancelar={() => setAvatar(null)} alListo={({ encuadre }) => subirAvatar(encuadre)} />}
           <label>Nombre con el que firmas<input value={form.nombre} maxLength={80} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></label>
           <label>Presentación corta (opcional)<textarea rows={2} maxLength={200} value={form.bio} placeholder="Ej. Fotógrafa de paisaje en Oaxaca. Bodas y retrato." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
           <label className="fx-check"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /> Poner mi firma sobre mis fotos</label>
           {form.firma && <div className="fx-firma-muestra"><span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre}`)}</span></div>}
           <p className="fx-muted fx-small">La firma va abajo a la derecha en todas tus fotos de spots (también en las que ya subiste). Tu @ sale en la firma cuando lo verifiquemos.</p>
+          <fieldset className="fx-sesiones-editar">
+            <legend>¿Haces sesiones? Marca de qué tipo</legend>
+            <p className="fx-muted fx-small">Salen en tu perfil y en el directorio, y sirven para que un cliente te encuentre.</p>
+            <div className="fx-chips">{Object.entries(tiposSesion).map(([k, v]) => <button type="button" key={k} className={form.sesiones.includes(k) ? "is-on" : ""} aria-pressed={form.sesiones.includes(k)} onClick={() => sesion(k)}>{v}</button>)}</div>
+          </fieldset>
+          {p.misFotos.length > 0 && (
+            <fieldset className="fx-portada-editar">
+              <legend>Foto de portada de tu perfil</legend>
+              <div className="fx-portada-opciones">
+                {p.misFotos.map((f) => <button type="button" key={f.id} className={form.portada === f.id ? "is-on" : ""} aria-pressed={form.portada === f.id} onClick={() => setForm({ ...form, portada: form.portada === f.id ? 0 : f.id })}><img src={f.mini} alt="" loading="lazy" /></button>)}
+              </div>
+              <p className="fx-muted fx-small">{form.portada ? "Esta va hasta arriba de tu perfil." : "Si no eliges, usamos tu foto más reciente."}</p>
+            </fieldset>
+          )}
           <button className="fx-btn fx-btn-accent fx-btn-chico" onClick={guardar}>Guardar</button>
         </div>
 
@@ -108,7 +148,39 @@ export default function MiPerfil() {
           )}
         </div>
       </div>
+      <Favoritos favoritos={p.favoritos} cambiar={favorito} />
       {msg && <p className="fx-ok" role="status">{msg}</p>}
     </section>
+  );
+}
+
+// Spots favoritos: se buscan entre todos los publicados y salen en tu perfil (hasta 12).
+function Favoritos({ favoritos, cambiar }: { favoritos: Spot[]; cambiar: (spot: number, valor: boolean) => void }) {
+  const [todos, setTodos] = useState<Spot[] | null>(null);
+  const [q, setQ] = useState("");
+  useEffect(() => { if (q && !todos) fetch("/api/spots.php").then((r) => r.json()).then((j) => setTodos(j.spots ?? [])).catch(() => setTodos([])); }, [q, todos]);
+  const t = q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const ids = new Set(favoritos.map((f) => f.id));
+  const hallados = q.length < 2 ? [] : (todos ?? []).filter((s) => !ids.has(s.id) && `${s.nombre} ${s.ciudad} ${s.entidad}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(t)).slice(0, 8);
+  return (
+    <div className="fx-favoritos-editar">
+      <h3 className="fx-h4">Tus spots favoritos <span className="fx-muted">({favoritos.length} de 12)</span></h3>
+      <p className="fx-muted fx-small">Los lugares que recomiendas. Salen en tu perfil para que la gente conozca tu forma de ver. También puedes marcarlos con ★ desde cada spot.</p>
+      {favoritos.length > 0 && (
+        <ul className="fx-favoritos-lista">
+          {favoritos.map((s) => (
+            <li key={s.id}>{s.mini ? <img src={s.mini} alt="" loading="lazy" /> : <span className="fx-spot-sinfoto" />}<span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span>
+              <button className="fx-link" onClick={() => cambiar(s.id, false)} aria-label={`Quitar ${s.nombre}`}>Quitar</button></li>
+          ))}
+        </ul>
+      )}
+      {favoritos.length < 12 && (
+        <div className="fx-favoritos-buscar">
+          <input type="search" value={q} placeholder="Busca un spot por nombre, ciudad o estado" onChange={(e) => setQ(e.target.value)} aria-label="Buscar spot" />
+          {hallados.length > 0 && <ul>{hallados.map((s) => <li key={s.id}><button onClick={() => { cambiar(s.id, true); setQ(""); }}>{s.mini && <img src={s.mini} alt="" />}<span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span><em>+ Agregar</em></button></li>)}</ul>}
+          {q.length >= 2 && todos && hallados.length === 0 && <p className="fx-muted fx-small">No encontramos ese spot. <a href="/fotografos/spots/agregar/">Compártelo</a>.</p>}
+        </div>
+      )}
+    </div>
   );
 }

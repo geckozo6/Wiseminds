@@ -65,3 +65,9 @@ export function enfoque(e?: string | null): { objectPosition: string } | undefin
   const [x, y] = (e ?? "").split(",").map(Number);
   return e && Number.isFinite(x) && Number.isFinite(y) ? { objectPosition: `${Math.round(x * 100)}% ${Math.round(y * 100)}%` } : undefined;
 }
+
+// Tipos de sesión que alguien de la comunidad ofrece (las mismas claves que TIPOS_SESION en el servidor).
+export const tiposSesion: Record<string, string> = {
+  sociales: "Sociales (bodas, XV, bautizos)", retrato: "Retrato", familia: "Familia", pareja: "Pareja y preboda", maternidad: "Maternidad y bebés",
+  eventos: "Eventos", corporativo: "Corporativo", publicidad: "Publicidad", producto: "Producto", moda: "Moda", inmobiliaria: "Inmobiliaria y arquitectura", gastronomia: "Gastronomía",
+};

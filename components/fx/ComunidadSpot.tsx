@@ -26,10 +26,10 @@ export function MarcasSpot({ spot }: { spot: number }) {
   const [c, setC] = useComunidad(spot);
   const [aviso, setAviso] = useState(false);
   if (!c) return null;
-  const marcar = async (tipo: "quiero" | "fui") => {
+  const marcar = async (tipo: "quiero" | "fui" | "favorito") => {
     if (!c.sesion) return setAviso(true);
     const r = await enviar({ accion: "marcar", spot: String(spot), tipo, valor: c.mias.includes(tipo) ? "0" : "1" });
-    if (r) setC(r);
+    if (r) setC(r); else if (tipo === "favorito") alert("Puedes tener hasta 12 favoritos. Quita alguno desde tu perfil.");
   };
   return (
     <div className="fx-marcas">
@@ -38,6 +38,9 @@ export function MarcasSpot({ spot }: { spot: number }) {
       </button>
       <button className={c.mias.includes("fui") ? "is-on" : ""} aria-pressed={c.mias.includes("fui")} onClick={() => marcar("fui")}>
         <span aria-hidden="true">✓</span> Ya fui{c.marcas.fui > 0 && <b>{c.marcas.fui}</b>}
+      </button>
+      <button className={c.mias.includes("favorito") ? "is-on" : ""} aria-pressed={c.mias.includes("favorito")} onClick={() => marcar("favorito")} title="Sale en tu perfil de la comunidad">
+        <span aria-hidden="true">★</span> {c.mias.includes("favorito") ? "En mis favoritos" : "Favorito"}
       </button>
       {aviso && <p className="fx-small fx-marcas-aviso"><Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para guardar spots.</p>}
     </div>

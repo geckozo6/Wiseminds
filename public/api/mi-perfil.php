@@ -15,7 +15,11 @@ $estado = function () use ($pdo, $id, $slug): array {
   $c = $q->fetch();
   $d = json_decode((string)$c['datos'], true) ?: [];
   $ligas = ligas_de($pdo, $id, false);
-  return ['ok' => true, 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
+  $q = $pdo->prepare("SELECT f.id, f.archivo, f.encuadre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' ORDER BY f.id DESC LIMIT 60");
+  $q->execute([$id]);
+  $misFotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => mini_spot($f['archivo'], $f['encuadre'])], $q->fetchAll());
+  return ['ok' => true, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION)),
+    'portada' => (int)($d['portada'] ?? 0), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
     'firma' => !empty($d['firma']), 'textoFirma' => firma_de(['firma' => true], (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], $id, $pdo),
     'ligas' => $ligas, 'visitas' => array_sum(array_column($ligas, 'clics'))];
 };
@@ -38,7 +42,39 @@ if ($accion === 'guardar') {
   $d['nombre'] = $nombre;
   $d['bio'] = mb_substr(trim(strip_tags((string)($_POST['bio'] ?? ''))), 0, 200);
   $d['firma'] = ($_POST['firma'] ?? '') === '1';
+  $d['sesiones'] = array_values(array_intersect(explode(',', (string)($_POST['sesiones'] ?? '')), TIPOS_SESION));
+  // Foto de portada del perfil: solo una de sus fotos publicadas.
+  $q = $pdo->prepare("SELECT f.id FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'");
+  $q->execute([(int)($_POST['portada'] ?? 0), $id]);
+  $d['portada'] = (int)$q->fetchColumn();
   $pdo->prepare('UPDATE clientes SET datos = ?, nombre = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $nombre, $id]);
+  responder(200, $estado());
+}
+
+if ($accion === 'avatar' || $accion === 'quitar_avatar') {
+  if (!limite_ip('avatar', 20)) responder(429, ['ok' => false, 'error' => 'limite']);
+  $d = json_decode((string)$c['datos'], true) ?: [];
+  $nuevo = null;
+  if ($accion === 'avatar') {
+    $r = guardar_imagen($_FILES['foto'] ?? [], 'avatares', 480, 1.0, (string)($_POST['encuadre'] ?? ''));
+    if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
+    $nuevo = $r[0];
+  }
+  if (!empty($d['avatar']) && preg_match('/^[a-f0-9]{24}$/', (string)$d['avatar'])) @unlink(dir_datos() . '/avatares/' . $d['avatar']);
+  $d['avatar'] = $nuevo;
+  $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
+  responder(200, $estado());
+}
+
+if ($accion === 'favorito') {
+  // Sus spots favoritos (de cualquiera, publicados). Salen en su perfil.
+  $spot = (int)($_POST['spot'] ?? 0);
+  if (($_POST['valor'] ?? '') === '1') {
+    $n = $pdo->prepare("SELECT COUNT(*) FROM spot_marcas WHERE cliente_id = ? AND tipo = 'favorito'");
+    $n->execute([$id]);
+    if ((int)$n->fetchColumn() >= MAX_FAVORITOS) responder(400, ['ok' => false, 'error' => 'favoritos']);
+    $pdo->prepare("INSERT IGNORE INTO spot_marcas (cliente_id, spot_id, tipo) SELECT ?, id, 'favorito' FROM spots WHERE id = ? AND estado = 'publicado'")->execute([$id, $spot]);
+  } else $pdo->prepare("DELETE FROM spot_marcas WHERE cliente_id = ? AND spot_id = ? AND tipo = 'favorito'")->execute([$id, $spot]);
   responder(200, $estado());
 }
 

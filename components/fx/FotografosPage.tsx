@@ -3,6 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import Locaciones from "./Locaciones";
 import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
+import HeroFotos from "./HeroFotos";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, perfiles } from "@/lib/fotografos";
 import { money } from "@/lib/site";
@@ -46,10 +47,7 @@ export default function FotografosPage() {
 
       <main id="contenido">
         <section className="fx-hero">
-          <picture>
-            <source media="(max-width: 700px)" srcSet="/img/fotografos/hero-bernal-m.webp" />
-            <img src="/img/fotografos/hero-bernal.webp" alt="Atardecer sobre la Peña de Bernal y los techos del pueblo" fetchPriority="high" width={1920} height={1080} />
-          </picture>
+          <HeroFotos />
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Fotógrafos · Comunidad · Spots</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
@@ -60,7 +58,6 @@ export default function FotografosPage() {
             </div>
             <p className="fx-ya-cliente">¿Ya eres miembro? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
           </div>
-          <p className="fx-credit">Peña de Bernal, Querétaro · 7:12 p. m.</p>
         </section>
 
         <section className="fx-ejes" aria-label="Qué es">

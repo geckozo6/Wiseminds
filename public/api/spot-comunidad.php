@@ -9,7 +9,7 @@ $pdo = exigir_db();
 header('Cache-Control: private, no-store');
 $c = miembro_actual($pdo);
 $yo = $c ? (int)$c['id'] : 0;
-const TIPOS_MARCA = ['quiero', 'fui'];
+const TIPOS_MARCA = ['quiero', 'fui', 'favorito'];
 
 $publicado = function (int $id) use ($pdo): ?array {
   $q = $pdo->prepare("SELECT id, nombre FROM spots WHERE id = ? AND estado = 'publicado'");
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['guardados'])) {
     if (!$yo) responder(401, ['ok' => false, 'error' => 'sesion']);
     $q = $pdo->prepare("SELECT s.*, m.tipo, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
-      FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND s.estado = 'publicado' ORDER BY m.creado DESC");
+      FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND m.tipo IN ('quiero', 'fui') AND s.estado = 'publicado' ORDER BY m.creado DESC");
     $q->execute([$yo]);
     $r = ['quiero' => [], 'fui' => []];
     foreach ($q->fetchAll() as $s) $r[$s['tipo']][] = spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])];
@@ -57,6 +57,11 @@ $accion = (string)($_POST['accion'] ?? '');
 if ($accion === 'marcar') {
   $tipo = (string)($_POST['tipo'] ?? '');
   if (!in_array($tipo, TIPOS_MARCA, true)) responder(400, ['ok' => false, 'error' => 'tipo']);
+  if ($tipo === 'favorito' && ($_POST['valor'] ?? '') === '1') {
+    $n = $pdo->prepare("SELECT COUNT(*) FROM spot_marcas WHERE cliente_id = ? AND tipo = 'favorito'");
+    $n->execute([$yo]);
+    if ((int)$n->fetchColumn() >= MAX_FAVORITOS) responder(400, ['ok' => false, 'error' => 'favoritos']);
+  }
   if (($_POST['valor'] ?? '') === '1') $pdo->prepare('INSERT IGNORE INTO spot_marcas (cliente_id, spot_id, tipo) VALUES (?,?,?)')->execute([$yo, $spot, $tipo]);
   else $pdo->prepare('DELETE FROM spot_marcas WHERE cliente_id = ? AND spot_id = ? AND tipo = ?')->execute([$yo, $spot, $tipo]);
   responder(200, $estado($spot));

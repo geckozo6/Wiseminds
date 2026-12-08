@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <div className="sl sl-fotografos fx">
       <Encabezado />
-      <main id="contenido" className="fx-detail"><div className="fx-wrap"><PerfilComunidad /></div></main>
+      <main id="contenido" className="fx-detail fx-detail-pp"><PerfilComunidad /></main>
       <Pie />
     </div>
   );
