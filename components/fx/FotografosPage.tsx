@@ -6,7 +6,7 @@ import ComunidadPortada from "./ComunidadPortada";
 import Cifras from "./Cifras";
 import HeroFotos from "./HeroFotos";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
-import { fx, locaciones, perfiles, plantillas } from "@/lib/fotografos";
+import { fx, locaciones, plantillas } from "@/lib/fotografos";
 import { money } from "@/lib/site";
 import { sector, sl } from "@/lib/sitiolisto";
 
@@ -76,20 +76,7 @@ export default function FotografosPage() {
 
         <section id="comunidad" className="fx-section fx-claro">
           <div className="fx-wrap">
-            <ComunidadPortada relleno={perfiles.map((p) => (
-              <article key={p.slug} className="fx-person fx-miembro fx-person-ejemplo">
-                <span className="fx-miembro-foto">
-                  <img src={p.img} alt={p.alt} loading="lazy" width={592} height={658} />
-                  <span className="fx-miembro-sello">● Disponible</span>
-                </span>
-                <div>
-                  <h3>{p.name}</h3>
-                  <p className="fx-muted">{p.specialty} · {p.city}</p>
-                  <p className="fx-small">Sesiones desde <b data-ejemplo="">{money(p.desde)}</b></p>
-                  <p className="fx-ejemplo-nota">Perfil de ejemplo</p>
-                </div>
-              </article>
-            ))} />
+            <ComunidadPortada />
           </div>
         </section>
 

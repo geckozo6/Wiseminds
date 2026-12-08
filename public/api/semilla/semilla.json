@@ -1,0 +1,284 @@
+{
+ "version": 1,
+ "autor": {
+  "nombre": "Alberto Hernández",
+  "instagram": "albertohdezmx",
+  "busca_nombre": "Prueba desde la sesión",
+  "credito": "Alberto Hernández · @albertohdezmx",
+  "portada_spot": "Torres de Satélite"
+ },
+ "existentes": [
+  {
+   "clave": "laguna-chignahuapan",
+   "google": "https://www.google.com/maps/place/Laguna/data=!4m2!3m1!1s0x85d06d24d492f299:0xbb017b51b228825d",
+   "nombre_actual": "Laguna",
+   "forzar": {
+    "nombre": "Laguna de Chignahuapan"
+   },
+   "llenar": {
+    "ciudad": "Chignahuapan",
+    "entidad": "Puebla",
+    "categoria": "playa",
+    "luz": "atardecer",
+    "acceso": "libre",
+    "descripcion": "La laguna de Chignahuapan vista desde el aire dibuja una S casi perfecta entre parcelas verdes. Con dron, sube alto y alinea el pueblo al fondo. En noviembre, con el Festival de la Luz y la Vida, la laguna se llena de luces y barcas."
+   },
+   "fotos": [
+    "laguna-chignahuapan"
+   ]
+  },
+  {
+   "clave": "tuliman",
+   "google": "https://www.google.com/maps/place/Cascadas+Tuliman/data=!4m2!3m1!1s0x85d06e0b9c4f9b8f:0x7a059f66c0927130",
+   "nombre_actual": "Cascadas Tuliman",
+   "forzar": {
+    "ciudad": "Zacatlán"
+   },
+   "llenar": {
+    "entidad": "Puebla",
+    "categoria": "playa",
+    "luz": "manana",
+    "acceso": "entrada",
+    "descripcion": "Cortina de agua sobre una pared de roca, rodeada de bosque de niebla. De mañana la luz entra suave y el agua no se quema; con dron, la vista cenital deja ver cómo se abre el salto sobre las piedras."
+   },
+   "fotos": [
+    "tuliman-1",
+    "tuliman-2"
+   ]
+  },
+  {
+   "clave": "zocalo-zacatlan",
+   "google": "https://www.google.com/maps/place/Z%C3%B3calo+de+Zacatl%C3%A1n/data=!4m2!3m1!1s0x85d06fd8b482dc0b:0x8ccbd3005993635f",
+   "nombre_actual": "Zócalo de Zacatlán",
+   "forzar": {},
+   "llenar": {
+    "ciudad": "Zacatlán",
+    "entidad": "Puebla",
+    "categoria": "pueblo",
+    "luz": "noche",
+    "acceso": "libre",
+    "descripcion": "El reloj floral de Zacatlán, hecho de plantas y flores que cambian con la temporada. En diciembre lo cubre un techo de series de luces: llega en la hora azul y usa tripié para que las luces queden como estrellas."
+   },
+   "fotos": [
+    "reloj-floral-zacatlan"
+   ]
+  },
+  {
+   "clave": "santa-prisca",
+   "google": "https://www.google.com/maps/place/Parroquia+de+Santa+Prisca+y+San+Sebasti%C3%A1n/data=!4m2!3m1!1s0x85cc4b33e3be8aeb:0x61ffa94cd86ba358",
+   "nombre_actual": "Parroquia de Santa Prisca y San Sebastián",
+   "forzar": {},
+   "llenar": {
+    "ciudad": "Taxco de Alarcón",
+    "entidad": "Guerrero",
+    "categoria": "arquitectura",
+    "luz": "tarde",
+    "acceso": "libre",
+    "descripcion": "Joya del barroco churrigueresco en cantera rosa. La mejor vista es desde las azoteas y terrazas alrededor de la plaza Borda: tejas en primer plano, torres al fondo y los cerros detrás. En Día de Muertos la plaza se llena de tapetes de cempasúchil."
+   },
+   "fotos": [
+    "santa-prisca-taxco"
+   ]
+  },
+  {
+   "clave": "castillo-chapultepec",
+   "google": "https://www.google.com/maps/place/Castillo+de+Chapultepec/data=!4m2!3m1!1s0x85d1fecd47ed8f23:0xa6e0008524818b32",
+   "nombre_actual": "Castillo de Chapultepec",
+   "forzar": {
+    "lat": 19.420423,
+    "lng": -99.181895
+   },
+   "llenar": {
+    "ciudad": "Ciudad de México",
+    "entidad": "Ciudad de México",
+    "categoria": "arquitectura",
+    "luz": "manana",
+    "acceso": "entrada",
+    "costo": "Entrada al museo (INAH); foto profesional con permiso",
+    "descripcion": "Museo Nacional de Historia. El corredor del alcázar, con su piso de ajedrez y las columnas que enmarcan el torreón, pide gran angular y simetría. Adentro, la escalera con el mural de Gabriel Flores se fotografía desde abajo, en picada. Llega a la apertura para tenerlo sin gente."
+   },
+   "fotos": [
+    "castillo-chapultepec",
+    "castillo-mural"
+   ]
+  }
+ ],
+ "nuevos": [
+  {
+   "clave": "anahuacalli",
+   "nombre": "Museo Anahuacalli",
+   "lat": 19.323707,
+   "lng": -99.145073,
+   "ciudad": "Coyoacán",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "tarde",
+   "acceso": "entrada",
+   "costo": "Entrada al museo",
+   "descripcion": "El templo de piedra volcánica que ideó Diego Rivera y la ampliación de Mauricio Rocha: andadores de recinto, pirules y jardines de cactáceas. De tarde las paredes de piedra se calientan y el cielo nublado le queda muy bien.",
+   "fotos": [
+    "anahuacalli-1",
+    "anahuacalli-2"
+   ]
+  },
+  {
+   "clave": "casa-wabi",
+   "nombre": "Casa Wabi",
+   "lat": 15.9187,
+   "lng": -97.2984,
+   "ciudad": "Puerto Escondido",
+   "entidad": "Oaxaca",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "permiso",
+   "costo": "Visitas guiadas en días fijos; reserva antes",
+   "descripcion": "Fundación de arte de Bosco Sodi frente al Pacífico, con edificios de Tadao Ando y otros arquitectos: concreto aparente, ladrillo y luz cenital. Está en la carretera 200, km 113, unos 30 min al oeste de Puerto Escondido. Solo con visita guiada.",
+   "fotos": [
+    "casa-wabi-1",
+    "casa-wabi-2",
+    "casa-wabi-3"
+   ]
+  },
+  {
+   "clave": "carcamo-dolores",
+   "nombre": "Cárcamo de Dolores (Museo del Agua)",
+   "lat": 19.409853,
+   "lng": -99.202444,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arte",
+   "luz": "atardecer",
+   "acceso": "entrada",
+   "costo": "Entrada al museo",
+   "descripcion": "La fuente de Tláloc de Diego Rivera en la segunda sección de Chapultepec. Desde arriba, con dron (con permiso), se ve al dios del agua acostado, la feria y Reforma al fondo. Al atardecer se prenden las luces del recinto.",
+   "fotos": [
+    "carcamo-dolores"
+   ]
+  },
+  {
+   "clave": "calixtlahuaca",
+   "nombre": "Zona arqueológica de Calixtlahuaca",
+   "lat": 19.336761,
+   "lng": -99.689391,
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "entrada",
+   "costo": "Entrada INAH; foto profesional con permiso",
+   "descripcion": "El templo circular de Ehécatl, dios del viento, sobre una ladera con vista al valle de Toluca. Pasto verde, piedra y cielo azul: de mañana el cielo está más limpio. Casi nunca hay gente.",
+   "fotos": [
+    "calixtlahuaca"
+   ]
+  },
+  {
+   "clave": "calvario-metepec",
+   "nombre": "El Calvario de Metepec",
+   "lat": 19.256512,
+   "lng": -99.605174,
+   "ciudad": "Metepec",
+   "entidad": "Estado de México",
+   "categoria": "pueblo",
+   "luz": "tarde",
+   "acceso": "libre",
+   "descripcion": "El templo rojo en lo alto del cerro, con la gran escalinata y el mural de mosaico al costado. En Día de Muertos la escalinata se cubre de tapetes y catrinas: con dron, alinea la escalera con la fachada.",
+   "fotos": [
+    "calvario-metepec"
+   ]
+  },
+  {
+   "clave": "casa-brujas",
+   "nombre": "Casa de las Brujas (Edificio Río de Janeiro)",
+   "lat": 19.419266,
+   "lng": -99.162081,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "atardecer",
+   "acceso": "libre",
+   "descripcion": "Edificio de ladrillo de principios del siglo XX frente a la plaza Río de Janeiro, en la Roma, con su torre de techo cónico. La luz del atardecer pega de lado en la fachada; desde la plaza, los árboles enmarcan la torre.",
+   "fotos": [
+    "casa-brujas"
+   ]
+  },
+  {
+   "clave": "muelle-los-muertos",
+   "nombre": "Muelle de Playa Los Muertos",
+   "lat": 20.600685,
+   "lng": -105.238694,
+   "ciudad": "Puerto Vallarta",
+   "entidad": "Jalisco",
+   "categoria": "playa",
+   "luz": "atardecer",
+   "acceso": "libre",
+   "descripcion": "El muelle en curva con la vela de acero al final, en la Zona Romántica. El sol se mete casi enfrente: llega una hora antes para el contraluz y las lanchas en el agua.",
+   "fotos": [
+    "muelle-los-muertos"
+   ]
+  },
+  {
+   "clave": "torres-satelite",
+   "nombre": "Torres de Satélite",
+   "lat": 19.509708,
+   "lng": -99.234012,
+   "ciudad": "Naucalpan",
+   "entidad": "Estado de México",
+   "categoria": "arte",
+   "luz": "atardecer",
+   "acceso": "libre",
+   "descripcion": "Las cinco torres de Luis Barragán y Mathias Goeritz en medio del Periférico. Sin acceso a pie: se fotografían desde los puentes o con dron. Al atardecer el sol se mete entre ellas y el concreto rojo y amarillo se enciende.",
+   "fotos": [
+    "torres-satelite"
+   ]
+  },
+  {
+   "clave": "santa-maria-regla",
+   "nombre": "Ex Hacienda de Santa María Regla",
+   "lat": 20.231425,
+   "lng": -98.565712,
+   "ciudad": "Huasca de Ocampo",
+   "entidad": "Hidalgo",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "entrada",
+   "costo": "Entrada a la hacienda",
+   "descripcion": "Hacienda de beneficio de plata junto a los prismas basálticos: arcos de piedra, canales de agua turquesa y bosque alrededor. De mañana la luz entra baja entre los árboles y el agua se ve más azul.",
+   "fotos": [
+    "santa-maria-regla"
+   ]
+  }
+ ],
+ "coordenadas": [
+  {
+   "google": "https://www.google.com/maps/place/Museo+Nacional+de+Antropolog%C3%ADa/data=!4m2!3m1!1s0x85d201b420c8c849:0x84231ae36f6ec524",
+   "lat": 19.426011,
+   "lng": -99.186289
+  },
+  {
+   "google": "https://www.google.com/maps/place/Museo+Nacional+De+Arte+(MUNAL)/data=!4m2!3m1!1s0x85d200248453f8d1:0x5e67451bc487b600",
+   "lat": 19.436255,
+   "lng": -99.139222
+  },
+  {
+   "google": "https://www.google.com/maps/place/Mitla/data=!4m2!3m1!1s0x85cfc69114d1b3a9:0x4551111807e50008",
+   "lat": 16.92647,
+   "lng": -96.35997
+  },
+  {
+   "google": "https://www.google.com/maps/place/Cascadas+de+Agua+Azul/data=!4m2!3m1!1s0x85c72230fd05e739:0xbae05d1aa07c99e9",
+   "lat": 17.25772,
+   "lng": -92.11486
+  },
+  {
+   "google": "https://www.google.com/maps/place/Gran+Hotel+Ciudad+de+M%C3%A9xico/data=!4m2!3m1!1s0x85ce0157191d1341:0xd6e6ab909104fb4c",
+   "lat": 19.43246,
+   "lng": -99.13427
+  },
+  {
+   "google": "https://www.google.com/maps/place/Fuente+Las+Tarascas/data=!4m2!3m1!1s0x85d2cba86c0f2963:0x1c8114388c67c937",
+   "lat": 19.70255,
+   "lng": -101.18415
+  }
+ ],
+ "ciudad_x": "https://www.google.com/maps/place/Gran+Cenote/data=!4m2!3m1!1s0x8f4fd47422e418ff:0xcef0a92adbeddf8a"
+}

@@ -61,6 +61,8 @@ function db(): ?PDO {
     $pdo->exec("SET time_zone = '-06:00'");
     $paso = 'esquema';
     migrar($pdo);
+    require_once __DIR__ . '/semilla.php';
+    sembrar($pdo);
   } catch (Throwable $e) {
     error_log('wiseminds db: ' . $e->getMessage());
     // Solo una categoría, nunca el mensaje (puede traer usuario o host).

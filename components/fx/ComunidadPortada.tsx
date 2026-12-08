@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ordenar, TarjetaPersona, usePersonas } from "./DirectorioComunidad";
+import { EJEMPLOS, ordenar, TarjetaPersona, usePersonas } from "./DirectorioComunidad";
 
 // Sección «Comunidad» de la portada: los 4 perfiles más relevantes y la entrada al directorio.
 // Mientras haya menos de 4 perfiles reales, los huecos se llenan con perfiles de ejemplo (marcados con discreción)
 // y la tarjeta «Súmate»; en cuanto hay 4 reales, los de ejemplo desaparecen solos.
-export default function ComunidadPortada({ relleno }: { relleno: React.ReactNode[] }) {
+export default function ComunidadPortada() {
   const personas = usePersonas();
   const reales = personas ? ordenar(personas).slice(0, 4) : [];
   const huecos = Math.max(0, 3 - reales.length);
@@ -24,7 +24,7 @@ export default function ComunidadPortada({ relleno }: { relleno: React.ReactNode
       {personas === null ? <div className="fx-people fx-people-carga" aria-busy="true">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div> : (
         <div className="fx-people">
           {reales.map((p) => <TarjetaPersona key={p.perfil} p={p} />)}
-          {relleno.slice(0, huecos)}
+          {EJEMPLOS.slice(0, huecos).map((p) => <TarjetaPersona key={p.nombre} p={p} />)}
           {reales.length < 4 && <Sumate total={personas.length} />}
         </div>
       )}

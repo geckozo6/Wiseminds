@@ -7,8 +7,21 @@ import { money } from "@/lib/site";
 
 export type Persona = {
   nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string; avatar: string; sesiones: string[]; disponible?: boolean;
-  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string;
+  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string; ejemplo?: boolean;
 };
+
+// Perfiles de ejemplo: llenan la comunidad mientras haya menos de 4 reales y se van solos cuando los hay.
+// Van marcados como ejemplo, sin liga a perfil ni a reservas, y no presumen aportes al mapa que no existen.
+const ej = (nombre: string, especialidad: string, ciudad: string, entidad: string, foto: string, sesiones: string[], desde: number): Persona => ({
+  nombre, perfil: "", pagina: "", especialidad, ciudad, desde, foto: `/img/fotografos/comunidad/${foto}.webp`, avatar: "", sesiones, disponible: true,
+  entidades: [entidad], spots: 0, fotos: 0, datos: 0, puntos: 0, insignias: [], creado: "", ejemplo: true,
+});
+export const EJEMPLOS: Persona[] = [
+  ej("Valeria Ortega", "Dron y playa", "Puerto Vallarta, Jalisco", "Jalisco", "vallarta-cenital", ["pareja", "sociales", "inmobiliaria"], 2400),
+  ej("Rodrigo Salas", "Arquitectura y ciudad", "Ciudad de México", "Ciudad de México", "torres-satelite", ["corporativo", "inmobiliaria", "retrato"], 3200),
+  ej("Camila Reyes", "Pueblos y paisaje", "Zacatlán, Puebla", "Puebla", "laguna-chignahuapan", ["pareja", "familia", "sociales"], 1800),
+];
+export const conEjemplos = (reales: Persona[]) => (reales.length >= 4 ? reales : [...reales, ...EJEMPLOS]);
 
 // Relevancia: quien aporta más sube; tener página de reservas y foto ayuda a que la tarjeta sirva.
 const relevancia = (p: Persona) => p.puntos + (p.pagina ? 25 : 0) + (p.foto ? 5 : 0);
@@ -24,29 +37,34 @@ export function usePersonas() {
   }, []);
   return personas;
 }
-export const ordenar = (l: Persona[]) => [...l].sort((a, b) => relevancia(b) - relevancia(a) || a.nombre.localeCompare(b.nombre, "es"));
+export const ordenar = (l: Persona[]) => [...l].sort((a, b) => Number(!!a.ejemplo) - Number(!!b.ejemplo) || relevancia(b) - relevancia(a) || a.nombre.localeCompare(b.nombre, "es"));
 
 export function TarjetaPersona({ p }: { p: Persona }) {
   const lugar = p.ciudad || p.entidades[0] || "";
   const resumen = [p.spots && `${p.spots} ${p.spots === 1 ? "spot" : "spots"}`, p.fotos && `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`].filter(Boolean).join(" · ");
+  const foto = (
+    <>
+      {p.foto ? <img src={p.foto} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
+      {p.pagina ? <span className="fx-miembro-sello">Reserva sesiones</span> : p.disponible ? <span className="fx-miembro-sello">● Disponible</span> : null}
+    </>
+  );
   return (
-    <article className="fx-person fx-miembro">
-      <Link href={p.perfil} className="fx-miembro-foto" aria-label={`Perfil de ${p.nombre}`}>
-        {p.foto ? <img src={p.foto} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
-        {p.pagina ? <span className="fx-miembro-sello">Reserva sesiones</span> : p.disponible ? <span className="fx-miembro-sello">● Disponible</span> : null}
-      </Link>
+    <article className={`fx-person fx-miembro${p.ejemplo ? " fx-person-ejemplo" : ""}`}>
+      {p.ejemplo ? <span className="fx-miembro-foto">{foto}</span> : <Link href={p.perfil} className="fx-miembro-foto" aria-label={`Perfil de ${p.nombre}`}>{foto}</Link>}
       {p.avatar && <img src={p.avatar} alt="" className="fx-miembro-avatar" width={56} height={56} loading="lazy" />}
       <div>
-        <h3><Link href={p.perfil}>{p.nombre}</Link></h3>
+        <h3>{p.ejemplo ? p.nombre : <Link href={p.perfil}>{p.nombre}</Link>}</h3>
         {(p.especialidad || lugar) && <p className="fx-muted">{[p.especialidad, lugar].filter(Boolean).join(" · ")}</p>}
         {p.sesiones?.length > 0 && <p className="fx-small fx-miembro-sesiones">{p.sesiones.slice(0, 3).map((x) => (tiposSesion[x] ?? x).replace(/ \(.*\)$/, "")).join(" · ")}{p.sesiones.length > 3 ? ` +${p.sesiones.length - 3}` : ""}</p>}
         {resumen && <p className="fx-small">{resumen} en el mapa</p>}
-        {p.desde ? <p className="fx-small">Sesiones desde <b>{money(p.desde)}</b></p> : null}
+        {p.desde ? <p className="fx-small">Sesiones desde <b data-ejemplo={p.ejemplo ? "" : undefined}>{money(p.desde)}</b></p> : null}
         {p.insignias.length > 0 && <ul className="fx-insignias">{p.insignias.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>}
-        <p className="fx-miembro-ligas">
-          <Link href={p.perfil}>Ver perfil</Link>
-          {p.pagina && <Link href={p.pagina} className="fx-miembro-reservar">Reservar sesión →</Link>}
-        </p>
+        {p.ejemplo ? <p className="fx-ejemplo-nota">Perfil de ejemplo</p> : (
+          <p className="fx-miembro-ligas">
+            <Link href={p.perfil}>Ver perfil</Link>
+            {p.pagina && <Link href={p.pagina} className="fx-miembro-reservar">Reservar sesión →</Link>}
+          </p>
+        )}
       </div>
     </article>
   );
@@ -54,7 +72,8 @@ export function TarjetaPersona({ p }: { p: Persona }) {
 
 // Directorio completo: buscar, filtrar por estado y tipo, ordenar y ver de 24 en 24.
 export default function DirectorioComunidad() {
-  const personas = usePersonas();
+  const reales = usePersonas();
+  const personas = useMemo(() => (reales ? conEjemplos(reales) : null), [reales]);
   const [q, setQ] = useState("");
   const [entidad, setEntidad] = useState("");
   const [tipo, setTipo] = useState<"todos" | "pagina" | "mapa">("todos");
