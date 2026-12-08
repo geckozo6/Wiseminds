@@ -1,0 +1,18 @@
+<?php
+// Diagnóstico sin datos sensibles: ¿hay configuración, conecta la base, existen las tablas?
+declare(strict_types=1);
+require __DIR__ . '/inc/base.php';
+
+$pdo = db();
+$tablas = [];
+if ($pdo) foreach (['clientes', 'solicitudes', 'eventos', 'accesos'] as $t) {
+  $tablas[$t] = (bool)$pdo->query("SHOW TABLES LIKE " . $pdo->quote($t))->fetchColumn();
+}
+responder(200, [
+  'config' => (bool)config(),
+  'base' => (bool)$pdo,
+  'tablas' => $tablas,
+  'carpeta_privada' => substr(dir_datos(), -16) === '/wiseminds-datos',
+  'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
+  'correo' => function_exists('mail'),
+]);
