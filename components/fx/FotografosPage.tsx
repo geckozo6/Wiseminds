@@ -8,15 +8,15 @@ import { money } from "@/lib/site";
 import { sector, sl } from "@/lib/sitiolisto";
 
 const ejes = [
-  { n: "01", t: "Tu sitio", d: "Portafolio con tu dominio, paquetes claros y reservas con anticipo pagado en línea." },
+  { n: "01", t: "Tu sitio", d: "Portafolio con tu dominio, paquetes claros y solicitudes de reserva que confirmas desde tu panel." },
   { n: "02", t: "La comunidad", d: "Tu perfil junto al de otros fotógrafos. Ahí te encuentran clientes y colegas." },
   { n: "03", t: "Las locaciones", d: "Azoteas, terrazas, estudios y patios que se rentan por hora, con reglas y horarios claros." },
 ];
 
 const pasosDuenos = [
   { t: "Publicas tu espacio", d: "Fotos, reglas, horarios y precio por hora. Tú decides qué se permite y cuándo." },
-  { t: "Te reservan", d: "El fotógrafo elige fecha y horas, y paga el anticipo en línea." },
-  { t: "Recibes el pago", d: "El anticipo llega a tu cuenta de cobro y el resto se liquida el día de la sesión." },
+  { t: "Te piden fecha", d: "El fotógrafo elige fecha, horas y personas, y te manda la solicitud." },
+  { t: "Confirmas y apartas", d: "Confirmas si está libre, se aparta con el anticipo y el resto se liquida el día de la sesión." },
 ];
 
 export default function FotografosPage() {
@@ -51,7 +51,7 @@ export default function FotografosPage() {
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Fotógrafos · Comunidad · Locaciones</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
-            <p className="fx-lead">Tu portafolio con reservas y pagos, una comunidad donde te encuentran, y locaciones que se rentan por hora.</p>
+            <p className="fx-lead">Tu portafolio con solicitudes de reserva, una comunidad donde te encuentran, y locaciones que se rentan por hora.</p>
             <div className="fx-actions">
               <a href="#para-fotografos" className="fx-btn fx-btn-light">Soy fotógrafo</a>
               <a href="#para-duenos" className="fx-btn fx-btn-ghost">Tengo una locación</a>
@@ -109,7 +109,7 @@ export default function FotografosPage() {
           <div className="fx-wrap fx-split">
             <div>
               <p className="fx-eyebrow">Para fotógrafos</p>
-              <h2 className="fx-h2">Tu sitio, tus reservas <em>y tus pagos</em></h2>
+              <h2 className="fx-h2">Tu sitio, tu agenda <em>y tus reservas</em></h2>
               <ul className="fx-checks">{s.incluye.map((i) => <li key={i}>{i}</li>)}</ul>
             </div>
             <div className="fx-price">
