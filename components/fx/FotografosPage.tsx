@@ -11,9 +11,10 @@ import { sector, sl } from "@/lib/sitiolisto";
 
 // Mismo orden que «Únete»: de lo que cualquiera puede usar hoy a lo que se contrata.
 const ejes = [
-  { n: "01", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa", img: "/img/fotografos/cdmx-noche.webp" },
-  { n: "02", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Con tu cuenta de miembro", href: "/fotografos/comunidad/", cta: "Conocer la comunidad", img: "/img/fotografos/mural-1.webp" },
-  { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Página de reservas", href: "/fotografos/ejemplo/", cta: "Ver un sitio de ejemplo", img: "/img/fotografos/ejemplo-sitio.webp" },
+  { n: "01", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Comunidad · solo tu correo", href: "/fotografos/comunidad/", cta: "Conocer la comunidad", img: "/img/fotografos/mural-1.webp" },
+  { n: "02", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Spots · abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa", img: "/img/fotografos/cdmx-noche.webp" },
+  { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Tu sitio · página de reservas", href: "/fotografos/ejemplo/", cta: "Ver un sitio de ejemplo", img: "/img/fotografos/ejemplo-sitio.webp" },
+  { n: "04", t: "Renta tu azotea, terraza o estudio por hora", d: "Publica tu espacio con tus reglas, horarios y precio. El fotógrafo pide fecha y tú confirmas.", tag: "Espacios en renta", href: "#renta-tu-espacio", cta: "Publicar mi espacio", img: "/img/fotografos/loc-terraza.webp" },
 ];
 
 const pasosDuenos = [
@@ -33,7 +34,7 @@ export default function FotografosPage() {
         description: s.lead,
         audience: { "@type": "Audience", audienceType: "Fotógrafos y quienes rentan espacios para sesiones" },
         offers: [
-          { "@type": "Offer", name: "Configuración inicial", price: String(s.setup), priceCurrency: "MXN" },
+          { "@type": "Offer", name: "Alta con dominio", price: String(s.setup), priceCurrency: "MXN" },
           { "@type": "Offer", name: "Suscripción mensual", price: String(s.monthly), priceCurrency: "MXN" },
         ],
       },
@@ -49,12 +50,12 @@ export default function FotografosPage() {
         <section className="fx-hero">
           <HeroFotos />
           <div className="fx-wrap fx-hero-in">
-            <p className="fx-eyebrow">Fotógrafos · Comunidad · Spots</p>
+            <p className="fx-eyebrow">Comunidad · Spots · Tu sitio · Espacios en renta</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
-            <p className="fx-lead">Un mapa de spots que arman fotógrafos de todo México, un perfil para que te encuentren y una página para que te reserven.</p>
+            <p className="fx-lead">Una comunidad de fotógrafos de todo México: un mapa de spots que armamos entre todos, un perfil para que te encuentren, una página para que te reserven y espacios que se rentan por hora para tus sesiones.</p>
             <div className="fx-actions">
-              <Link href="/fotografos/spots/" className="fx-btn fx-btn-light">Explorar el mapa de spots</Link>
-              <Link href="/fotografos/ejemplo/" className="fx-btn fx-btn-ghost">Ver un sitio de ejemplo</Link>
+              <a href="#unete" className="fx-btn fx-btn-light">Únete a la comunidad</a>
+              <Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Explorar el mapa de spots</Link>
             </div>
             <p className="fx-ya-cliente">¿Ya eres miembro? <Link href="/fotografos/cuenta/">Entra a tu panel →</Link></p>
           </div>
@@ -69,19 +70,6 @@ export default function FotografosPage() {
                 <span className="fx-eje-cta">{e.cta} →</span>
               </Link>
             ))}
-          </div>
-        </section>
-
-        <section id="spots" className="fx-section">
-          <div className="fx-wrap">
-            <div className="fx-head">
-              <div>
-                <p className="fx-eyebrow">Spots</p>
-                <h2 className="fx-h2">Dónde sale <em>la foto</em></h2>
-                <p className="fx-lead fx-lead-dark">Miradores, murales, cenotes y pueblos que comparten fotógrafos de todo México, con fotos reales y tips de luz. Cualquiera puede sumar los suyos.</p>
-              </div>
-            </div>
-            <SpotsPortada />
           </div>
         </section>
 
@@ -104,6 +92,19 @@ export default function FotografosPage() {
           </div>
         </section>
 
+        <section id="spots" className="fx-section">
+          <div className="fx-wrap">
+            <div className="fx-head">
+              <div>
+                <p className="fx-eyebrow">Spots</p>
+                <h2 className="fx-h2">Dónde sale <em>la foto</em></h2>
+                <p className="fx-lead fx-lead-dark">Miradores, murales, cenotes y pueblos que comparten fotógrafos de todo México, con fotos reales y tips de luz. Cualquiera puede sumar los suyos.</p>
+              </div>
+            </div>
+            <SpotsPortada />
+          </div>
+        </section>
+
         <section id="para-fotografos" className="fx-section">
           <div className="fx-wrap fx-split">
             <div>
@@ -115,7 +116,8 @@ export default function FotografosPage() {
               <p className="fx-eyebrow">Suscripción</p>
               <p className="fx-price-n">{money(s.monthly!)}</p>
               <p className="fx-muted">al mes</p>
-              <p>Configuración inicial: <strong>{money(s.setup!)}</strong></p>
+              <p>Alta con dominio: <strong>{money(s.setup!)}</strong></p>
+              <p className="fx-muted fx-small">Incluye tu dominio .com o .mx el primer año, certificado de seguridad y la publicación.</p>
               <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent">Armar mi sitio</Link>
               <Link href="/fotografos/ejemplo/" className="fx-price-ejemplo">Ver un sitio de ejemplo y sus 5 diseños →</Link>
             </div>

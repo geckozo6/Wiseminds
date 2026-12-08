@@ -1055,3 +1055,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-eje + .fx-eje { border-left: 0; }
 .fx-eje-foto b { background: rgba(12,10,9,.6); padding: 3px 8px; border-radius: 999px; backdrop-filter: blur(4px); }
 @media (max-width: 800px) { .fx-eje, .fx-eje:first-child, .fx-eje:last-child { padding: 24px 0 !important; } .fx-eje + .fx-eje { border-top: 1px solid var(--sl-line); } }
+.fx-ejes-grid { grid-template-columns: repeat(4, 1fr); column-gap: 32px; }
+.fx-ejes .fx-eje h2 { font-size: 1.55rem !important; }
+@media (max-width: 1100px) { .fx-ejes-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .fx-ejes-grid { grid-template-columns: 1fr; } }

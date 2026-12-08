@@ -14,8 +14,8 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
       <div className="fx-wrap fx-nav-bar">
         <Link href="/fotografos/" className="fx-brand">{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
-          <Link href="/fotografos/spots/">Spots</Link>
           <Link href="/fotografos/comunidad/">Comunidad</Link>
+          <Link href="/fotografos/spots/">Spots</Link>
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#renta-tu-espacio">Renta tu espacio</Link>
         </nav>

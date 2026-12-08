@@ -197,7 +197,8 @@ export const sectores: Sector[] = [
       "Alta y configuración de tu ficha en Google Business",
     ],
     // Propuesta inicial (por ajustar): portafolio con más imágenes y módulo opcional de renta de locación.
-    setup: 3000,
+    // Alta con dominio: primer año del dominio, SSL y publicación.
+    setup: 1500,
     monthly: 750,
     pasos: [
       {

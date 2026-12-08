@@ -15,7 +15,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
     ? [
         ["Es para", "Fotógrafos y estudios que quieren su sitio"],
         ["Obtienes", "Tu portafolio con dominio propio, panel y reservas"],
-        ["Costo", `${money(s.monthly!)} al mes + ${money(s.setup!)} de configuración`],
+        ["Costo", `${money(s.monthly!)} al mes + ${money(s.setup!)} de alta con dominio`],
         ["Tiempo", `${pasos} pasos, unos 5 minutos`],
       ]
     : [
