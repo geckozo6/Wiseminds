@@ -4,7 +4,7 @@
 // así que si se interrumpe o se vuelve a correr no duplica nada. Solo llena lo vacío, salvo lo marcado como «forzar».
 declare(strict_types=1);
 
-const SEMILLA_VERSION = '1';
+const SEMILLA_VERSION = '2';
 
 function sembrar(PDO $pdo): void {
   $marca = dir_datos() . '/semilla.txt';

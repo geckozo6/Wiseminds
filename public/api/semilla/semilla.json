@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": "2",
  "autor": {
   "nombre": "Alberto Hernández",
   "instagram": "albertohdezmx",
@@ -245,6 +245,71 @@
    "descripcion": "Hacienda de beneficio de plata junto a los prismas basálticos: arcos de piedra, canales de agua turquesa y bosque alrededor. De mañana la luz entra baja entre los árboles y el agua se ve más azul.",
    "fotos": [
     "santa-maria-regla"
+   ]
+  },
+  {
+   "clave": "torre-insignia",
+   "nombre": "Torre Insignia (Torre Banobras)",
+   "lat": 19.454444,
+   "lng": -99.151111,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "tarde",
+   "acceso": "libre",
+   "costo": "Se fotografía desde la calle",
+   "descripcion": "El prisma triangular de Mario Pani en Tlatelolco, con su carillón en la punta. Desde lo alto de los edificios vecinos se alinea con el campanario y la unidad habitacional, y de tarde el vidrio refleja el cielo.",
+   "fotos": [
+    "torre-insignia"
+   ]
+  },
+  {
+   "clave": "bellas-artes",
+   "nombre": "Palacio de Bellas Artes",
+   "lat": 19.435278,
+   "lng": -99.141389,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "libre",
+   "costo": "La explanada es libre; el interior tiene entrada",
+   "descripcion": "Fachada de mármol blanco con el Pegaso y la fuente de la explanada. Temprano la plaza está casi vacía y, si llovió, el piso mojado refleja el edificio; un gran angular desde el centro lo deja simétrico.",
+   "fotos": [
+    "bellas-artes-1",
+    "bellas-artes-2"
+   ]
+  },
+  {
+   "clave": "palacio-valparaiso",
+   "nombre": "Palacio de los Condes de San Mateo de Valparaíso",
+   "lat": 19.431528,
+   "lng": -99.136167,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "todo",
+   "acceso": "entrada",
+   "costo": "Entrada al museo",
+   "descripcion": "Palacio barroco del Centro Histórico, por años sede de Banamex. Su escalera de caracol doble, de cantera con azulejos y piso en damero, se fotografía de arriba hacia abajo desde el último descanso.",
+   "fotos": [
+    "valparaiso-escalera"
+   ]
+  },
+  {
+   "clave": "edificio-esmeralda",
+   "nombre": "Edificio La Esmeralda (Museo del Estanquillo)",
+   "lat": 19.433722,
+   "lng": -99.136278,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "entrada",
+   "costo": "Entrada al museo para subir a la terraza",
+   "descripcion": "Esquina de Madero e Isabel la Católica: reloj, esculturas y cariátides del edificio porfiriano donde está el Museo del Estanquillo. Desde su terraza se ve la torre del reloj de cerca, con el Templo de La Profesa y la calle de fondo.",
+   "fotos": [
+    "edificio-esmeralda"
    ]
   }
  ],
