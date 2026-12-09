@@ -97,7 +97,7 @@ export default function SpotsPortada() {
           )}
           {enVista.length > tarjetas.length && <Link href="/fotografos/spots/" className="fx-zona-mas">Ver los {enVista.length} spots de esta zona en el mapa completo →</Link>}
         </aside>
-        <Mapa alto={480} puntos={puntos} vista={zona?.caja ?? null} alMover={setCaja} resaltar={activo} />
+        <div className="fx-zona-mapa"><Mapa alto="100%" puntos={puntos} vista={zona?.caja ?? null} alMover={setCaja} resaltar={activo} /></div>
       </div>
       <div className="fx-spots-portada-pie">
         <p>{spots.length > 0 ? <><b>{spots.length} spots</b>{estados > 0 && <> en {estados} estados</>}, y contando.</> : "El mapa que arma la comunidad."}</p>
