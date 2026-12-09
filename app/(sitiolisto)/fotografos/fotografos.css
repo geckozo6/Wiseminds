@@ -71,10 +71,10 @@ body:has(.fx) { background: #0c0a09; }
 @media (max-width: 800px) { .fx-ejes-grid { grid-template-columns: 1fr; } .fx-ejes-grid > div, .fx-ejes-grid > div + div { padding: 28px 0; border-left: 0; } .fx-ejes-grid > div + div { border-top: 1px solid var(--sl-line); } }
 
 /* Secciones */
-.fx-section { padding: clamp(72px, 10vw, 130px) 0; }
+.fx-section { padding: clamp(56px, 7vw, 88px) 0; }
 /* Dos secciones seguidas del mismo fondo: sin doble colchón */
 .fx-section:not(.fx-alt):not(.fx-claro) + .fx-section:not(.fx-alt):not(.fx-claro) { padding-top: 0; }
-.fx-section:not(.fx-alt):not(.fx-claro):has(+ .fx-section:not(.fx-alt):not(.fx-claro)) { padding-bottom: clamp(56px, 7vw, 88px); }
+.fx-section:not(.fx-alt):not(.fx-claro):has(+ .fx-section:not(.fx-alt):not(.fx-claro)) { padding-bottom: clamp(48px, 5vw, 64px); }
 .fx-alt { background: #110e0b; }
 .fx-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; }
 
@@ -131,7 +131,7 @@ body:has(.fx) { background: #0c0a09; }
 @media (max-width: 800px) { .fx-steps { grid-template-columns: 1fr; } }
 
 /* Cierre */
-.fx-cta { position: relative; padding: clamp(110px, 16vw, 200px) 0; overflow: hidden; text-align: center; }
+.fx-cta { position: relative; padding: clamp(88px, 11vw, 140px) 0; overflow: hidden; text-align: center; }
 .fx-cta > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
 .fx-cta .fx-wrap { position: relative; }
 .fx-cta a { color: inherit; }
@@ -1117,7 +1117,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 }
 
 /* Para fotógrafos: sitio de ejemplo y sus 5 diseños */
-.fx-disenos { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(40px, 6vw, 72px); }
+.fx-disenos { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(32px, 4vw, 48px); }
 .fx-disenos-grande { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--sl-line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); transition: transform .4s ease; }
 .fx-disenos-grande:hover { transform: translateY(-4px); }
 .fx-disenos-grande img { display: block; width: 100%; height: auto; }
@@ -1310,7 +1310,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
   .fx-vl-calc p { margin: 0; }
 }
 /* Dueños de espacios: foto con una solicitud de ejemplo encima, promesa, garantías y cuenta rápida */
-.fx-dueno2 { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(28px, 5vw, 72px); align-items: center; margin-top: clamp(48px, 7vw, 88px); padding-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--sl-line); }
+.fx-dueno2 { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(28px, 5vw, 72px); align-items: center; margin-top: clamp(32px, 4vw, 48px); padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--sl-line); }
 .fx-dueno2-foto { position: relative; border-radius: 22px; overflow: hidden; min-height: 520px; }
 .fx-dueno2-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fx-dueno2-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,10,9,0) 45%, rgba(12,10,9,.55)); }
