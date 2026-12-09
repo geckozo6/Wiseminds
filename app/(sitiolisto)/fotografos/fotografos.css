@@ -1124,3 +1124,52 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-cta-otros a { color: #f4ede3; text-decoration: none; border-bottom: 1px solid rgba(244,237,227,.35); }
 .fx-cta-otros a:hover { border-color: #f4ede3; }
 .fx-cta .fx-actions, .fx-cta .fx-cta-otros { justify-content: center; }
+
+/* Calculadora de hora dorada */
+.fx-hd { display: grid; gap: 40px; }
+.fx-hd-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.fx-hd-controles label { display: grid; gap: 6px; font-size: 14px; color: var(--sl-muted); }
+.fx-hd-controles select { min-width: 260px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
+.fx-btn-sm { padding: 10px 16px; font-size: 14px; }
+.fx-hd-dias { display: inline-flex; border: 1px solid var(--sl-line); border-radius: 999px; padding: 3px; }
+.fx-hd-dias button { border: 0; background: none; color: var(--sl-ink); font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.fx-hd-dias button[aria-pressed="true"] { background: var(--sl-ink); color: var(--sl-bg); }
+.fx-hd-cuando { margin: 0; font-size: 15px; color: var(--sl-muted); }
+.fx-hd-fecha { text-transform: none; }
+.fx-hd-fecha::first-letter { text-transform: uppercase; }
+.fx-hd-ahora { margin: 6px 0 0; font-family: var(--fx-display); font-size: clamp(22px, 3vw, 30px); color: var(--sl-accent); min-height: 1.2em; }
+.fx-hd-tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.fx-hd-tarjeta { border-radius: 20px; padding: 26px 28px; color: #fff; position: relative; overflow: hidden; }
+.fx-hd-manana { background: linear-gradient(160deg, #3d5a80 0%, #c98b5d 70%, #f0c27b 100%); }
+.fx-hd-tarde { background: linear-gradient(160deg, #f6b26b 0%, #d9653b 55%, #5b2a4a 100%); }
+.fx-hd-tarjeta h2 { margin: 0 0 14px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; opacity: .9; }
+.fx-hd-grande { margin: 0; font-family: var(--fx-display); font-size: clamp(34px, 5vw, 54px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0,0,0,.18); }
+.fx-hd-sub { margin: 8px 0 18px; font-size: 15px; opacity: .92; }
+.fx-hd-tarjeta dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 15px; }
+.fx-hd-tarjeta dt { opacity: .8; }
+.fx-hd-tarjeta dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fx-hd-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 12px 0; }
+.fx-hd-tabla th, .fx-hd-tabla td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--sl-line); font-size: 15px; }
+.fx-hd-tabla thead th { color: var(--sl-muted); font-weight: 500; font-size: 13px; }
+.fx-hd-tabla tbody th { font-weight: 500; white-space: nowrap; }
+.fx-hd-tabla tbody th::first-letter { text-transform: uppercase; }
+.fx-hd-spots-lista { list-style: none; padding: 0; margin: 14px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fx-hd-spots-lista a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.fx-hd-spots-lista img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; margin-bottom: 6px; }
+.fx-hd-spot-nombre { font-weight: 600; }
+.fx-hd-spot-lugar { font-size: 14px; color: var(--sl-muted); }
+.fx-hd-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--sl-line); }
+.fx-hd-info h2 { font-size: 20px; margin: 0 0 8px; }
+.fx-hd-info p { margin: 0; color: var(--sl-muted); line-height: 1.6; }
+.fx-hd-ciudades { margin-top: 48px; }
+.fx-hd-ciudades ul { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-hd-ciudades a { display: inline-block; padding: 6px 12px; border: 1px solid var(--sl-line); border-radius: 999px; font-size: 14px; color: inherit; text-decoration: none; }
+.fx-hd-ciudades a:hover { border-color: var(--sl-accent); color: var(--sl-accent); }
+.fx-hd-en-spot { color: var(--sl-accent); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .fx-hd-tarjetas, .fx-hd-info { grid-template-columns: 1fr; }
+  .fx-hd-spots-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-hd-controles select { min-width: 0; width: 100%; }
+  .fx-hd-controles label { width: 100%; }
+  .fx-hd-tabla th, .fx-hd-tabla td { padding: 8px 6px; font-size: 13px; }
+}

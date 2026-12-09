@@ -10,6 +10,7 @@ import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 import Credito from "./Credito";
 import Encuadre from "./Encuadre";
+import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
 
@@ -88,6 +89,7 @@ export default function FichaSpot() {
           {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
           <dl className="fx-datos-spot">
             {s.luz && <><dt>Mejor luz</dt><dd>{luces[s.luz]}</dd></>}
+            {s.lat !== null && <DoradaHoy lat={s.lat} lng={s.lng!} entidad={s.entidad} />}
             {s.acceso && <><dt>Acceso</dt><dd>{accesos[s.acceso]}{s.costo && ` · ${s.costo}`}</dd></>}
             {lugar && <><dt>Dónde</dt><dd>{lugar}</dd></>}
           </dl>
@@ -172,4 +174,17 @@ function Visor({ fotos, i, nombre, cambiar }: { fotos: SpotFoto[]; i: number; no
       </div>
     </div>
   );
+}
+
+// Hora dorada de hoy en el spot (se calcula en el navegador, con la hora local del lugar).
+function DoradaHoy({ lat, lng, entidad }: { lat: number; lng: number; entidad: string }) {
+  const [txt, setTxt] = useState("");
+  useEffect(() => {
+    const tz = zonaDe(entidad, lng);
+    const [y, m, d] = hoyEn(tz);
+    const h = horasDelSol(mediodiaDe(y, m, d, lng), lat, lng);
+    if (h) setTxt(`${hora(h.doradaManana.inicio, tz)}–${hora(h.doradaManana.fin, tz)} y ${hora(h.doradaTarde.inicio, tz)}–${hora(h.doradaTarde.fin, tz)}`);
+  }, [lat, lng, entidad]);
+  if (!txt) return null;
+  return <><dt>Hora dorada hoy</dt><dd><span className="fx-hd-en-spot">{txt}</span> · <Link href="/fotografos/hora-dorada/">otros días</Link></dd></>;
 }
