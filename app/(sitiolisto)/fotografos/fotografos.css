@@ -1457,3 +1457,71 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-conv-archivo li { opacity: .85; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; align-items: baseline; }
 @media (max-width: 640px) { .fx-conv-archivo li { grid-template-columns: 1fr; } }
 .fx-conv-cerro { font-size: .8rem; color: var(--sl-muted); }
+
+/* ===== Portada de Guías: las fotos mandan ===== */
+.fx-gl-hero { position: relative; display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; height: min(88vh, 860px); min-height: 560px; }
+.fx-gl-hero figure { margin: 0; overflow: hidden; }
+.fx-gl-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-gl-h1 { grid-row: 1 / 3; }
+.fx-gl-titulo { position: absolute; inset: auto 0 0 0; padding: clamp(28px, 5vw, 64px) clamp(18px, 4vw, 48px); background: linear-gradient(0deg, rgba(10,9,8,.94) 0%, rgba(10,9,8,.72) 55%, transparent 100%); }
+.fx-gl-titulo .fx-display { font-size: clamp(2.8rem, 7vw, 6.4rem); margin-bottom: .6rem; max-width: 14ch; }
+.fx-gl-titulo .fx-lead { max-width: 52ch; }
+.fx-gl-indice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.fx-gl-indice a { padding: 8px 16px; border: 1px solid rgba(244,237,227,.35); border-radius: 999px; color: #f4ede3; text-decoration: none; font-size: .9rem; backdrop-filter: blur(6px); background: rgba(12,10,9,.35); }
+.fx-gl-indice a:hover { border-color: var(--sl-accent); color: var(--sl-accent); }
+
+.fx-gl-sec { padding: clamp(48px, 6vw, 84px) 0 0; scroll-margin-top: 80px; }
+.fx-gl-sec > header { max-width: 60ch; margin-bottom: 24px; }
+.fx-gl-sec > header .fx-muted { margin: 10px 0 0; }
+.fx-gl-sub { margin: 40px 0 14px; }
+.fx-gl-mas { margin: 16px 0 0; color: var(--sl-muted); }
+
+/* Tarjeta-foto: la imagen llena, el texto sobre un degradado */
+.fx-gl-foto { position: relative; display: block; overflow: hidden; border-radius: 16px; min-height: 260px; color: #f4ede3; text-decoration: none; background: #1a1613; isolation: isolate; }
+.fx-gl-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; z-index: -1; }
+a.fx-gl-foto:hover img { transform: scale(1.04); }
+.fx-gl-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,9,8,.9) 0%, rgba(10,9,8,.35) 45%, transparent 75%); z-index: -1; }
+.fx-gl-capa { position: absolute; inset: auto 0 0 0; padding: 20px 22px; display: grid; gap: 6px; }
+.fx-gl-capa strong { font-family: var(--fx-display); font-weight: 400; font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.05; }
+.fx-gl-capa span { font-size: .92rem; line-height: 1.45; color: rgba(244,237,227,.85); max-width: 46ch; }
+a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
+.fx-gl-lugar { position: absolute; top: 12px; right: 14px; font-size: .7rem; letter-spacing: .04em; color: rgba(244,237,227,.8); background: rgba(10,9,8,.45); padding: 3px 9px; border-radius: 999px; backdrop-filter: blur(4px); }
+.fx-gl-pronto { justify-self: start; font-family: var(--font-mono), monospace; font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: #0c0a09; background: #ffd9a8; padding: 3px 9px; border-radius: 999px; }
+
+.fx-gl-rutas { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 300px 300px; gap: 14px; }
+.fx-gl-rutas > :first-child { grid-row: 1 / 3; }
+.fx-gl-ciudades { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 240px; gap: 14px; }
+.fx-gl-ciudades > :first-child { grid-column: span 2; grid-row: span 2; }
+.fx-gl-ciudades .fx-gl-foto, .fx-gl-sesiones .fx-gl-foto { min-height: 0; }
+.fx-gl-sesiones { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 320px; gap: 14px; }
+.fx-gl-sesiones .fx-gl-capa strong { font-size: 1.5rem; }
+.fx-gl-tres { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 380px; gap: 14px; }
+.fx-gl-dos { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 360px; gap: 14px; }
+.fx-gl-tres .fx-gl-foto, .fx-gl-dos .fx-gl-foto { min-height: 0; }
+
+@media (max-width: 900px) {
+  .fx-gl-hero { grid-template-columns: 1fr 1fr; grid-template-rows: 1.4fr 1fr; height: auto; min-height: 0; }
+  .fx-gl-h1 { grid-row: auto; grid-column: 1 / 3; height: 62vh; }
+  .fx-gl-h2, .fx-gl-h3 { height: 34vh; }
+  .fx-gl-titulo { position: relative; grid-column: 1 / 3; background: none; padding-top: 24px; }
+  .fx-gl-rutas { grid-template-columns: 1fr; grid-template-rows: 380px 280px 280px; }
+  .fx-gl-rutas > :first-child { grid-row: auto; }
+  .fx-gl-ciudades { grid-template-columns: 1fr 1fr; grid-auto-rows: 200px; }
+  .fx-gl-sesiones { grid-template-columns: repeat(5, 72%); overflow-x: auto; scroll-snap-type: x mandatory; grid-auto-rows: 340px; }
+  .fx-gl-sesiones > * { scroll-snap-align: start; }
+  .fx-gl-tres, .fx-gl-dos { grid-template-columns: 1fr; grid-auto-rows: 300px; }
+}
+.fx-gl-capa .fx-gl-pronto { color: #0c0a09; font-size: .64rem; }
+.fx-gl-titulo .fx-eyebrow { text-shadow: 0 1px 8px rgba(0,0,0,.8); color: #ffd9a8; }
+.fx-gl-otras { grid-column: span 2; border: 1px solid rgba(244,237,227,.14); border-radius: 16px; padding: 24px 26px; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: linear-gradient(135deg, rgba(232,163,92,.12), rgba(26,22,19,.6)); }
+.fx-gl-otras strong { font-family: var(--fx-display); font-weight: 400; font-size: clamp(1.5rem, 2.4vw, 2.1rem); }
+.fx-gl-otras p { margin: 0; color: rgba(244,237,227,.85); }
+.fx-gl-otras .fx-gl-todas { color: var(--sl-accent); text-decoration: none; }
+@media (max-width: 900px) { .fx-gl-otras { grid-column: 1 / 3; } }
+@media (min-width: 901px) { .fx-gl-titulo { right: 42.6%; } }
+@media (max-width: 900px) {
+  .fx-gl-h1 { grid-row: 1; height: 82vh; }
+  .fx-gl-titulo { grid-row: 1; align-self: end; position: relative; padding: 48px 18px 22px; background: linear-gradient(0deg, rgba(10,9,8,.95) 0%, rgba(10,9,8,.7) 60%, transparent 100%); }
+  .fx-gl-hero { grid-template-rows: auto auto; }
+  .fx-gl-h2, .fx-gl-h3 { grid-row: 2; height: 26vh; }
+}
