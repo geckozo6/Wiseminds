@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '18';
+  $VERSION = '20';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -310,6 +310,12 @@ function migrar(PDO $pdo): void {
   // v17: más contexto en las sugerencias (tipo de guía, dónde, nombre para el crédito).
   if (!$pdo->query("SHOW COLUMNS FROM guia_sugerencias LIKE 'tipo'")->fetch()) {
     $pdo->exec("ALTER TABLE guia_sugerencias ADD COLUMN tipo VARCHAR(30) NOT NULL DEFAULT '' AFTER tema, ADD COLUMN donde VARCHAR(120) NOT NULL DEFAULT '' AFTER tipo, ADD COLUMN credito VARCHAR(80) NOT NULL DEFAULT '' AFTER contacto");
+  }
+  // v20: la foto del hero puede ligar a su spot (el pie «Peña de Bernal · 7:12 p. m.» lleva a la ficha).
+  if (!$pdo->query("SHOW COLUMNS FROM hero_fotos LIKE 'spot'")->fetch()) {
+    $pdo->exec("ALTER TABLE hero_fotos ADD COLUMN spot VARCHAR(90) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL AFTER enfoque");
+    $q = $pdo->prepare('UPDATE hero_fotos SET spot = ? WHERE archivo = ?');
+    foreach (['hero-bernal' => 'pena-de-bernal', 'hero-calixtlahuaca' => 'zona-arqueologica-de-calixtlahuaca'] as $f => $sp) $q->execute([$sp, "/img/fotografos/$f.webp"]);
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -1035,7 +1041,8 @@ function favoritos_de(PDO $pdo, int $cliente): array {
 // Foto del hero tal como la ve la portada. Las del sitio traen su ruta; las subidas, solo el nombre del archivo.
 function hero_publica(array $h): array {
   return ['url' => str_starts_with((string)$h['archivo'], '/') ? (string)$h['archivo'] : url_imagen('hero', (string)$h['archivo']),
-    'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque']];
+    'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque'],
+    'spot' => (string)($h['spot'] ?? '')];
 }
 function url_imagen(string $carpeta, string $nombre): string {
   return '/api/img.php?c=' . $carpeta . '&f=' . $nombre;

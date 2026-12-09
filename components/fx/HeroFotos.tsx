@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Foto = { url: string; lugar: string; hora: string; alt: string; enfoque: string };
-const PRIMERA: Foto = { url: "/img/fotografos/hero-bernal.webp", lugar: "Peña de Bernal, Querétaro", hora: "7:12 p. m.", alt: "Atardecer sobre la Peña de Bernal y los techos del pueblo", enfoque: "50,40" };
+type Foto = { url: string; lugar: string; hora: string; alt: string; enfoque: string; spot?: string };
+const PRIMERA: Foto = { url: "/img/fotografos/hero-bernal.webp", lugar: "Peña de Bernal, Querétaro", hora: "7:12 p. m.", alt: "Atardecer sobre la Peña de Bernal y los techos del pueblo", enfoque: "50,40", spot: "pena-de-bernal" };
 const CADA_MS = 7000;
 const posicion = (e: string) => { const [x, y] = e.split(",").map(Number); return `${x ?? 50}% ${y ?? 40}%`; };
 
@@ -66,7 +66,12 @@ export default function HeroFotos() {
           {fotos.map((f, k) => <button key={f.url} aria-label={f.lugar || `Foto ${k + 1}`} aria-current={k === i} onClick={() => { setI(k); setPausa(true); }} />)}
         </div>
       )}
-      <p className="fx-credit" aria-live="off">{[actual.lugar, actual.hora].filter(Boolean).join(" · ")}</p>
+      {/* El pie liga a la ficha del spot cuando la foto tiene uno (se elige en el backoffice). */}
+      <p className="fx-credit" aria-live="off">
+        {actual.spot
+          ? <a href={`/fotografos/spots/${actual.spot}/`}>{[actual.lugar, actual.hora].filter(Boolean).join(" · ")} <span aria-hidden="true">→</span></a>
+          : [actual.lugar, actual.hora].filter(Boolean).join(" · ")}
+      </p>
     </>
   );
 }

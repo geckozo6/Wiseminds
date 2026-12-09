@@ -1,5 +1,5 @@
 <?php
-// Backoffice del hero: subir fotos, editar lugar y hora, punto de enfoque, activar, ordenar y borrar.
+// Backoffice del hero: subir fotos, editar lugar, hora y spot, punto de enfoque, activar, ordenar y borrar.
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 $pdo = exigir_db();
@@ -22,8 +22,15 @@ if ($accion === 'subir') {
   $pdo->prepare('INSERT INTO hero_fotos (archivo, lugar, hora, alt, orden) VALUES (?,?,?,?,?)')->execute([$r[0], $texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $orden]);
 } elseif ($accion === 'editar') {
   $enfoque = preg_match('/^\d{1,3},\d{1,3}$/', (string)($d['enfoque'] ?? '')) ? (string)$d['enfoque'] : '50,40';
-  $pdo->prepare('UPDATE hero_fotos SET lugar = ?, hora = ?, alt = ?, enfoque = ?, activa = ? WHERE id = ?')
-    ->execute([$texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $enfoque, !empty($d['activa']) ? 1 : 0, (int)($d['id'] ?? 0)]);
+  // Spot: se acepta el slug o la dirección completa de la ficha; tiene que existir.
+  $spot = preg_match('~([a-z0-9-]+)/?$~', trim((string)($d['spot'] ?? '')), $m) ? $m[1] : '';
+  if ($spot !== '') {
+    $q = $pdo->prepare('SELECT 1 FROM spots WHERE slug = ?');
+    $q->execute([$spot]);
+    if (!$q->fetchColumn()) responder(400, ['ok' => false, 'error' => 'spot']);
+  }
+  $pdo->prepare('UPDATE hero_fotos SET lugar = ?, hora = ?, alt = ?, enfoque = ?, spot = ?, activa = ? WHERE id = ?')
+    ->execute([$texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $enfoque, $spot ?: null, !empty($d['activa']) ? 1 : 0, (int)($d['id'] ?? 0)]);
 } elseif ($accion === 'ordenar') {
   $q = $pdo->prepare('UPDATE hero_fotos SET orden = ? WHERE id = ?');
   foreach (array_slice(array_map('intval', (array)($d['ids'] ?? [])), 0, 50) as $i => $id) $q->execute([$i, $id]);
