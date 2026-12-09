@@ -59,7 +59,7 @@ body:has(.fx) { background: #0c0a09; }
 .fx-hero .fx-eyebrow { color: #ffd9a8; }
 .fx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.8rem; }
 .fx-credit { position: absolute; z-index: 1; right: clamp(18px, 4vw, 48px); bottom: 22px; margin: 0; font-family: var(--font-mono), monospace; font-size: 0.72rem; letter-spacing: 0.06em; color: rgba(244,237,227,.7); }
-@media (max-width: 700px) { .fx-credit { left: clamp(18px, 4vw, 48px); right: auto; } }
+@media (max-width: 700px) { .fx-credit { left: 30px; right: auto; } }
 
 /* Tres ejes */
 .fx-ejes { border-bottom: 1px solid var(--sl-line); }
@@ -903,7 +903,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-hero-puntos button[aria-current="true"] { background: #f4ede3; width: 40px; }
 .fx-hero-puntos button::before { content: ""; display: block; height: 24px; margin-top: -10px; }
 @media (prefers-reduced-motion: reduce) { .fx-hero-fotos picture, .fx-hero-fotos picture img { transition: none; transform: none !important; } }
-@media (max-width: 700px) { .fx-hero-puntos { left: clamp(18px, 4vw, 48px); right: auto; bottom: 48px; } }
+@media (max-width: 700px) { .fx-hero-puntos { left: 30px; right: auto; bottom: 48px; } }
 
 /* Editor del perfil: foto, sesiones, portada y favoritos */
 .fx-avatar-editar { display: flex; align-items: center; gap: 16px; }
@@ -1339,13 +1339,18 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 }
 
 /* Hero: marco de visor (esquinas) para que se lea «cámara» sin poner una cámara */
-.fx-hero-visor { position: absolute; inset: clamp(84px, 11vh, 120px) clamp(16px, 3vw, 40px) 76px; pointer-events: none; z-index: 1; }
+.fx-hero-visor { position: absolute; inset: clamp(84px, 11vh, 120px) clamp(16px, 3vw, 40px) 12px; pointer-events: none; z-index: 1; }
+/* Círculo de enfoque al centro, tenue para no tapar la foto */
+.fx-hero-visor b { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 1.25px solid rgba(244,237,227,.38); border-radius: 50%; }
+.fx-hero-visor b::before, .fx-hero-visor b::after { content: ""; position: absolute; background: rgba(244,237,227,.38); }
+.fx-hero-visor b::before { left: 50%; top: 50%; width: 12px; height: 1.25px; margin: -.6px 0 0 -6px; }
+.fx-hero-visor b::after { left: 50%; top: 50%; width: 1.25px; height: 12px; margin: -6px 0 0 -.6px; }
 .fx-hero-visor i { position: absolute; width: 34px; height: 34px; border: 0 solid rgba(244,237,227,.7); }
 .fx-hero-visor i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
 .fx-hero-visor i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
 .fx-hero-visor i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
 .fx-hero-visor i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
-@media (max-width: 700px) { .fx-hero-visor { bottom: 64px; } .fx-hero-visor i { width: 22px; height: 22px; } }
+@media (max-width: 700px) { .fx-hero-visor b { display: none; } .fx-hero-visor i { width: 22px; height: 22px; } }
 .fx-dueno2-rota { display: inline-block; color: var(--sl-accent); font-style: italic; border-bottom: 2px solid rgba(233,163,90,.5); animation: fx-rota .5s ease both; }
 @keyframes fx-rota { from { opacity: 0; transform: translateY(.25em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fx-dueno2-rota { animation: none; } }

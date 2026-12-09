@@ -46,7 +46,7 @@ export default function FotografosPage() {
       <main id="contenido">
         <section className="fx-hero">
           <HeroFotos />
-          <div className="fx-hero-visor" aria-hidden="true"><i /><i /><i /><i /></div>
+          <div className="fx-hero-visor" aria-hidden="true"><i /><i /><i /><i /><b /></div>
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Comunidad · Spots · Tu sitio · Espacios en renta</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
