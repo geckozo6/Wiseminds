@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Foto = { url: string; lugar: string; hora: string; alt: string; enfoque: string; gancho?: string };
-const PRIMERA: Foto = { url: "/img/fotografos/hero-bernal.webp", lugar: "Peña de Bernal, Querétaro", hora: "7:12 p. m.", alt: "Atardecer sobre la Peña de Bernal y los techos del pueblo", enfoque: "50,40", gancho: "lugar" };
+type Foto = { url: string; lugar: string; hora: string; alt: string; enfoque: string };
+const PRIMERA: Foto = { url: "/img/fotografos/hero-bernal.webp", lugar: "Peña de Bernal, Querétaro", hora: "7:12 p. m.", alt: "Atardecer sobre la Peña de Bernal y los techos del pueblo", enfoque: "50,40" };
 const CADA_MS = 7000;
 const posicion = (e: string) => { const [x, y] = e.split(",").map(Number); return `${x ?? 50}% ${y ?? 40}%`; };
 
@@ -24,8 +24,6 @@ export default function HeroFotos() {
     return () => clearTimeout(t);
   }, [i, fotos, pausa]);
   const actual = fotos[i] ?? PRIMERA;
-  // La palabra del título vive en otro componente (PalabraHero): se entera por este evento.
-  useEffect(() => { dispatchEvent(new CustomEvent("fx-hero-gancho", { detail: actual.gancho })); }, [actual.gancho]);
 
   // En el móvil se cambia de foto deslizando el dedo sobre todo el hero (no solo sobre los puntos).
   // Solo cuenta un deslizamiento claramente horizontal; el scroll vertical de la página sigue igual.

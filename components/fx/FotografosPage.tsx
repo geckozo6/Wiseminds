@@ -6,7 +6,6 @@ import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
 import Cifras from "./Cifras";
 import HeroFotos from "./HeroFotos";
-import PalabraHero, { LigaHero } from "./PalabraHero";
 import AnclaEstable from "./AnclaEstable";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, plantillas } from "@/lib/fotografos";
@@ -52,8 +51,7 @@ export default function FotografosPage() {
           <div className="fx-hero-visor" aria-hidden="true"><i /><i /><i /><i /><b /></div>
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Comunidad · Spots · Tu sitio · Espacios en renta</p>
-            <h1 className="fx-display">La luz ya está.<br /><PalabraHero /></h1>
-            <LigaHero />
+            <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
             <p className="fx-lead">Una comunidad para descubrir lugares, compartir fotografías y conectar con fotógrafos de todo México.</p>
             <div className="fx-actions">
               <a href="#unete" className="fx-btn fx-btn-light">Únete a la comunidad</a>

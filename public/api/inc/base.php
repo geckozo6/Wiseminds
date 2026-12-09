@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '19';
+  $VERSION = '18';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -310,12 +310,6 @@ function migrar(PDO $pdo): void {
   // v17: más contexto en las sugerencias (tipo de guía, dónde, nombre para el crédito).
   if (!$pdo->query("SHOW COLUMNS FROM guia_sugerencias LIKE 'tipo'")->fetch()) {
     $pdo->exec("ALTER TABLE guia_sugerencias ADD COLUMN tipo VARCHAR(30) NOT NULL DEFAULT '' AFTER tema, ADD COLUMN donde VARCHAR(120) NOT NULL DEFAULT '' AFTER tipo, ADD COLUMN credito VARCHAR(80) NOT NULL DEFAULT '' AFTER contacto");
-  }
-  // v19: cada foto del hero trae su gancho (la palabra que cambia en el título y la liga de abajo; ver lib/ganchos.ts).
-  if (!$pdo->query("SHOW COLUMNS FROM hero_fotos LIKE 'gancho'")->fetch()) {
-    $pdo->exec("ALTER TABLE hero_fotos ADD COLUMN gancho VARCHAR(20) NOT NULL DEFAULT 'lugar' AFTER enfoque");
-    $q = $pdo->prepare('UPDATE hero_fotos SET gancho = ? WHERE archivo = ?');
-    foreach (['hero-reforma' => 'ruta', 'hero-calixtlahuaca' => 'permiso', 'hero-reloj-floral' => 'pretexto'] as $f => $g) $q->execute([$g, "/img/fotografos/$f.webp"]);
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -1041,11 +1035,8 @@ function favoritos_de(PDO $pdo, int $cliente): array {
 // Foto del hero tal como la ve la portada. Las del sitio traen su ruta; las subidas, solo el nombre del archivo.
 function hero_publica(array $h): array {
   return ['url' => str_starts_with((string)$h['archivo'], '/') ? (string)$h['archivo'] : url_imagen('hero', (string)$h['archivo']),
-    'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque'],
-    'gancho' => in_array($h['gancho'] ?? '', GANCHOS, true) ? (string)$h['gancho'] : 'lugar'];
+    'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque']];
 }
-// Claves de lib/ganchos.ts (lo que cambia en el hero con cada foto).
-const GANCHOS = ['lugar', 'ruta', 'permiso', 'pretexto', 'espacio', 'cliente'];
 function url_imagen(string $carpeta, string $nombre): string {
   return '/api/img.php?c=' . $carpeta . '&f=' . $nombre;
 }
