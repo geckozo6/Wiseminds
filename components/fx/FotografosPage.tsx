@@ -1,6 +1,7 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Locaciones from "./Locaciones";
+import DuenoEspacio from "./DuenoEspacio";
 import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
 import Cifras from "./Cifras";
@@ -18,11 +19,6 @@ const ejes = [
   { n: "04", t: "Renta tu azotea, terraza o estudio por hora", d: "Publica tu espacio con tus reglas, horarios y precio. El fotógrafo pide fecha y tú confirmas.", tag: "Espacios en renta", href: "#renta-tu-espacio", cta: "Publicar mi espacio", img: "/img/fotografos/loc-terraza.webp" },
 ];
 
-const pasosDuenos = [
-  { t: "Publicas tu espacio", d: "Fotos, reglas, horarios y precio por hora. Tú decides qué se permite y cuándo." },
-  { t: "Te piden fecha", d: "El fotógrafo elige fecha, horas y personas, y te manda la solicitud." },
-  { t: "Confirmas y apartas", d: "Confirmas si está libre, se aparta con el anticipo y el resto se liquida el día de la sesión." },
-];
 
 export default function FotografosPage() {
   const s = sector("fotografos");
@@ -50,6 +46,7 @@ export default function FotografosPage() {
       <main id="contenido">
         <section className="fx-hero">
           <HeroFotos />
+          <div className="fx-hero-visor" aria-hidden="true"><i /><i /><i /><i /></div>
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Comunidad · Spots · Tu sitio · Espacios en renta</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
@@ -140,18 +137,7 @@ export default function FotografosPage() {
               <Ejemplo>Espacios de muestra</Ejemplo>
             </div>
             <Locaciones items={locaciones} />
-            <div id="renta-tu-espacio" className="fx-dueno">
-              <div>
-                <p className="fx-eyebrow">¿El espacio es tuyo?</p>
-                <h3 className="fx-dueno-t">Tu azotea, terraza o estudio <em>también puede estar aquí.</em></h3>
-                <p><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
-              </div>
-              <ol className="fx-dueno-pasos">
-                {pasosDuenos.map((p, i) => (
-                  <li key={p.t}><span className="fx-num">0{i + 1}</span><b>{p.t}</b><span className="fx-muted">{p.d}</span></li>
-                ))}
-              </ol>
-            </div>
+            <DuenoEspacio />
           </div>
         </section>
 
