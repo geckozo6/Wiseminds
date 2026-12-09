@@ -7,7 +7,7 @@ import { money } from "@/lib/site";
 
 export type Persona = {
   nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string; avatar: string; sesiones: string[]; disponible?: boolean;
-  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string; ejemplo?: boolean;
+  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string; ejemplo?: boolean; fotos_estado?: Record<string, string>;
 };
 
 // Perfiles de ejemplo: llenan la comunidad mientras haya menos de 4 reales y se van solos cuando los hay.
@@ -39,12 +39,13 @@ export function usePersonas() {
 }
 export const ordenar = (l: Persona[]) => [...l].sort((a, b) => Number(!!a.ejemplo) - Number(!!b.ejemplo) || relevancia(b) - relevancia(a) || a.nombre.localeCompare(b.nombre, "es"));
 
-export function TarjetaPersona({ p }: { p: Persona }) {
+export function TarjetaPersona({ p, estado }: { p: Persona; estado?: string }) {
   const lugar = p.ciudad || p.entidades[0] || "";
+  const img = (estado && p.fotos_estado?.[estado]) || p.foto;
   const resumen = [p.spots && `${p.spots} ${p.spots === 1 ? "spot" : "spots"}`, p.fotos && `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`].filter(Boolean).join(" · ");
   const foto = (
     <>
-      {p.foto ? <img src={p.foto} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
+      {img ? <img src={img} alt="" loading="lazy" width={592} height={658} /> : <span className="fx-miembro-inicial" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
       {p.pagina ? <span className="fx-miembro-sello">Reserva sesiones</span> : p.disponible ? <span className="fx-miembro-sello">● Disponible</span> : null}
     </>
   );
@@ -123,7 +124,7 @@ export default function DirectorioComunidad() {
       {filtrados.length === 0 ? (
         <div className="fx-empty"><p>Nadie coincide con esa búsqueda.</p><button className="fx-btn fx-btn-ghost" onClick={() => { setQ(""); setEntidad(""); setTipo("todos"); setSesion(""); }}>Ver a todos</button></div>
       ) : (
-        <div className="fx-people fx-people-lista">{filtrados.slice(0, n).map((p) => <TarjetaPersona key={p.perfil} p={p} />)}</div>
+        <div className="fx-people fx-people-lista">{filtrados.slice(0, n).map((p) => <TarjetaPersona key={p.perfil} p={p} estado={entidad} />)}</div>
       )}
       {filtrados.length > n && <div className="fx-centro"><button className="fx-btn fx-btn-ghost" onClick={() => setN(n + PAGINA)}>Ver más ({filtrados.length - n})</button></div>}
     </section>

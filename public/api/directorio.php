@@ -30,6 +30,14 @@ if ($slugs) {
   foreach ($q->fetchAll() as $p) $paginas[$p['slug']] = perfil($p) + ['portada' => (string)$p['portada']];
 }
 
+// Una foto por persona y estado, para que al filtrar por estado la tarjeta muestre algo de ese lugar y no siempre su portada.
+$porEstado = [];
+foreach ($pdo->query("SELECT x.cliente_id, s.entidad, x.archivo, x.encuadre FROM spot_fotos x JOIN spots s ON s.id = x.spot_id
+    WHERE x.estado = 'publicada' AND s.estado = 'publicado' AND s.entidad <> '' AND NOT (s.anonimo = 1 AND s.cliente_id = x.cliente_id)
+    ORDER BY x.orden, x.id")->fetchAll() as $f) {
+  $porEstado[(int)$f['cliente_id']][(string)$f['entidad']] ??= mini_spot($f['archivo'], $f['encuadre']);
+}
+
 $personas = [];
 foreach ($filas as $c) {
   $pag = $c['pagina_slug'] ? ($paginas[$c['pagina_slug']] ?? null) : null;
@@ -51,7 +59,7 @@ foreach ($filas as $c) {
     'perfil' => '/fotografos/comunidad/' . $c['slug'] . '/',
     'pagina' => $pag ? '/f/' . $c['pagina_slug'] . '/' : '',
     'especialidad' => $pag['especialidad'] ?? '', 'ciudad' => ($pag['ciudad'] ?? '') ?: trim((string)($d['ciudad'] ?? '') . ((!empty($d['ciudad']) && !empty($d['entidad'])) ? ', ' : '') . (string)($d['entidad'] ?? '')), 'desde' => (int)preg_replace('/\D/', '', (string)($pag['precio'] ?? '')) ?: null,
-    'foto' => $foto, 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'disponible' => $sesiones && !empty($d['disponible']),
+    'foto' => $foto, 'fotos_estado' => (object)($porEstado[(int)$c['id']] ?? []), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'disponible' => $sesiones && !empty($d['disponible']),
     'entidades' => array_values(array_unique(array_filter(array_merge([(string)($d['entidad'] ?? '')], $c['entidades'] ? explode('|', (string)$c['entidades']) : [])))),
     'spots' => $spots, 'fotos' => $fotos, 'datos' => $datos, 'puntos' => $spots * 10 + $fotos * 3 + $datos,
     'insignias' => array_column(insignias($pdo, (int)$c['id']), 'nombre'), 'creado' => substr((string)$c['creado'], 0, 10),

@@ -1,5 +1,5 @@
 {
- "version": "3",
+ "version": "4",
  "autor": {
   "nombre": "Alberto Hernández",
   "instagram": "albertohdezmx",
@@ -144,6 +144,22 @@
    },
    "fotos": [
     "mazamitla-parroquia"
+   ]
+  },
+  {
+   "clave": "teatro-macedonio",
+   "nombre_actual": "Teatro Macedonio Alcalá",
+   "llenar": {
+    "ciudad": "Oaxaca de Juárez",
+    "entidad": "Oaxaca",
+    "categoria": "arquitectura",
+    "luz": "atardecer",
+    "acceso": "libre",
+    "costo": "La fachada es libre; dron solo con permiso",
+    "descripcion": "Teatro porfiriano de cantera verde y rosa con cúpula de escamas turquesa, en la esquina de Independencia y Armenta y López. Al atardecer el cielo se pinta detrás de los cerros y la cantera verde agarra tono; desde arriba, la esquina hace una flecha perfecta."
+   },
+   "fotos": [
+    "teatro-macedonio"
    ]
   }
  ],
