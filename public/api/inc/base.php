@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '15';
+  $VERSION = '16';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -297,6 +297,10 @@ function migrar(PDO $pdo): void {
   foreach ($pdo->query("SELECT correo FROM clientes WHERE sector IN ('" . implode("','", SECTORES_HD) . "') GROUP BY correo HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN) as $correo) {
     unificar_persona($pdo, (string)$correo);
   }
+  // v16: temas que la gente sugiere para la sección de guías (se revisan en el backoffice).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS guia_sugerencias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tema VARCHAR(160) NOT NULL, detalle TEXT NULL,
+    escribe TINYINT(1) NOT NULL DEFAULT 0, contacto VARCHAR(160) NOT NULL DEFAULT '', cliente_id INT UNSIGNED NULL,
+    estado VARCHAR(20) NOT NULL DEFAULT 'nueva', nota VARCHAR(500) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (estado)) DEFAULT CHARSET=utf8mb4");
   @file_put_contents($marca, $VERSION);
 }
 

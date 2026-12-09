@@ -16,7 +16,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
         <nav className="fx-links" aria-label="Principal">
           <Link href="/fotografos/comunidad/">Comunidad</Link>
           <Link href="/fotografos/spots/">Spots</Link>
-          <Link href="/fotografos/hora-dorada/">Hora dorada</Link>
+          <Link href="/fotografos/guias/">Guías</Link>
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#renta-tu-espacio">Renta tu espacio</Link>
         </nav>
@@ -39,6 +39,7 @@ export function Pie() {
           <p className="fx-eyebrow">Contacto</p>
           <p><a className="fx-muted" href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>
           <p><Link className="fx-muted" href="/fotografos/hora-dorada/">Hora dorada hoy</Link></p>
+          <p><Link className="fx-muted" href="/fotografos/guias/">Guías para fotógrafos</Link></p>
           <p><Link className="fx-muted" href="/fotografos/cuenta/">Panel de clientes</Link></p>
           <p><Link className="fx-muted" href="/aviso-de-privacidad/">Aviso de privacidad</Link></p>
         </div>

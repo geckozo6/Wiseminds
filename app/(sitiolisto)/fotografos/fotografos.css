@@ -1173,3 +1173,62 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
   .fx-hd-controles label { width: 100%; }
   .fx-hd-tabla th, .fx-hd-tabla td { padding: 8px 6px; font-size: 13px; }
 }
+
+/* Lugares, calendario, cielo y guías */
+.fx-lista-spots { display: grid; gap: 20px; }
+.fx-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-filtros button { border: 1px solid var(--sl-line); background: none; color: var(--sl-ink); font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.fx-filtros button[aria-pressed="true"] { background: var(--sl-ink); color: var(--sl-bg); border-color: var(--sl-ink); }
+.fx-lista-mas { margin: 8px 0 0; }
+.fx-lista-texto { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 40px; }
+.fx-lista-texto li { padding: 6px 0; break-inside: avoid; border-bottom: 1px solid var(--sl-line); font-size: 15px; }
+.fx-lista-texto a { color: inherit; }
+.fx-seccion { margin-top: 56px; }
+.fx-seccion > h2 { margin: 0 0 16px; }
+.fx-consejos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; list-style: none; padding: 0; margin: 0; }
+.fx-consejos h3 { font-size: 18px; margin: 0 0 6px; }
+.fx-consejos p { margin: 0; color: var(--sl-muted); line-height: 1.6; }
+.fx-meses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0; }
+.fx-mes { border: 1px solid var(--sl-line); border-radius: 18px; padding: 20px; }
+.fx-mes[data-actual="true"] { border-color: var(--sl-accent); }
+.fx-mes h2 { font-size: 22px; margin: 0 0 12px; text-transform: capitalize; }
+.fx-mes ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.fx-mes li strong { display: block; font-weight: 600; }
+.fx-mes li p { margin: 2px 0 0; font-size: 14px; color: var(--sl-muted); line-height: 1.5; }
+.fx-mes .fx-luna-ev { font-size: 14px; color: var(--sl-accent); }
+.fx-luna-hoy { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+.fx-luna-disco { width: 160px; height: 160px; border-radius: 50%; }
+.fx-luna-datos dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 12px 0 0; }
+.fx-luna-datos dt { color: var(--sl-muted); }
+.fx-luna-datos dd { margin: 0; font-weight: 600; }
+.fx-noche-buena { color: var(--sl-accent); font-weight: 600; }
+.fx-guia { max-width: 760px; }
+.fx-guia h2 { margin: 44px 0 12px; }
+.fx-guia h3 { margin: 24px 0 8px; font-size: 18px; }
+.fx-guia p, .fx-guia li { line-height: 1.7; }
+.fx-guia ul { padding-left: 20px; }
+.fx-guia .fx-aviso { border-left: 3px solid var(--sl-accent); padding: 12px 16px; background: var(--sl-input); border-radius: 0 12px 12px 0; }
+.fx-guia table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.fx-guia th, .fx-guia td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--sl-line); vertical-align: top; font-size: 15px; }
+.fx-fuentes { font-size: 14px; color: var(--sl-muted); }
+.fx-fuentes a { color: inherit; }
+@media (max-width: 720px) {
+  .fx-consejos, .fx-meses { grid-template-columns: 1fr; }
+  .fx-lista-texto { columns: 1; }
+  .fx-luna-hoy { grid-template-columns: 1fr; justify-items: start; }
+}
+.fx-guias-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+.fx-guias-grid a { display: grid; gap: 6px; height: 100%; padding: 20px; border: 1px solid var(--sl-line); border-radius: 18px; color: inherit; text-decoration: none; }
+.fx-guias-grid a:hover { border-color: var(--sl-accent); }
+.fx-guias-grid strong { font-size: 18px; }
+.fx-guias-grid span { color: var(--sl-muted); font-size: 15px; line-height: 1.5; }
+.fx-guias-grid em { font-style: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-accent); }
+.fx-sugerir { display: grid; gap: 14px; max-width: 620px; }
+.fx-sugerir label { display: grid; gap: 6px; font-size: 14px; color: var(--sl-muted); }
+.fx-sugerir input[type="text"], .fx-sugerir input:not([type]), .fx-sugerir textarea { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
+.fx-sugerir-check { display: flex !important; align-items: center; gap: 10px; color: var(--sl-ink) !important; }
+.fx-sugerir button { justify-self: start; }
+.fx-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 720px) { .fx-guias-grid { grid-template-columns: 1fr; } }
+.fx-mes .fx-sigue { font-size: 14px; color: var(--sl-muted); }
+.fx-mes .fx-sigue a { color: inherit; }

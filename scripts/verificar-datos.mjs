@@ -30,8 +30,9 @@ function analizar(rel) {
   const ld = [...raw.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => {
     try { return JSON.parse(m[1])["@graph"]; } catch { falla(`${rel}: JSON-LD inválido`); return []; }
   });
-  // Lo marcado con data-ejemplo (precios de muestra) no cuenta como dato oficial; las opciones de un <select> tampoco son texto.
-  const texto = plano(raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<select[\s\S]*?<\/select>/g, " ").replace(/<(\w+)[^>]*\bdata-ejemplo\b[^>]*>[\s\S]*?<\/\1>/g, " "));
+  // Lo marcado con data-ejemplo (precios de muestra) o data-externo (datos de terceros citados, como una cuota del INAH o un correo de la AFAC)
+  // no cuenta como dato oficial; las opciones de un <select> tampoco son texto.
+  const texto = plano(raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<select[\s\S]*?<\/select>/g, " ").replace(/<(\w+)[^>]*\bdata-(?:ejemplo|externo)\b[^>]*>[\s\S]*?<\/\1>/g, " "));
   return { raw, ld, texto };
 }
 
