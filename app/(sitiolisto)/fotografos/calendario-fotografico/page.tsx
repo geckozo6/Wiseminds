@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/calendario-fotografico/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Calendario" }, { nombre: "Qué fotografiar" }]}
-      eyebrow="Calendario · Fiestas y temporadas" titulo={<>Qué fotografiar en México <em>cada mes</em></>}
+    <PaginaGuia actual="/fotografos/calendario-fotografico/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Escena" }, { nombre: "Qué fotografiar" }]}
+      eyebrow="Escena · Fiestas y temporadas" titulo={<>Qué fotografiar en México <em>cada mes</em></>}
       lead="Fiestas, temporadas de naturaleza, lluvias de estrellas y lunas, mes por mes. Las fechas de temporada son aproximadas: cambian con el clima y cada lugar anuncia las suyas.">
       <CalendarioMeses />
       <p className="fx-fuentes">Lluvias de estrellas: calendario 2027 de la <a href="https://www.imo.net/calendar/" rel="noopener" target="_blank">International Meteor Organization</a>. Lunas: cálculo astronómico, hora del centro de México. Fechas de fiestas: anuncios oficiales de cada estado; confírmalas antes de viajar.</p>

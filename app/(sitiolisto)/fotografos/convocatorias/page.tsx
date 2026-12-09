@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/convocatorias/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Calendario" }, { nombre: "Concursos y convocatorias" }]}
-      eyebrow="Calendario · Concursos y premios" titulo={<>Convocatorias <em>abiertas</em></>}
+    <PaginaGuia actual="/fotografos/convocatorias/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Escena" }, { nombre: "Concursos y convocatorias" }]}
+      eyebrow="Escena · Concursos y premios" titulo={<>Convocatorias <em>abiertas</em></>}
       lead="Concursos, premios y becas de fotografía, ordenados por la fecha en que cierran. Las revisamos cada semana y las que ya cerraron desaparecen solas.">
       <Convocatorias />
       <p className="fx-muted">¿Buscas qué fotografiar cada mes? Ve el <Link href="/fotografos/calendario-fotografico/">calendario de fiestas y temporadas</Link>.</p>

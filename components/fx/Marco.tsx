@@ -19,7 +19,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
           <Link href="/fotografos/comunidad/">Comunidad</Link>
           <Link href="/fotografos/spots/">Spots</Link>
           <Link href="/fotografos/guias/">Guías</Link>
-          <Link href="/fotografos/calendario-fotografico/">Calendario</Link>
+          <Link href="/fotografos/calendario-fotografico/">Escena</Link>
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#renta-tu-espacio">Renta tu espacio</Link>
         </nav>
@@ -33,7 +33,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
 const mapa: { t: string; l: [string, string][] }[] = [
   { t: "Explora", l: [["/fotografos/spots/", "Mapa de spots"], ["/fotografos/spots/top/", "Top de la comunidad"], ["/fotografos/comunidad/", "Fotógrafos de la comunidad"], ["/fotografos/lugares-para-fotos/", "Lugares por ciudad"], ["/fotografos/spots/agregar/", "Comparte un spot"]] },
   { t: "Guías", l: [["/fotografos/hora-dorada/", "Hora dorada hoy"], ["/fotografos/via-lactea/", "Vía Láctea"], ["/fotografos/fase-lunar/", "Fase lunar"], ["/fotografos/guias/permisos-para-fotografiar/", "Permisos para fotografiar"], ["/fotografos/guias/drones-en-mexico/", "Drones en México"], ["/fotografos/guias/", "Todas las guías"]] },
-  { t: "Calendario", l: [["/fotografos/calendario-fotografico/", "Qué fotografiar cada mes"], ["/fotografos/convocatorias/", "Concursos y convocatorias"], ["/fotografos/ganadores/", "Ganadores"], ["/fotografos/calendario-fotografico/#agregar-evento", "Agrega un evento"]] },
+  { t: "Escena", l: [["/fotografos/calendario-fotografico/", "Qué fotografiar cada mes"], ["/fotografos/convocatorias/", "Concursos y convocatorias"], ["/fotografos/ganadores/", "Ganadores"], ["/fotografos/calendario-fotografico/#agregar-evento", "Agrega un evento"]] },
   { t: "Para fotógrafos", l: [["/fotografos/empezar/", "Arma tu sitio"], ["/fotografos/ejemplo/", "Sitio de ejemplo"], ["/fotografos/lugares-para-sesion-de-fotos/boda/", "Lugares para sesiones"], ["/fotografos/cuenta/", "Mi panel"]] },
   { t: "Espacios", l: [["/fotografos/#locaciones", "Espacios en renta"], ["/fotografos/publicar-locacion/", "Publica tu espacio"], ["/fotografos/#renta-tu-espacio", "Cómo funciona"]] },
 ];

@@ -6,6 +6,7 @@ import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
 import Cifras from "./Cifras";
 import HeroFotos from "./HeroFotos";
+import AnclaEstable from "./AnclaEstable";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, plantillas } from "@/lib/fotografos";
 import { money } from "@/lib/site";
@@ -44,6 +45,7 @@ export default function FotografosPage() {
       <Encabezado sobre />
 
       <main id="contenido">
+        <AnclaEstable />
         <section className="fx-hero">
           <HeroFotos />
           <div className="fx-hero-visor" aria-hidden="true"><i /><i /><i /><i /><b /></div>

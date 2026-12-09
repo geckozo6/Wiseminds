@@ -18,8 +18,8 @@ const fecha = (f: string) => new Date(f + "T12:00:00").toLocaleDateString("es-MX
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/ganadores/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Calendario" }, { nombre: "Ganadores" }]}
-      eyebrow="Calendario · Ganadores" titulo={<>Quién <em>ganó</em></>}
+    <PaginaGuia actual="/fotografos/ganadores/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Escena" }, { nombre: "Ganadores" }]}
+      eyebrow="Escena · Ganadores" titulo={<>Quién <em>ganó</em></>}
       lead="Los resultados de los grandes concursos de fotografía, con los mexicanos primero. Las fotos se ven en el sitio de cada concurso: son de sus autores.">
       {mexicanos.length > 0 && (
         <section className="fx-guia-seccion">

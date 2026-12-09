@@ -38,7 +38,7 @@ export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, childr
             </div>
           </div>
           {calendario.some((c) => c.href === actual) && (
-            <nav className="fx-cal-pestanas" aria-label="Calendario">
+            <nav className="fx-cal-pestanas" aria-label="Escena">
               {calendario.map((c) => <Link key={c.href} href={c.href} aria-current={c.href === actual ? "page" : undefined} className={c.href === actual ? "is-on" : ""}>{c.nombre}</Link>)}
             </nav>
           )}
