@@ -16,6 +16,7 @@ export const recursos = [
 export const calendario = [
   { href: "/fotografos/calendario-fotografico/", nombre: "Qué fotografiar" },
   { href: "/fotografos/convocatorias/", nombre: "Concursos" },
+  { href: "/fotografos/ganadores/", nombre: "Ganadores" },
 ];
 
 export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, children }: {

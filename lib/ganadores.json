@@ -1,0 +1,46 @@
+{
+  "revisado": "2026-12-09",
+  "concursos": [
+    {
+      "id": "wpy-2026",
+      "concurso": "Wildlife Photographer of the Year",
+      "edicion": "2026",
+      "organiza": "Natural History Museum, Londres",
+      "anunciado": "2026-10-13",
+      "liga": "https://www.nhm.ac.uk/wpy",
+      "ganadores": [
+        { "premio": "Gran premio", "nombre": "Federico Veronesi", "pais": "Italia", "obra": "The Aftermath", "nota": "Una elefanta carga a su cría muerta en el valle del río Huab, Namibia. En blanco y negro." },
+        { "premio": "Gran premio juvenil", "nombre": "Oscar Whitfield", "pais": "Reino Unido", "obra": "Labour of Love", "nota": "Un escarabajo pelotero empujando su bola, de cerca." }
+      ]
+    },
+    {
+      "id": "wpp-2026",
+      "concurso": "World Press Photo",
+      "edicion": "2026",
+      "organiza": "World Press Photo Foundation, Ámsterdam",
+      "anunciado": "2026-04-23",
+      "liga": "https://www.worldpressphoto.org/news/2026/contest-winners-announced",
+      "ganadores": [
+        { "premio": "Foto del año", "nombre": "Carol Guzy", "pais": "Estados Unidos", "obra": "Separated by ICE", "nota": "Niños abrazados a su padre mientras agentes de migración lo detienen en Nueva York.", "liga": "https://www.worldpressphoto.org/collection/photo-contest/2026/Carol-Guzy/1" },
+        { "premio": "Finalista, foto del año", "nombre": "Saber Nuraldin", "pais": "", "obra": "Aid Emergency" },
+        { "premio": "Finalista, foto del año", "nombre": "Victor J. Blue", "pais": "Estados Unidos", "obra": "", "liga": "https://www.worldpressphoto.org/collection/photo-contest/2026/Victor-J-Blue/1" },
+        { "premio": "Ganador regional · Norteamérica y Centroamérica · Proyecto de largo plazo", "nombre": "César Rodríguez", "pais": "México", "mexicano": true, "obra": "Mexico, A Changing Climate", "nota": "El cambio climático en México. Primer fotógrafo de Nayarit premiado por World Press Photo.", "liga": "https://www.worldpressphoto.org/collection/photo-contest/2026/Cesar-Rodriguez/1" }
+      ]
+    },
+    {
+      "id": "swpa-2026",
+      "concurso": "Sony World Photography Awards",
+      "edicion": "2026",
+      "organiza": "World Photography Organisation, Londres",
+      "anunciado": "2026-04-16",
+      "liga": "https://www.sony.eu/presscentre/sony-world-photography-awards-2026-overall-winners-announced",
+      "ganadores": [
+        { "premio": "Fotógrafa del año (máximo premio) y ganadora de Creative", "nombre": "Citlali Fabián", "pais": "México", "mexicano": true, "obra": "Bilha, Stories of My Sisters", "nota": "Retratos de mujeres indígenas del sur de México. Artista de la comunidad yalalteca, en Oaxaca, radicada en Londres." },
+        { "premio": "Segundo lugar, Creative", "nombre": "Pablo Ramos", "pais": "México", "mexicano": true, "obra": "" },
+        { "premio": "Fotógrafa del año, competencia Open", "nombre": "Elle Leontiev", "pais": "Australia", "obra": "" },
+        { "premio": "Fotógrafo juvenil del año", "nombre": "Philip Kangas", "pais": "Suecia", "obra": "" },
+        { "premio": "Contribución excepcional a la fotografía", "nombre": "Joel Meyerowitz", "pais": "Estados Unidos", "obra": "" }
+      ]
+    }
+  ]
+}
