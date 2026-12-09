@@ -1393,3 +1393,12 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
   .fx-brand { font-size: 1.4rem; gap: 6px; }
   .fx-brand-logo { width: 34px; height: 31px; }
 }
+
+/* Calendario: tres puertas arriba, el visitante decide */
+.fx-cal-ahora { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 26px; }
+.fx-cal-ahora a { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); color: inherit; text-decoration: none; transition: border-color .2s; }
+.fx-cal-ahora a:hover { border-color: var(--sl-accent); }
+.fx-cal-ahora small { font-family: var(--font-mono), monospace; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-accent); }
+.fx-cal-ahora b { font-family: var(--fx-display); font-weight: 400; font-size: 1.35rem; line-height: 1.15; }
+.fx-cal-ahora span { font-size: .85rem; color: var(--sl-muted); }
+@media (max-width: 760px) { .fx-cal-ahora { grid-template-columns: 1fr; } }
