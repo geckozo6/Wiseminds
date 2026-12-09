@@ -33,6 +33,23 @@ export function alturaLuna(t: Date, lat: number, lng: number) {
   const d = dias(t), c = lunaCoords(d);
   return altura(sideral(d, rad * -lng) - c.ra, rad * lat, c.dec) / rad;
 }
+// Azimut desde el norte, en sentido horario (0 = N, 90 = E, 180 = S).
+const azimut = (H: number, phi: number, dec: number) => (Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) / rad + 180) % 360;
+const altAz = (t: Date, lat: number, lng: number, raGrados: number, decGrados: number) => {
+  const H = sideral(dias(t), rad * -lng) - rad * raGrados;
+  return { altura: altura(H, rad * lat, rad * decGrados) / rad, azimut: azimut(H, rad * lat, rad * decGrados) };
+};
+// Dónde está el núcleo y qué tan parado se ve el brazo: se compara con un punto 30° más adelante en el plano galáctico
+// (l = 30°, rumbo al Águila). 90° = brazo vertical; 0° = acostado sobre el horizonte.
+export function posicionNucleo(t: Date, lat: number, lng: number) {
+  const n = altAz(t, lat, lng, 266.405, -28.936), b = altAz(t, lat, lng, 281.522, -2.609);
+  let daz = ((b.azimut - n.azimut + 540) % 360) - 180;
+  daz *= Math.cos(rad * ((n.altura + b.altura) / 2));
+  const inclinacion = Math.abs(Math.atan2(b.altura - n.altura, Math.abs(daz)) / rad);
+  return { altura: n.altura, azimut: n.azimut, inclinacion };
+}
+export const rumbo = (az: number) => ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"][Math.round(az / 45) % 8];
+
 // Centro galáctico (Sagitario A*): AR 266.417°, Dec -29.008°.
 export function alturaNucleo(t: Date, lat: number, lng: number) {
   const d = dias(t);
@@ -99,6 +116,7 @@ export type Noche = {
   ventana: { inicio: Date; fin: Date } | null; // noche oscura, sin luna y con el núcleo a más de 10°
   alturaMax: number; // altura máxima del núcleo dentro de la noche oscura
   iluminada: number; // fracción de luna iluminada a medianoche
+  mejor: { hora: Date; altura: number; azimut: number; inclinacion: number } | null; // momento más alto del núcleo dentro de la ventana
 };
 
 // La noche que empieza la tarde del día que contiene a `mediodia` (pasar el mediodía local).
@@ -120,7 +138,16 @@ export function noche(mediodia: Date, lat: number, lng: number): Noche {
     }
   }
   if (vIni != null && (mejorIni == null || vFin! - vIni > mejorFin! - mejorIni)) { mejorIni = vIni; mejorFin = vFin; }
+  let mejor: Noche["mejor"] = null;
+  if (mejorIni != null && mejorFin! > mejorIni) {
+    for (let t = mejorIni; t <= mejorFin!; t += paso) {
+      const p = posicionNucleo(new Date(t), lat, lng);
+      if (!mejor || p.altura > mejor.altura) mejor = { hora: new Date(t), ...p };
+    }
+    if (mejor) mejor = { ...mejor, altura: Math.round(mejor.altura), azimut: Math.round(mejor.azimut), inclinacion: Math.round(mejor.inclinacion) };
+  }
   return {
+    mejor,
     oscura: oscIni != null ? { inicio: new Date(oscIni), fin: new Date(oscFin!) } : null,
     ventana: mejorIni != null && mejorFin! > mejorIni ? { inicio: new Date(mejorIni), fin: new Date(mejorFin!) } : null,
     alturaMax: Math.round(alturaMax),

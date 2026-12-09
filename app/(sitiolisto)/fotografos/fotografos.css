@@ -1247,3 +1247,40 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-mes .fx-cal-aporte a { color: inherit; }
 #agregar-evento { margin-top: 56px; }
 #agregar-evento h2 { margin-bottom: 6px; }
+/* Vía Láctea: plan de la próxima noche, tabla, pasos y calculadora */
+.fx-vl-controles { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 20px; }
+.fx-vl-controles .fx-hd-controles { margin: 0; }
+.fx-vl-controles button { border: 1px solid var(--sl-line); background: none; color: var(--sl-ink); font: inherit; font-size: 14px; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+.fx-vl-plan { border: 1px solid var(--sl-accent); border-radius: 18px; padding: 22px 24px; margin: 0 0 28px; }
+.fx-vl-plan-eyebrow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--sl-accent); margin: 0 0 6px; }
+.fx-vl-plan h2 { margin: 0 0 16px; font-size: 28px; }
+.fx-vl-plan h2::first-letter { text-transform: uppercase; }
+.fx-vl-plan dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.fx-vl-plan dt { font-size: 13px; color: var(--sl-muted); }
+.fx-vl-plan dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
+.fx-vl-plan-tip { margin: 16px 0 0; color: var(--sl-muted); font-size: 15px; }
+.fx-vl-tabla-tit { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+.fx-btn-link { background: none; border: 0; padding: 0; color: var(--sl-accent); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.fx-vl-mala { opacity: .55; }
+.fx-vl-pasos { counter-reset: paso; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fx-vl-pasos li { counter-increment: paso; border: 1px solid var(--sl-line); border-radius: 16px; padding: 18px; }
+.fx-vl-pasos li::before { content: counter(paso); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sl-accent); color: #1c1712; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.fx-vl-pasos strong { display: block; }
+.fx-vl-pasos p, .fx-vl-ajustes dd { margin: 4px 0 0; color: var(--sl-muted); font-size: 15px; line-height: 1.55; }
+.fx-vl-ajustes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; margin: 0 0 24px; }
+.fx-vl-ajustes dt { font-weight: 600; }
+.fx-vl-calc { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 18px; border: 1px solid var(--sl-line); border-radius: 16px; }
+.fx-vl-calc label { display: grid; gap: 6px; font-size: 14px; color: var(--sl-muted); }
+.fx-vl-calc input, .fx-vl-calc select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; width: 100%; }
+.fx-vl-calc input { width: 90px; }
+.fx-vl-calc p { margin: 0 0 0 auto; font-size: 15px; line-height: 1.5; }
+.fx-vl-calc p b { font-size: 26px; color: var(--sl-accent); }
+.fx-vl-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.fx-vl-dos p { color: var(--sl-muted); line-height: 1.6; }
+.fx-guia-seccion { margin-top: 48px; }
+.fx-guia-seccion h3 { margin: 24px 0 4px; }
+@media (max-width: 760px) {
+  .fx-vl-plan dl, .fx-vl-ajustes, .fx-vl-dos { grid-template-columns: 1fr 1fr; }
+  .fx-vl-pasos, .fx-vl-dos, .fx-vl-ajustes { grid-template-columns: 1fr; }
+  .fx-vl-calc p { margin: 0; }
+}
