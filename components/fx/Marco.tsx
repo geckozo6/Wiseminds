@@ -58,7 +58,7 @@ export function Pie() {
           ))}
         </div>
         <div className="fx-pie-base">
-          <span>© {new Date().getFullYear()} {fx.name} · Un proyecto de {sl.name}</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} {fx.name} · Un proyecto de {sl.name}</span>
           <span><Link href="/aviso-de-privacidad/">Aviso de privacidad</Link> · Hecho en México</span>
         </div>
       </div>

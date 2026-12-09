@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LunasMes } from "@/components/fx/Cielo";
-import { enMes, eventos, meses, tiposEvento, type Evento } from "@/lib/guias";
+import { enMes, eventoDelAnio, eventos, meses, tiposEvento, type Evento } from "@/lib/guias";
+import datosEventos from "@/lib/eventos.json";
 import conv from "@/lib/convocatorias.json";
 
 type Comunidad = { id: number; nombre: string; tipo: string; mes: number; hasta: number | null; cuando: string; donde: string; detalle: string; enlace: string; credito: string };
@@ -16,14 +17,23 @@ export default function CalendarioMeses() {
   const [filtro, setFiltro] = useState("");
   const [comunidad, setComunidad] = useState<Comunidad[]>([]);
   const [mesActual, setMesActual] = useState(0);
+  const [anio, setAnio] = useState(Number(datosEventos.revisado.slice(0, 4)));
   const [pagina, setPagina] = useState(0);
   const tiraRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setMesActual(Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Mexico_City", month: "numeric" }).format(new Date())));
+    const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" }).split("-").map(Number);
+    setMesActual(m);
+    setAnio(y);
     fetch("/api/calendario.php", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setComunidad(Array.isArray(j.eventos) ? j.eventos : [])).catch(() => {});
   }, []);
+  // Cada mes del calendario cae en un solo año (los que ya pasaron este año son del siguiente):
+  // así cada evento muestra las fechas de ese año y las fiestas movibles caen en su mes.
+  const anioDe = (m: number) => (m >= (mesActual || 1) ? anio : anio + 1);
+  const ventana: Evento[] = eventos.flatMap((e) => e.calculo
+    ? [anio, anio + 1].map((y) => eventoDelAnio(e, y)).filter((r, k) => anioDe(r.mes) === anio + k)
+    : [eventoDelAnio(e, anioDe(e.mes))]);
   const filas: Fila[] = [
-    ...eventos,
+    ...ventana,
     ...comunidad.map((c) => ({ mes: c.mes, hasta: c.hasta ?? undefined, tipo: c.tipo, nombre: c.nombre, detalle: [c.cuando, c.detalle].filter(Boolean).join(". "), donde: c.donde, comunidad: c })),
   ].filter((e) => !filtro || e.tipo === filtro);
   // Lo que importa es lo que viene: el calendario arranca en el mes actual, no en enero.
@@ -51,7 +61,7 @@ export default function CalendarioMeses() {
         const d = Math.round((Date.parse(c.cierre) - Date.parse(hoy)) / 864e5);
         tira.push({ k: c.id, arriba: d <= 1 ? "Concurso · cierra ya" : `Concurso · te quedan ${d} días`, titulo: c.nombre.split(" · ")[0], abajo: "Ver concursos abiertos →", liga: "/fotografos/convocatorias/" });
       });
-      eventos.filter((ev) => ev.mes === m && (!filtro || ev.tipo === filtro)).forEach((ev) => {
+      ventana.filter((ev) => ev.mes === m && (!filtro || ev.tipo === filtro)).forEach((ev) => {
         tira.push({ k: ev.nombre, arriba: `${n === 0 ? "Este mes" : meses[i]} · ${tiposEvento[ev.tipo]}`, titulo: ev.nombre, abajo: ev.donde ? ev.donde.split(",")[0] : "Ver en el calendario →", mes: m });
       });
     });
