@@ -2,6 +2,7 @@
 // Formulario para sugerir un tema de guía. Se revisa a mano en el backoffice antes de publicar nada.
 // Candado: ficha firmada por el servidor (tiempo mínimo de llenado) + campo trampa; sin captcha de terceros.
 import { useEffect, useRef, useState } from "react";
+import { enviarConFicha, pedirFicha } from "@/lib/ficha";
 
 const URL = "/api/sugerencia-guia.php";
 const tipos = [
@@ -13,28 +14,16 @@ const tipos = [
   ["otro", "Otro"],
 ] as const;
 
-const pedirFicha = () => fetch(URL, { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()).then((j) => String(j.ficha ?? "")).catch(() => "");
-const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function SugerirGuia() {
   const [f, setF] = useState({ tema: "", tipo: "lugar", donde: "", detalle: "", contacto: "", credito: "", escribe: false, sitio_web: "" });
   const [estado, setEstado] = useState<"" | "enviando" | "listo" | "error" | "limite">("");
-  const ficha = useRef({ valor: "", desde: 0 });
-  useEffect(() => { pedirFicha().then((v) => { ficha.current = { valor: v, desde: Date.now() }; }); }, []);
-  const mandar = (valor: string) => fetch(URL, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ ...f, ficha: valor }) }).catch(() => null);
+  const ficha = useRef({ ficha: "", desde: Date.now() });
+  useEffect(() => { pedirFicha(URL).then((f) => { ficha.current = f; }); }, []);
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setEstado("enviando");
-    const falta = 6000 - (Date.now() - ficha.current.desde);
-    if (falta > 0) await esperar(falta);
-    let r = await mandar(ficha.current.valor);
-    if (r?.status === 400 && (await r.clone().json().catch(() => ({}))).error === "ficha") {
-      // Ficha vencida (la página llevaba horas abierta): se pide otra y se reintenta una vez.
-      const nueva = await pedirFicha();
-      await esperar(6000);
-      r = await mandar(nueva);
-    }
-    setEstado(r?.ok ? "listo" : r?.status === 429 ? "limite" : "error");
+    setEstado(await enviarConFicha(URL, ficha.current, f));
   };
   const campo = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   if (estado === "listo") return <p className="fx-hd-ahora" role="status">Gracias. Revisamos cada tema y, si entra, te avisamos cuando se publique.</p>;

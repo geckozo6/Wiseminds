@@ -1225,7 +1225,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-guias-grid em { font-style: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-accent); }
 .fx-sugerir { display: grid; gap: 14px; max-width: 620px; }
 .fx-sugerir label { display: grid; gap: 6px; font-size: 14px; color: var(--sl-muted); }
-.fx-sugerir input[type="text"], .fx-sugerir input:not([type]), .fx-sugerir textarea, .fx-sugerir select { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
+.fx-sugerir input[type="text"], .fx-sugerir input[type="url"], .fx-sugerir input:not([type]), .fx-sugerir textarea, .fx-sugerir select { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
 .fx-sugerir-check { display: flex !important; align-items: center; gap: 10px; color: var(--sl-ink) !important; }
 .fx-sugerir button { justify-self: start; }
 .fx-sugerir-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -1234,3 +1234,16 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 @media (max-width: 720px) { .fx-guias-grid { grid-template-columns: 1fr; } }
 .fx-mes .fx-sigue { font-size: 14px; color: var(--sl-muted); }
 .fx-mes .fx-sigue a { color: inherit; }
+/* Calendario: filtros, etiqueta de tipo y aportes de la comunidad */
+.fx-cal-filtros { margin: 0 0 24px; align-items: center; }
+.fx-cal-agregar { margin-left: auto; font-size: 14px; color: var(--sl-accent); }
+.fx-cal-hoy { margin-left: 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-accent); vertical-align: middle; font-family: var(--sl-mono, inherit); }
+.fx-mes li[data-tipo] { padding-left: 12px; border-left: 2px solid var(--sl-line); }
+.fx-mes li[data-tipo="fiesta"] { border-left-color: #d9734f; }
+.fx-mes li[data-tipo="naturaleza"] { border-left-color: #6fa36a; }
+.fx-mes li[data-tipo="cielo"] { border-left-color: #7d8fd6; }
+.fx-cal-tipo { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-muted); margin-bottom: 2px; }
+.fx-mes .fx-cal-aporte { font-size: 13px; color: var(--sl-accent); }
+.fx-mes .fx-cal-aporte a { color: inherit; }
+#agregar-evento { margin-top: 56px; }
+#agregar-evento h2 { margin-bottom: 6px; }

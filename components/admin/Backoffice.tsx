@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import SpotsBo from "./SpotsBo";
 import HeroBo from "./HeroBo";
+import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 
 type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
@@ -46,7 +47,7 @@ function Entrar() {
 }
 
 function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
-  const [vista, setVista] = useState<"clientes" | "reservas" | "spots" | "portada" | "guias">("clientes");
+  const [vista, setVista] = useState<"clientes" | "reservas" | "spots" | "portada" | "guias" | "calendario">("clientes");
   return (
     <div className="bo">
       <div className="bo-top">
@@ -56,12 +57,13 @@ function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[];
           <button role="tab" aria-selected={vista === "spots"} onClick={() => setVista("spots")}>Spots</button>
           <button role="tab" aria-selected={vista === "portada"} onClick={() => setVista("portada")}>Portada</button>
           <button role="tab" aria-selected={vista === "guias"} onClick={() => setVista("guias")}>Guías</button>
+          <button role="tab" aria-selected={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         </div>
         <a className="sl-btn sl-btn-ghost" href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
         <span className="sl-muted">{props.admin}</span>
         <button className="sl-btn sl-btn-ghost" onClick={props.salir}>Salir</button>
       </div>
-      {vista === "clientes" ? <Clientes {...props} /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : <SpotsBo />}
+      {vista === "clientes" ? <Clientes {...props} /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo /> : <SpotsBo />}
     </div>
   );
 }

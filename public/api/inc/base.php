@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '17';
+  $VERSION = '18';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -301,6 +301,12 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS guia_sugerencias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tema VARCHAR(160) NOT NULL, detalle TEXT NULL,
     escribe TINYINT(1) NOT NULL DEFAULT 0, contacto VARCHAR(160) NOT NULL DEFAULT '', cliente_id INT UNSIGNED NULL,
     estado VARCHAR(20) NOT NULL DEFAULT 'nueva', nota VARCHAR(500) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (estado)) DEFAULT CHARSET=utf8mb4");
+  // v18: eventos del calendario fotográfico que aporta la comunidad; se publican solo cuando el admin los aprueba.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS calendario_eventos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(120) NOT NULL,
+    tipo VARCHAR(20) NOT NULL DEFAULT 'otro', mes TINYINT UNSIGNED NOT NULL, hasta TINYINT UNSIGNED NULL, cuando VARCHAR(120) NOT NULL DEFAULT '',
+    donde VARCHAR(120) NOT NULL DEFAULT '', detalle TEXT NULL, enlace VARCHAR(300) NOT NULL DEFAULT '', credito VARCHAR(80) NOT NULL DEFAULT '',
+    contacto VARCHAR(160) NOT NULL DEFAULT '', cliente_id INT UNSIGNED NULL, estado VARCHAR(20) NOT NULL DEFAULT 'pendiente',
+    nota VARCHAR(500) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (estado)) DEFAULT CHARSET=utf8mb4");
   // v17: más contexto en las sugerencias (tipo de guía, dónde, nombre para el crédito).
   if (!$pdo->query("SHOW COLUMNS FROM guia_sugerencias LIKE 'tipo'")->fetch()) {
     $pdo->exec("ALTER TABLE guia_sugerencias ADD COLUMN tipo VARCHAR(30) NOT NULL DEFAULT '' AFTER tema, ADD COLUMN donde VARCHAR(120) NOT NULL DEFAULT '' AFTER tipo, ADD COLUMN credito VARCHAR(80) NOT NULL DEFAULT '' AFTER contacto");
