@@ -50,7 +50,7 @@ export default function FotografosPage() {
           <div className="fx-wrap fx-hero-in">
             <p className="fx-eyebrow">Comunidad · Spots · Tu sitio · Espacios en renta</p>
             <h1 className="fx-display">La luz ya está.<br /><em>Falta el lugar.</em></h1>
-            <p className="fx-lead">Una comunidad de fotógrafos de todo México: un mapa de spots que armamos entre todos, un perfil para que te encuentren, una página para que te reserven y espacios que se rentan por hora para tus sesiones.</p>
+            <p className="fx-lead">Dónde y a qué hora sale la foto en todo México, contado por los fotógrafos que ya fueron.</p>
             <div className="fx-actions">
               <a href="#unete" className="fx-btn fx-btn-light">Únete a la comunidad</a>
               <Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Explorar el mapa de spots</Link>
