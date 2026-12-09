@@ -1,0 +1,74 @@
+{
+  "revisado": "2026-12-09",
+  "convocatorias": [
+    {
+      "id": "fini-2027",
+      "nombre": "Concurso Internacional de la Imagen · FINI 2027",
+      "organiza": "Universidad Autónoma del Estado de Hidalgo",
+      "tipo": "concurso",
+      "alcance": "mexico",
+      "cierre": "2026-12-20",
+      "tema": "Pueblos originarios: cultura, identidad, naturaleza y la mirada de jóvenes y mujeres.",
+      "para": "Categorías universitaria, profesional nacional y profesional internacional. Foto analógica o digital, técnicas alternativas, cortometraje y diseño.",
+      "premio": "El festival es del 15 al 23 de abril de 2027 en Pachuca.",
+      "costo": "",
+      "liga": "https://uaeh.edu.mx/fini/2027/docs/conv-espanol-fini-2027.pdf",
+      "fuente": "https://criteriohidalgo.com/fin-de-semana/fini-2027-abren-convocatoria-al-concurso-internacional-de-la-imagen"
+    },
+    {
+      "id": "sony-wpa-2027-single",
+      "nombre": "Sony World Photography Awards 2027 · Single Image y Youth",
+      "organiza": "World Photography Organisation",
+      "tipo": "concurso",
+      "alcance": "internacional",
+      "cierre": "2027-01-05",
+      "hora": "16:00 GMT (10:00 en el centro de México)",
+      "tema": "Foto suelta en 10 categorías: arquitectura, paisaje, calle, retrato, viaje, naturaleza y más. Youth es para menores de 19 años.",
+      "para": "Cualquier fotógrafo.",
+      "premio": "Single Image: 5,000 dólares y equipo Sony.",
+      "costo": "No cobran inscripción.",
+      "liga": "https://www.worldphoto.org/sony-world-photography-awards"
+    },
+    {
+      "id": "sony-wpa-2027-series",
+      "nombre": "Sony World Photography Awards 2027 · Series",
+      "organiza": "World Photography Organisation",
+      "tipo": "concurso",
+      "alcance": "internacional",
+      "cierre": "2027-01-12",
+      "hora": "16:00 GMT (10:00 en el centro de México)",
+      "tema": "Series de 5 a 10 fotos: arquitectura, documental, ambiente, paisaje, retrato, deporte, naturaleza y más.",
+      "para": "Cualquier fotógrafo con un proyecto.",
+      "premio": "25,000 dólares, exposición individual y equipo Sony.",
+      "costo": "No cobran inscripción.",
+      "liga": "https://www.worldphoto.org/sony-world-photography-awards"
+    },
+    {
+      "id": "world-press-photo-2027",
+      "nombre": "World Press Photo Contest 2027",
+      "organiza": "World Press Photo",
+      "tipo": "concurso",
+      "alcance": "internacional",
+      "cierre": "2027-01-13",
+      "hora": "13:00 CET (6:00 en el centro de México)",
+      "tema": "Fotoperiodismo y fotografía documental.",
+      "para": "Fotoperiodistas y fotógrafos documentales profesionales.",
+      "premio": "Premios de hasta 11,000 euros y la exposición que recorre el mundo. Ganadores en abril de 2027.",
+      "costo": "No cobran inscripción.",
+      "liga": "https://www.worldpressphoto.org/contest/2027"
+    },
+    {
+      "id": "cuartoscuro-2027",
+      "nombre": "Concurso Nacional de Fotografía Cuartoscuro 2027 · «La fotopoética: Para volar a ti»",
+      "organiza": "Revista Cuartoscuro",
+      "tipo": "concurso",
+      "alcance": "mexico",
+      "cierre": "2027-04-11",
+      "tema": "Reinterpretar en foto la poesía de Ramón López Velarde: identidad mexicana y escenas cotidianas. Foto suelta o serie de hasta 6, tomadas de 2020 a 2027, sin manipulación digital.",
+      "para": "Fotógrafos en México.",
+      "premio": "Más de 100 mil pesos en premios y cámaras para los tres primeros lugares. Resultados en junio de 2027.",
+      "costo": "Cuota de 100 pesos (o 7 dólares) por participación.",
+      "liga": "https://naciondigital.mx/2026/12/01/concurso-nacional-de-fotografia-cuartoscuro-2027/"
+    }
+  ]
+}

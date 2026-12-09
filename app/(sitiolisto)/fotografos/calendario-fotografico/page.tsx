@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import Convocatorias from "@/components/fx/Convocatorias";
 import AgregarEvento from "@/components/fx/AgregarEvento";
 import CalendarioMeses from "@/components/fx/CalendarioMeses";
 import PaginaGuia from "@/components/fx/PaginaGuia";
@@ -15,6 +17,11 @@ export default function Page() {
     <PaginaGuia actual="/fotografos/calendario-fotografico/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Calendario fotográfico" }]}
       eyebrow="Guía · Temporadas" titulo={<>Qué fotografiar en México <em>cada mes</em></>}
       lead="Fiestas, temporadas de naturaleza, lluvias de estrellas y lunas, mes por mes. Las fechas de temporada son aproximadas: cambian con el clima y cada lugar anuncia las suyas.">
+      <section className="fx-guia-seccion fx-conv-portada">
+        <h2>Concursos que cierran pronto</h2>
+        <Convocatorias limite={3} />
+        <p><Link href="/fotografos/convocatorias/" className="fx-link-flecha">Ver todas las convocatorias abiertas →</Link></p>
+      </section>
       <CalendarioMeses />
       <p className="fx-fuentes">Lluvias de estrellas: calendario 2027 de la <a href="https://www.imo.net/calendar/" rel="noopener" target="_blank">International Meteor Organization</a>. Lunas: cálculo astronómico, hora del centro de México. Fechas de fiestas: anuncios oficiales de cada estado; confírmalas antes de viajar.</p>
       <section id="agregar-evento" className="fx-guia-seccion">

@@ -8,6 +8,7 @@ export const recursos = [
   { href: "/fotografos/fase-lunar/", nombre: "Fase lunar", tipo: "Herramienta", desc: "Cómo está la luna hoy, a qué hora sale y se pone, y las próximas lunas llenas y nuevas." },
   { href: "/fotografos/via-lactea/", nombre: "Vía Láctea", tipo: "Herramienta", desc: "Qué noches del mes se ve el núcleo de la Vía Láctea sin luna, y a qué hora." },
   { href: "/fotografos/calendario-fotografico/", nombre: "Calendario fotográfico", tipo: "Guía", desc: "Mes por mes: monarcas, jacarandas, luciérnagas, lluvias de estrellas y lunas." },
+  { href: "/fotografos/convocatorias/", nombre: "Concursos y convocatorias", tipo: "Calendario", desc: "Concursos, premios y becas de fotografía abiertos, por fecha de cierre. Se revisan cada semana." },
   { href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos", tipo: "Guía", desc: "Spots por ciudad y por tipo de sesión: XV años, preboda, boda, familia y retrato." },
   { href: "/fotografos/guias/permisos-para-fotografiar/", nombre: "Permisos para fotografiar", tipo: "Guía", desc: "Zonas arqueológicas, museos y la calle: cuándo necesitas permiso y a quién pedirlo." },
   { href: "/fotografos/guias/drones-en-mexico/", nombre: "Volar dron en México", tipo: "Guía", desc: "Qué dice la norma, registro, dónde sí y dónde no, y cómo viajar con tu dron." },

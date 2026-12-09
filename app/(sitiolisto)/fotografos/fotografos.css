@@ -1362,3 +1362,18 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 @media (prefers-reduced-motion: reduce) { .fx-dueno2-rota { animation: none; } }
 .fx-dueno2-tipos { list-style: none; padding: 0; margin: -8px 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
 .fx-dueno2-tipos li { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sl-line); color: var(--sl-muted); }
+
+/* Convocatorias */
+.fx-conv { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
+.fx-conv > li { display: grid; grid-template-columns: 170px 1fr; gap: 22px; padding: 20px 22px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); }
+.fx-conv-fecha { display: grid; align-content: start; gap: 4px; }
+.fx-conv-fecha b { font-family: var(--fx-display); font-weight: 400; font-size: 1.5rem; color: var(--sl-accent); line-height: 1.1; }
+.fx-conv-fecha span { font-size: .85rem; color: var(--sl-muted); }
+.fx-conv-cuerpo h3 { margin: 2px 0 2px; font-size: 1.15rem; font-weight: 500; }
+.fx-conv-cuerpo h3 a { color: inherit; text-decoration: none; }
+.fx-conv-cuerpo h3 a:hover { color: var(--sl-accent); }
+.fx-conv-cuerpo p { margin: 6px 0; }
+.fx-conv-datos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .9rem; color: var(--sl-muted); }
+.fx-conv-datos b { color: var(--sl-ink); font-weight: 500; }
+.fx-conv-portada { margin-bottom: 36px; }
+@media (max-width: 640px) { .fx-conv > li { grid-template-columns: 1fr; gap: 10px; } }
