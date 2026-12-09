@@ -73,16 +73,16 @@ export default function SpotsPortada() {
           ))}
         </ul>
       )}
+      <div className="fx-zona-head" aria-live="polite">
+        <p><small>{todo ? "Todo México" : zona?.nombre ? `Alrededor de ${zona.nombre}` : "En esta zona"}</small>
+          <span><b>{enVista.length} {enVista.length === 1 ? "spot" : "spots"}</b>{conFoto.length > 0 && <span className="fx-muted"> · {conFoto.length} con fotos</span>}</span></p>
+        <div className="fx-zona-botones">
+          {zonas.length > 1 && <button type="button" onClick={() => { setTodo(false); setI(i + 1); }}>Otra zona →</button>}
+          <button type="button" onClick={() => setTodo(!todo)}>{todo ? "Acercar" : "Ver todo México"}</button>
+        </div>
+      </div>
       <div className="fx-zona">
-        <aside className="fx-zona-lista" aria-live="polite">
-          <div className="fx-zona-head">
-            <p><small>{todo ? "Todo México" : zona?.nombre ? `Alrededor de ${zona.nombre}` : "En esta zona"}</small>
-              <span><b>{enVista.length} {enVista.length === 1 ? "spot" : "spots"}</b>{conFoto.length > 0 && <span className="fx-muted"> · {conFoto.length} con fotos</span>}</span></p>
-            <div className="fx-zona-botones">
-              {zonas.length > 1 && <button type="button" onClick={() => { setTodo(false); setI(i + 1); }}>Otra zona →</button>}
-              <button type="button" onClick={() => setTodo(!todo)}>{todo ? "Acercar" : "Ver todo México"}</button>
-            </div>
-          </div>
+        <aside className="fx-zona-lista">
           {tarjetas.length === 0 ? <p className="fx-muted fx-small">{spots.length ? "Mueve el mapa para ver los spots de otra zona." : "Cargando spots…"}</p> : (
             <ul className="fx-zona-spots">
               {tarjetas.map((s) => (
