@@ -1,5 +1,5 @@
 <?php
-// Backoffice del hero: subir fotos, editar lugar y hora, punto de enfoque, activar, ordenar y borrar.
+// Backoffice del hero: subir fotos, editar lugar y hora, punto de enfoque, gancho, activar, ordenar y borrar.
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 $pdo = exigir_db();
@@ -22,8 +22,9 @@ if ($accion === 'subir') {
   $pdo->prepare('INSERT INTO hero_fotos (archivo, lugar, hora, alt, orden) VALUES (?,?,?,?,?)')->execute([$r[0], $texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $orden]);
 } elseif ($accion === 'editar') {
   $enfoque = preg_match('/^\d{1,3},\d{1,3}$/', (string)($d['enfoque'] ?? '')) ? (string)$d['enfoque'] : '50,40';
-  $pdo->prepare('UPDATE hero_fotos SET lugar = ?, hora = ?, alt = ?, enfoque = ?, activa = ? WHERE id = ?')
-    ->execute([$texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $enfoque, !empty($d['activa']) ? 1 : 0, (int)($d['id'] ?? 0)]);
+  $gancho = in_array($d['gancho'] ?? '', GANCHOS, true) ? (string)$d['gancho'] : 'lugar';
+  $pdo->prepare('UPDATE hero_fotos SET lugar = ?, hora = ?, alt = ?, enfoque = ?, gancho = ?, activa = ? WHERE id = ?')
+    ->execute([$texto('lugar', 120), $texto('hora', 40), $texto('alt', 200), $enfoque, $gancho, !empty($d['activa']) ? 1 : 0, (int)($d['id'] ?? 0)]);
 } elseif ($accion === 'ordenar') {
   $q = $pdo->prepare('UPDATE hero_fotos SET orden = ? WHERE id = ?');
   foreach (array_slice(array_map('intval', (array)($d['ids'] ?? [])), 0, 50) as $i => $id) $q->execute([$i, $id]);

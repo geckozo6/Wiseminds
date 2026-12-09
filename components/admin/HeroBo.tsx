@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ganchos } from "@/lib/ganchos";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 
-type Foto = { id: number; url: string; lugar: string; hora: string; alt: string; enfoque: string; activa: boolean };
+type Foto = { id: number; url: string; lugar: string; hora: string; alt: string; enfoque: string; gancho: string; activa: boolean };
 const api = (init?: RequestInit) => fetch("/api/admin/hero.php", { credentials: "same-origin", ...init });
 const errores: Record<string, string> = { chica: "La foto es muy chica: súbela de al menos 1,200 px de ancho (ideal 2,400 o más).", tipo: "Usa JPG, PNG o WebP.", ultima: "Debe quedar al menos una foto activa." };
 const pos = (e: string) => { const [x, y] = e.split(","); return `${x}% ${y}%`; };
@@ -72,6 +73,11 @@ function Fila({ f, i, total, mover, post }: { f: Foto; i: number; total: number;
       <div className="bo-hero-campos">
         <label>Lugar<input value={e.lugar} maxLength={120} onChange={(x) => setE({ ...e, lugar: x.target.value })} /></label>
         <label>Hora<input value={e.hora} maxLength={40} onChange={(x) => setE({ ...e, hora: x.target.value })} /></label>
+        <label>Gancho (cambia la palabra del título y la liga de abajo)
+          <select value={e.gancho} onChange={(x) => setE({ ...e, gancho: x.target.value })}>
+            {Object.entries(ganchos).map(([k, g]) => <option key={k} value={k}>Falta {g.palabra}. → {g.liga}</option>)}
+          </select>
+        </label>
         <label>Qué se ve<input value={e.alt} maxLength={200} onChange={(x) => setE({ ...e, alt: x.target.value })} /></label>
         <label className="bo-check"><input type="checkbox" checked={e.activa} onChange={(x) => setE({ ...e, activa: x.target.checked })} /> Activa</label>
         <div className="bo-hero-botones">
