@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: `Rutas fotográficas en México | ${f
 export default function Page() {
   const rutas = rutasCuradas.map((r) => ({ ...r, ...medir(r) }));
   return (
-    <PaginaGuia actual="/fotografos/rutas/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Rutas" }]}
+    <PaginaGuia actual="/fotografos/rutas/" ruta={[{ nombre: "Rutas" }]}
       eyebrow="Rutas fotográficas" titulo={<>Un día, <em>varias fotos</em></>}
       lead="Recorridos para hacer de un jalón: cada parada en orden, a la hora en que mejor pega la luz, con la distancia entre una y otra y el recorrido listo para el celular.">
       <PortadasRutas>

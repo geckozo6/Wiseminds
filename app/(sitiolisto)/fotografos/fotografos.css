@@ -41,7 +41,7 @@ body:has(.fx) { background: #0c0a09; }
 .fx-links a { color: rgba(244,237,227,.78); text-decoration: none; }
 .fx-links a:hover { color: #fff; }
 .fx-nav .fx-btn { padding: 9px 18px; }
-@media (max-width: 860px) { .fx-links { display: none; } .fx-nav .fx-btn { margin-left: auto; } }
+@media (max-width: 1080px) { .fx-links { display: none; } .fx-nav .fx-btn { margin-left: auto; } }
 
 /* Hero a sangre */
 .fx-hero { position: relative; min-height: max(640px, 100svh); display: flex; align-items: flex-end; overflow: hidden; color: #f4ede3; }
@@ -534,7 +534,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-ya-miembro .fx-btn { background: #1a1612; color: #f4ede3; border: 0; }
 .fx-entrar { color: #f4ede3 !important; text-decoration: none; font-size: 0.95rem; padding: 8px 14px; border: 1px solid rgba(244,237,227,.35); border-radius: 999px; }
 .fx-entrar:hover { background: rgba(244,237,227,.1); }
-@media (max-width: 860px) { .fx-nav .fx-entrar { margin-left: auto; } .fx-nav .fx-entrar + .fx-btn { margin-left: 0; } }
+@media (max-width: 1080px) { .fx-nav .fx-entrar { margin-left: auto; } .fx-nav .fx-entrar + .fx-btn { margin-left: 0; } }
 .fx-resumen .fx-card .fx-btn { margin-top: 12px; }
 .fx-listo { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--sl-accent) 12%, transparent); font-size: 0.9rem; }
 .fx-elige-op b { color: var(--sl-ink); }
@@ -1617,7 +1617,7 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-pronto-dato .fx-luna-disco { width: 28px !important; height: 28px !important; flex: none; }
 .fx-pronto-txt .fx-btn { justify-self: start; }
 
-/* Menú en el móvil: abajo de 860px los links se esconden y entra este botón */
+/* Menú en el móvil: abajo de 1080px los links se esconden y entra este botón */
 .fx-menu-btn { display: none; align-items: center; gap: 8px; background: none; border: 1px solid rgba(244,237,227,.28); color: #f4ede3; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .9rem; cursor: pointer; }
 .fx-menu-ico { display: grid; gap: 3px; width: 14px; }
 .fx-menu-ico i { display: block; height: 1.5px; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s; }
@@ -1625,7 +1625,7 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-nav.is-menu .fx-menu-ico i:nth-child(2) { opacity: 0; }
 .fx-nav.is-menu .fx-menu-ico i:nth-child(3) { transform: translateY(-4.5px) rotate(-45deg); }
 .fx-menu { display: none; }
-@media (max-width: 860px) {
+@media (max-width: 1080px) {
   .fx-menu-btn { display: inline-flex; }
   .fx-nav .fx-entrar { display: none; }
   .fx-nav .fx-entrar + .fx-btn { margin-left: auto; }
@@ -1713,3 +1713,6 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-rc-paradas > li .fx-rc-foto, .fx-rc-paradas > li .fx-rc-txt, .fx-rc-tramo { grid-column: 2; }
 }
 .fx-gl-masrutas { margin: 18px 0 0; }
+/* Con Rutas el menú trae 7 ligas: en pantallas medianas se aprieta antes de pasar al botón de menú */
+.fx-links a { white-space: nowrap; }
+@media (max-width: 1240px) { .fx-links { gap: 18px; font-size: .9rem; } }

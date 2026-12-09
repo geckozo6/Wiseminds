@@ -12,6 +12,7 @@ import HoraDoradaHoy from "./HoraDoradaHoy";
 const LINKS: [string, string][] = [
   ["/fotografos/comunidad/", "Comunidad"],
   ["/fotografos/spots/", "Spots"],
+  ["/fotografos/rutas/", "Rutas"],
   ["/fotografos/guias/", "Guías"],
   ["/fotografos/calendario-fotografico/", "Escena"],
   ["/fotografos/#para-fotografos", "Para fotógrafos"],
