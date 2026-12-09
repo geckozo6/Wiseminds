@@ -1,5 +1,5 @@
 {
- "version": "2",
+ "version": "3",
  "autor": {
   "nombre": "Alberto Hernández",
   "instagram": "albertohdezmx",
@@ -100,6 +100,50 @@
    "fotos": [
     "castillo-chapultepec",
     "castillo-mural"
+   ]
+  },
+  {
+   "clave": "munal",
+   "nombre_actual": "Museo Nacional De Arte (MUNAL)",
+   "forzar": {
+    "nombre": "Museo Nacional de Arte (MUNAL)"
+   },
+   "llenar": {
+    "luz": "todo",
+    "acceso": "entrada",
+    "costo": "Entrada al museo",
+    "descripcion": "El antiguo Palacio de Comunicaciones: escalera doble de mármol con barandales de hierro forjado, plafones dorados y la bóveda de vidrio con el lienzo de medio punto. Desde el pie de la escalera sale una simetría perfecta; desde arriba, en picada, se lee toda la geometría."
+   },
+   "fotos": [
+    "munal-escalera",
+    "munal-boveda",
+    "munal-escalera-2"
+   ]
+  },
+  {
+   "clave": "basilica-guanajuato",
+   "nombre_actual": "Basílica Colegiata de Nuestra Señora de Guanajuato",
+   "llenar": {
+    "luz": "atardecer",
+    "acceso": "libre",
+    "costo": "La plaza es libre; dron solo con permiso",
+    "descripcion": "La basílica amarilla frente a la Plaza de la Paz, con los cerros de casas de colores detrás. Al atardecer se encienden las luces de la plaza y los cerros se tiñen de rojo; desde arriba se ve el jardín, el monumento y la calle llena de sombrillas."
+   },
+   "fotos": [
+    "basilica-guanajuato"
+   ]
+  },
+  {
+   "clave": "mazamitla-parroquia",
+   "nombre_actual": "Parroquia de San Cristóbal",
+   "llenar": {
+    "luz": "todo",
+    "acceso": "libre",
+    "costo": "Libre",
+    "descripcion": "La parroquia blanca de torres escalonadas en el centro de Mazamitla. Con lluvia o neblina el empedrado de la plaza brilla y el cielo queda blanco: ideal para blanco y negro con un solo toque de color."
+   },
+   "fotos": [
+    "mazamitla-parroquia"
    ]
   }
  ],
@@ -310,6 +354,54 @@
    "descripcion": "Esquina de Madero e Isabel la Católica: reloj, esculturas y cariátides del edificio porfiriano donde está el Museo del Estanquillo. Desde su terraza se ve la torre del reloj de cerca, con el Templo de La Profesa y la calle de fondo.",
    "fotos": [
     "edificio-esmeralda"
+   ]
+  },
+  {
+   "clave": "puente-matute-remus",
+   "nombre": "Puente Matute Remus",
+   "lat": 20.6545,
+   "lng": -103.4005,
+   "ciudad": "Zapopan",
+   "entidad": "Jalisco",
+   "categoria": "urbano",
+   "luz": "manana",
+   "acceso": "libre",
+   "costo": "Libre, bajo el puente",
+   "descripcion": "El puente atirantado de Lázaro Cárdenas y López Mateos. Abajo hay un andador con bancas y jardín: desde el centro, con gran angular, las dos vigas fugan hacia el pilón blanco y sale una simetría muy limpia.",
+   "fotos": [
+    "puente-matute-remus"
+   ]
+  },
+  {
+   "clave": "kiosco-toluca",
+   "nombre": "Kiosco de la Plaza González Arratia",
+   "lat": 19.29186,
+   "lng": -99.65609,
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "categoria": "urbano",
+   "luz": "manana",
+   "acceso": "libre",
+   "costo": "Libre",
+   "descripcion": "El kiosco de hierro y madera restaurado en la plaza renovada del centro de Toluca, junto a los Portales. De mañana el cielo sale azul y limpio; los andadores y puentes de la plaza dan líneas para encuadrarlo.",
+   "fotos": [
+    "kiosco-toluca"
+   ]
+  },
+  {
+   "clave": "ex-convento-churubusco",
+   "nombre": "Ex Convento de Churubusco (Museo Nacional de las Intervenciones)",
+   "lat": 19.35278,
+   "lng": -99.15028,
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "categoria": "arquitectura",
+   "luz": "manana",
+   "acceso": "entrada",
+   "costo": "La portada es libre; el museo tiene entrada",
+   "descripcion": "Portón de madera tallada y barda encalada del antiguo convento franciscano en Coyoacán, donde cada marzo se recuerda al Batallón de San Patricio. De mañana el sol entra por la puerta y deja el atrio iluminado al fondo.",
+   "fotos": [
+    "ex-convento-churubusco"
    ]
   }
  ],
