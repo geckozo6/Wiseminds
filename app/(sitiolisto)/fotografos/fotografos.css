@@ -1394,14 +1394,27 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
   .fx-brand-logo { width: 34px; height: 31px; }
 }
 
-/* Calendario: tres puertas arriba, el visitante decide */
-.fx-cal-ahora { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 26px; }
-.fx-cal-ahora a { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); color: inherit; text-decoration: none; transition: border-color .2s; }
-.fx-cal-ahora a:hover { border-color: var(--sl-accent); }
-.fx-cal-ahora small { font-family: var(--font-mono), monospace; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-accent); }
-.fx-cal-ahora b { font-family: var(--fx-display); font-weight: 400; font-size: 1.35rem; line-height: 1.15; }
+/* Calendario: tira deslizable de lo que viene + meses de 3 en 3 */
+.fx-cal-tira-caja { margin: 0 0 26px; }
+.fx-cal-tira-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.fx-cal-tira-head .fx-eyebrow { margin: 0; }
+.fx-cal-flechas { display: flex; gap: 8px; }
+.fx-cal-flechas button, .fx-cal-pager button { font: inherit; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--sl-line); background: var(--sl-surface); color: var(--sl-ink); cursor: pointer; }
+.fx-cal-flechas button:hover, .fx-cal-pager button:not(:disabled):hover { border-color: var(--sl-accent); }
+.fx-cal-ahora { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 4); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
+.fx-cal-ahora > a, .fx-cal-ahora > button { scroll-snap-align: start; display: grid; gap: 6px; align-content: start; text-align: left; font: inherit; padding: 16px 18px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); color: inherit; text-decoration: none; cursor: pointer; transition: border-color .2s; }
+.fx-cal-ahora > *:hover { border-color: var(--sl-accent); }
+.fx-cal-ahora > [data-concurso] { background: linear-gradient(160deg, rgba(233,163,90,.12), transparent 65%), var(--sl-surface); }
+.fx-cal-ahora small { font-family: var(--font-mono), monospace; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-accent); }
+.fx-cal-ahora b { font-family: var(--fx-display); font-weight: 400; font-size: 1.3rem; line-height: 1.15; }
 .fx-cal-ahora span { font-size: .85rem; color: var(--sl-muted); }
-@media (max-width: 760px) { .fx-cal-ahora { grid-template-columns: 1fr; } }
+.fx-cal-pager { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 18px; scroll-margin-top: 90px; }
+.fx-cal-pager p { margin: 0; display: grid; text-align: center; }
+.fx-cal-pager b { font-family: var(--fx-display); font-weight: 400; font-size: 1.6rem; text-transform: capitalize; }
+.fx-cal-pager span { font-size: .8rem; color: var(--sl-muted); }
+.fx-cal-pager button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 900px) { .fx-cal-ahora { grid-auto-columns: calc((100% - 12px) / 2); } }
+@media (max-width: 560px) { .fx-cal-ahora { grid-auto-columns: 82%; } .fx-cal-pager b { font-size: 1.2rem; } }
 
 /* Ganadores */
 .fx-gana-mx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
