@@ -71,7 +71,7 @@ body:has(.fx) { background: #0c0a09; }
 @media (max-width: 800px) { .fx-ejes-grid { grid-template-columns: 1fr; } .fx-ejes-grid > div, .fx-ejes-grid > div + div { padding: 28px 0; border-left: 0; } .fx-ejes-grid > div + div { border-top: 1px solid var(--sl-line); } }
 
 /* Secciones */
-.fx-section { padding: clamp(56px, 7vw, 88px) 0; }
+.fx-section { padding: clamp(44px, 5vw, 64px) 0; }
 /* Dos secciones seguidas del mismo fondo: sin doble colchón */
 .fx-section:not(.fx-alt):not(.fx-claro) + .fx-section:not(.fx-alt):not(.fx-claro) { padding-top: 0; }
 .fx-section:not(.fx-alt):not(.fx-claro):has(+ .fx-section:not(.fx-alt):not(.fx-claro)) { padding-bottom: clamp(48px, 5vw, 64px); }
@@ -131,7 +131,7 @@ body:has(.fx) { background: #0c0a09; }
 @media (max-width: 800px) { .fx-steps { grid-template-columns: 1fr; } }
 
 /* Cierre */
-.fx-cta { position: relative; padding: clamp(88px, 11vw, 140px) 0; overflow: hidden; text-align: center; }
+.fx-cta { position: relative; padding: clamp(72px, 8vw, 104px) 0; overflow: hidden; text-align: center; }
 .fx-cta > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
 .fx-cta .fx-wrap { position: relative; }
 .fx-cta a { color: inherit; }
@@ -1084,7 +1084,7 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-perfil-lugar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fx-perfil-lugar select { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 10px; padding: 10px 12px; color-scheme: dark; }
 .fx-ejes-grid { column-gap: 40px; }
-.fx-eje, .fx-eje:first-child, .fx-eje:last-child { padding: 32px 0 40px !important; }
+.fx-eje, .fx-eje:first-child, .fx-eje:last-child { padding: clamp(36px, 4vw, 52px) 0 clamp(40px, 4.5vw, 56px) !important; }
 .fx-eje + .fx-eje { border-left: 0; }
 .fx-eje-foto b { background: rgba(12,10,9,.6); padding: 3px 8px; border-radius: 999px; backdrop-filter: blur(4px); }
 @media (max-width: 800px) { .fx-eje, .fx-eje:first-child, .fx-eje:last-child { padding: 24px 0 !important; } .fx-eje + .fx-eje { border-top: 1px solid var(--sl-line); } }
