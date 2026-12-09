@@ -1,6 +1,7 @@
 // Armazón común de las páginas de recursos: ruta, encabezado y ligas a los demás recursos.
 import Link from "next/link";
 import type { ReactNode } from "react";
+import Migas from "./Migas";
 import { Encabezado, Pie } from "./Marco";
 
 export const recursos = [
@@ -27,9 +28,7 @@ export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, childr
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta">
-            {ruta.map((r, i) => <span key={r.nombre}>{i > 0 && " / "}{r.href ? <Link href={r.href}>{r.nombre}</Link> : r.nombre}</span>)}
-          </nav>
+          <Migas ruta={ruta} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">{eyebrow}</p>

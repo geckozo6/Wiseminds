@@ -4,6 +4,7 @@ import ExplorarSpots from "@/components/fx/ExplorarSpots";
 import LigasSpots from "@/components/fx/LigasSpots";
 import { Encabezado, Pie } from "@/components/fx/Marco";
 import { fx } from "@/lib/fotografos";
+import Migas from "@/components/fx/Migas";
 import { textoTipo } from "@/lib/spots";
 
 // Una página por tipo de spot: /fotografos/spots/tipo/<tipo>/ (miradores, murales, pueblos…).
@@ -27,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ tipo: string 
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <span>{t.titulo}</span></nav>
+          <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { nombre: t.titulo }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Spots · México</p>

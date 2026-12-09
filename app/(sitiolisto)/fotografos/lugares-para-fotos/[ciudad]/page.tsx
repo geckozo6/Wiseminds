@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ciudad: s
 export default async function Page({ params }: { params: Promise<{ ciudad: string }> }) {
   const c = ciudadDe((await params).ciudad);
   return (
-    <PaginaGuia ruta={[{ href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos" }, { nombre: c.nombre }]}
+    <PaginaGuia ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos" }, { nombre: c.nombre }]}
       eyebrow={`Spots · ${c.entidad}`} titulo={<>Lugares para tomar fotos <em>en {c.nombre}</em></>}
       lead={`Spots en ${c.nombre} y a menos de ${RADIO_CIUDAD} km que comparten fotógrafos de la comunidad. Abre cada uno para ver fotos, la mejor hora de luz, si cobran o piden permiso, y cómo llegar.`}>
       <ListaSpots centro={c} radio={RADIO_CIUDAD} limite={15} />

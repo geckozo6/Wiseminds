@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/calendario-fotografico/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Escena" }, { nombre: "Qué fotografiar" }]}
+    <PaginaGuia actual="/fotografos/calendario-fotografico/" ruta={[{ nombre: "Escena" }]}
       eyebrow="Escena · Fiestas y temporadas" titulo={<>Qué fotografiar en México <em>cada mes</em></>}
       lead="Fiestas, temporadas de naturaleza, lluvias de estrellas y lunas, mes por mes. Las fechas de temporada son aproximadas: cambian con el clima y cada lugar anuncia las suyas.">
       <CalendarioMeses />

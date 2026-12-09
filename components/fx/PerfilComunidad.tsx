@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Migas from "./Migas";
 import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
 
 type SpotMini = Spot & { mini?: string };
@@ -67,7 +68,7 @@ export default function PerfilComunidad() {
       <header className={`fx-pp-banner${p.portada ? "" : " is-vacio"}`}>
         {p.portada && <img src={p.portada} alt="" className="fx-pp-fondo" draggable={false} onContextMenu={(e) => e.preventDefault()} />}
         <div className="fx-wrap fx-pp-cabeza">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/comunidad/">Comunidad</Link> / <span>{p.nombre}</span></nav>
+          <Migas ruta={[{ href: "/fotografos/comunidad/", nombre: "Comunidad" }, { nombre: p.nombre }]} />
           <div className="fx-pp-quien">
             <div className="fx-pp-avatar">{p.avatar ? <img src={p.avatar} alt={p.nombre} width={160} height={160} /> : <span aria-hidden>{iniciales(p.nombre)}</span>}</div>
             <div className="fx-pp-nombre">

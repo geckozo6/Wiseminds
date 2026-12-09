@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tipo: str
 export default async function Page({ params }: { params: Promise<{ tipo: string }> }) {
   const s = sesionPorSlug((await params).tipo)!;
   return (
-    <PaginaGuia ruta={[{ href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos" }, { nombre: s.nombre }]}
+    <PaginaGuia ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos" }, { nombre: s.nombre }]}
       eyebrow="Spots · Sesiones" titulo={<>{s.titulo.replace(/ de .*$|$/, "")} <em>{s.titulo.match(/ de .*$/)?.[0].trim() ?? ""}</em></>} lead={s.intro}>
       <ListaSpots categorias={s.categorias} ciudades={ciudadesLugares} limite={15} />
       <p className="fx-muted fx-small">Mostramos spots de tipo {s.categorias.map((k) => categorias[k].toLowerCase()).join(", ")}. Cada ficha dice si el lugar cobra entrada o pide permiso para sesiones.</p>

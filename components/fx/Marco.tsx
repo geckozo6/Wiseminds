@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fx } from "@/lib/fotografos";
 import { sl } from "@/lib/sitiolisto";
 import Logo from "./Logo";
@@ -29,8 +29,19 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
     return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; };
   }, [abierto]);
   const cerrar = () => setAbierto(false);
+  // Alto real del menú, para que las migas se peguen justo debajo (cambia con el tamaño de pantalla).
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => document.documentElement.style.setProperty("--fx-nav-h", `${Math.round(el.getBoundingClientRect().height) - 1}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <header className={`fx-nav ${sobre ? "is-over" : ""} ${abajo || abierto ? "is-abajo" : ""} ${abierto ? "is-menu" : ""}`}>
+    <header ref={ref} className={`fx-nav ${sobre ? "is-over" : ""} ${abajo || abierto ? "is-abajo" : ""} ${abierto ? "is-menu" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
         <Link href="/fotografos/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">

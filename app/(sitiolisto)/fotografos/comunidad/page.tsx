@@ -16,7 +16,6 @@ export default function Page() {
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/">Hora Dorada</Link> / <span>Comunidad</span></nav>
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Comunidad</p>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import HoraDorada from "./HoraDorada";
 import { Encabezado, Pie } from "./Marco";
+import Migas from "./Migas";
 import { ciudades, type Ciudad } from "@/lib/horaDorada";
 
 const preguntas = [
@@ -17,9 +18,8 @@ export default function HoraDoradaPagina({ ciudad, general }: { ciudad: Ciudad; 
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta">
-            {general ? <span>Hora dorada</span> : <><Link href="/fotografos/hora-dorada/">Hora dorada</Link> / <span>{ciudad.nombre}</span></>}
-          </nav>
+          <Migas ruta={general ? [{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Hora dorada" }]
+            : [{ href: "/fotografos/guias/", nombre: "Guías" }, { href: "/fotografos/hora-dorada/", nombre: "Hora dorada" }, { nombre: ciudad.nombre }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Calculadora · Luz</p>

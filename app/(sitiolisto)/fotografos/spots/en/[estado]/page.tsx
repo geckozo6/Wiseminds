@@ -4,6 +4,7 @@ import ExplorarSpots from "@/components/fx/ExplorarSpots";
 import LigasSpots from "@/components/fx/LigasSpots";
 import { Encabezado, Pie } from "@/components/fx/Marco";
 import { fx, locaciones } from "@/lib/fotografos";
+import Migas from "@/components/fx/Migas";
 import { entidades, slugDe } from "@/lib/spots";
 
 // Una página por estado: /fotografos/spots/en/<estado>/ (búsquedas tipo «dónde tomar fotos en Oaxaca»).
@@ -27,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ estado: strin
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <span>{e}</span></nav>
+          <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { nombre: e }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Spots · {e}</p>

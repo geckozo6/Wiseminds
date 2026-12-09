@@ -1635,3 +1635,24 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-menu a.fx-menu-panel { font-family: inherit; font-size: 1rem; color: #e8a35c; border-bottom: 0; margin-top: 8px; }
 }
 @media (max-width: 480px) { .fx-menu-txt { display: none; } .fx-menu-btn { padding: 9px 11px; } }
+
+/* Migas (components/fx/Migas.tsx y pagina-spot.php): ruta completa en escritorio; en el móvil "← padre" pegado bajo el menú */
+.fx-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.fx-crumbs li { display: inline-flex; align-items: center; }
+.fx-crumbs li + li::before { content: "/"; margin: 0 10px; opacity: .45; }
+.fx-crumbs a { color: var(--sl-muted); text-decoration: none; border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
+.fx-crumbs a:hover { color: #f4ede3; border-bottom-color: currentColor; }
+.fx-crumbs li.is-padre a { color: #e8a35c; }
+.fx-crumbs li.is-padre a::before { content: "← "; }
+.fx-crumbs [aria-current] span { color: var(--sl-muted); opacity: .8; }
+@media (max-width: 860px) {
+  .fx-crumbs { position: sticky; top: var(--fx-nav-h, 79px); z-index: 20; margin: -14px calc(-1 * clamp(18px, 4vw, 48px)) 22px; padding: 4px clamp(18px, 4vw, 48px); background: rgba(12,10,9,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sl-line); }
+  .fx-crumbs li { display: none; }
+  .fx-crumbs li.is-padre { display: inline-flex; }
+  .fx-crumbs li.is-padre::before { content: none; }
+  .fx-crumbs li.is-padre a { display: inline-block; padding: 6px 0; font-size: .95rem; font-weight: 500; }
+}
+@media (max-width: 860px) {
+  .fx-para-dueno .fx-crumbs { background: rgba(244,240,232,.95); border-bottom-color: rgba(28,25,22,.12); }
+  .fx-para-dueno .fx-crumbs li.is-padre a { color: #2d6a4f; }
+}

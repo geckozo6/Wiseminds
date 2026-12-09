@@ -49,7 +49,11 @@ $ld = array_filter([
 // vistas previas). La plantilla trae <div class="fx-ssr"></div> vacío; React lo reemplaza al cargar.
 $luces = ['amanecer' => 'Amanecer', 'manana' => 'Mañana', 'tarde' => 'Tarde', 'atardecer' => 'Atardecer', 'noche' => 'Noche', 'todo' => 'Cualquier hora'];
 $accesos = ['libre' => 'Acceso libre', 'entrada' => 'Cobran entrada', 'permiso' => 'Hay que pedir permiso'];
-$cuerpo = '<nav class="fx-crumbs" aria-label="Ruta"><a href="/fotografos/spots/">Spots</a> / <span>' . $e($s['nombre']) . '</span></nav>'
+// Misma ruta que Migas.tsx: Spots / Estado / Spot. El slug del estado como slugDe() de lib/spots.ts.
+$slugEdo = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr((string)$s['entidad'], ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n','Á'=>'a','É'=>'e','Í'=>'i','Ó'=>'o','Ú'=>'u','Ñ'=>'n']))), '-');
+$cuerpo = '<nav class="fx-crumbs" aria-label="Ruta"><ol><li' . ($s['entidad'] ? '' : ' class="is-padre"') . '><a href="/fotografos/spots/">Spots</a></li>'
+  . ($s['entidad'] ? '<li class="is-padre"><a href="/fotografos/spots/en/' . $slugEdo . '/">' . $e($s['entidad']) . '</a></li>' : '')
+  . '<li aria-current="page"><span>' . $e($s['nombre']) . '</span></li></ol></nav>'
   . '<p class="fx-eyebrow">' . $e(($lugar ?: 'México') . ($s['categoria'] && $s['categoria'] !== 'otro' ? " · $cat" : '')) . '</p>'
   . '<h1 class="fx-h1">' . $e($s['nombre']) . '</h1>';
 if ($fotos) {

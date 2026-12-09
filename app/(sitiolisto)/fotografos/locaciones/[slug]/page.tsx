@@ -5,6 +5,7 @@ import Guardar from "@/components/fx/Guardar";
 import { Ejemplo, Encabezado, Pie } from "@/components/fx/Marco";
 import Reserva from "@/components/fx/Reserva";
 import { fx, locacion, locaciones } from "@/lib/fotografos";
+import Migas from "@/components/fx/Migas";
 import { money } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,7 +28,7 @@ export default async function Page({ params }: Props) {
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <Link href="/fotografos/#locaciones">En renta</Link> / <span>{l.name}</span></nav>
+          <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { href: "/fotografos/#locaciones", nombre: "En renta" }, { nombre: l.name }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">{l.zona}</p>

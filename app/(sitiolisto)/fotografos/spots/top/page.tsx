@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TopComunidad from "@/components/fx/TopComunidad";
 import { Encabezado, Pie } from "@/components/fx/Marco";
+import Migas from "@/components/fx/Migas";
 import { fx } from "@/lib/fotografos";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function Page() {
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <span>Top de la comunidad</span></nav>
+          <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, { nombre: "Top de la comunidad" }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Comunidad</p>

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
-import { accesos, categorias, comoLlegar, contarSalida, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
+import { accesos, categorias, comoLlegar, contarSalida, errSpot, luces, slugDe, type Spot, type SpotFoto } from "@/lib/spots";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
@@ -13,6 +13,7 @@ import Encuadre from "./Encuadre";
 import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
+import Migas from "./Migas";
 import RutaCercana from "./RutaCercana";
 
 // Ficha de un spot. La dirección es /fotografos/spots/<slug>/ (o ?s=<slug> en local).
@@ -48,7 +49,7 @@ export default function FichaSpot() {
   return (
     <>
       {previa && <p className="fx-nota-panel">Vista previa: este spot todavía no está publicado. Solo tú (admin) lo ves.</p>}
-      <nav className="fx-crumbs" aria-label="Ruta"><Link href="/fotografos/spots/">Spots</Link> / <span>{s.nombre}</span></nav>
+      <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, ...(s.entidad ? [{ href: `/fotografos/spots/en/${slugDe(s.entidad)}/`, nombre: s.entidad }] : []), { nombre: s.nombre }]} />
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{lugar || "México"}{s.categoria && ` · ${categorias[s.categoria]}`}</p>

@@ -3,6 +3,7 @@ import Cuestionario from "@/components/sl/Cuestionario";
 import { Encabezado, Pie } from "./Marco";
 import { money } from "@/lib/site";
 import { sector } from "@/lib/sitiolisto";
+import Migas from "./Migas";
 import AvisoMiembro from "./AvisoMiembro";
 
 // Página dedicada a un solo formulario, para que no se confunda el de fotógrafos con el de dueños de locaciones.
@@ -29,7 +30,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
       <Encabezado />
       <main id="contenido" className="fx-form-pagina">
         <div className="fx-wrap">
-          <nav className="fx-migas" aria-label="Ruta"><Link href="/fotografos/">Hora Dorada</Link> <span>›</span> {foto ? "Para fotógrafos" : "Renta tu espacio"}</nav>
+          <Migas ruta={[{ href: foto ? "/fotografos/#para-fotografos" : "/fotografos/#renta-tu-espacio", nombre: foto ? "Para fotógrafos" : "Renta tu espacio" }, { nombre: "Solicitud" }]} />
           <header className="fx-form-cabeza">
             <span className="fx-sello">{foto ? "Formulario para fotógrafos" : "Formulario para rentar tu espacio"}</span>
             <h1 className="fx-h1">{foto ? <>Arma tu sitio <em>de fotógrafo</em></> : <>Renta tu <em>espacio</em></>}</h1>
