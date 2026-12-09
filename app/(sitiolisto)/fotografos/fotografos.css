@@ -1660,5 +1660,3 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-hero .fx-credit { z-index: 2; }
 .fx-credit a { color: inherit; text-decoration: underline; text-decoration-color: rgba(244,237,227,.35); text-underline-offset: 4px; }
 .fx-credit a:hover { color: #f4ede3; text-decoration-color: currentColor; }
-/* Móvil: el hero deja asomar las tarjetas de abajo, para que se note que hay más (y qué) sin esperar a que roten las fotos */
-@media (max-width: 700px) { .fx-hero { min-height: calc(100svh - 110px); } .fx-hero-in { padding-top: 100px; } }
