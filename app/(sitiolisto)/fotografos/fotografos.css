@@ -1346,3 +1346,8 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-hero-visor i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
 .fx-hero-visor i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
 @media (max-width: 700px) { .fx-hero-visor { bottom: 64px; } .fx-hero-visor i { width: 22px; height: 22px; } }
+.fx-dueno2-rota { display: inline-block; color: var(--sl-accent); font-style: italic; border-bottom: 2px solid rgba(233,163,90,.5); animation: fx-rota .5s ease both; }
+@keyframes fx-rota { from { opacity: 0; transform: translateY(.25em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-dueno2-rota { animation: none; } }
+.fx-dueno2-tipos { list-style: none; padding: 0; margin: -8px 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-dueno2-tipos li { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sl-line); color: var(--sl-muted); }

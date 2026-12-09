@@ -16,7 +16,7 @@ const ejes = [
   { n: "01", t: "Que te encuentren por lo que fotografías", d: "Cada spot y cada foto que compartes lleva tu nombre y tus redes. Tu aporte al mapa trabaja como portafolio.", tag: "Comunidad · solo tu correo", href: "/fotografos/comunidad/", cta: "Conocer la comunidad", img: "/img/fotografos/mural-1.webp" },
   { n: "02", t: "Llega sabiendo dónde sale la foto", d: "Un mapa que arman fotógrafos: fotos reales del lugar, a qué hora pega la luz y si piden permiso. Menos scouting a ciegas.", tag: "Spots · abierto a todos", href: "/fotografos/spots/", cta: "Explorar el mapa", img: "/img/fotografos/cdmx-noche.webp" },
   { n: "03", t: "Que te reserven sin perseguir a nadie por DM", d: "Tu página con tus paquetes y precios; el cliente pide fecha, tú confirmas y queda apartada con anticipo.", tag: "Tu sitio · página de reservas", href: "/fotografos/ejemplo/", cta: "Ver un sitio de ejemplo", img: "/img/fotografos/ejemplo-sitio.webp" },
-  { n: "04", t: "Renta tu azotea, terraza o estudio por hora", d: "Publica tu espacio con tus reglas, horarios y precio. El fotógrafo pide fecha y tú confirmas.", tag: "Espacios en renta", href: "#renta-tu-espacio", cta: "Publicar mi espacio", img: "/img/fotografos/loc-terraza.webp" },
+  { n: "04", t: "Renta tu depa, casa, estudio o azotea por hora", d: "Publica tu espacio con tus reglas, horarios y precio. El fotógrafo pide fecha y tú confirmas.", tag: "Espacios en renta", href: "#renta-tu-espacio", cta: "Publicar mi espacio", img: "/img/fotografos/loc-terraza.webp" },
 ];
 
 

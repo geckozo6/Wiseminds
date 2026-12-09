@@ -247,7 +247,7 @@ export const sectores: Sector[] = [
     kicker: "Renta tu espacio",
     title: "Renta tu espacio a fotógrafos, por hora",
     lead: "Publicas tu espacio con tus reglas, horarios y precio. Los fotógrafos te mandan su solicitud; tú confirmas y se aparta con anticipo.",
-    who: "Quien tiene una azotea, terraza, casa, estudio o patio fotogénico",
+    who: "Quien tiene un depa, casa, estudio, azotea, jardín o local fotogénico",
     incluye: [],
     setup: null,
     monthly: null,

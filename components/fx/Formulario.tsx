@@ -19,7 +19,7 @@ export default function Formulario({ tipo }: { tipo: "fotografos" | "locaciones"
         ["Tiempo", `${pasos} pasos, unos 5 minutos`],
       ]
     : [
-        ["Es para", "Quien tiene una azotea, terraza, estudio, casa o patio fotogénico"],
+        ["Es para", "Quien tiene un depa, casa, estudio, azotea, jardín o local fotogénico"],
         ["Obtienes", "Tu espacio en el mapa de spots, rentado por hora"],
         ["Condiciones", "Te las enviamos al revisar tu espacio"],
         ["Tiempo", `${pasos} pasos, unos 4 minutos`],

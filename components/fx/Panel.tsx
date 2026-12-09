@@ -131,7 +131,7 @@ function Membresia({ yo }: { yo: Yo }) {
           <span className="fx-muted fx-small">Las solicitudes de reserva te llegan por correo.</span>
         </> : <>
           <b>Sin activar</b>
-          <Link href="/fotografos/publicar-locacion/" className="fx-small">Renta tu azotea, terraza o estudio →</Link>
+          <Link href="/fotografos/publicar-locacion/" className="fx-small">Renta tu espacio por hora →</Link>
         </>}
       </div>
     </section>
