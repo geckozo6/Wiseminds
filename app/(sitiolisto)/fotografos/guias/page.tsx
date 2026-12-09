@@ -5,7 +5,7 @@ import { Encabezado, Pie } from "@/components/fx/Marco";
 import { fx } from "@/lib/fotografos";
 import { ciudadesLugares, sesiones } from "@/lib/guias";
 
-const description = "Guías para fotografiar México: lugares por ciudad y por tipo de sesión, hora dorada, luna y Vía Láctea, permisos, drones, y pronto rutas de arquitectura, técnicas y maestros de la fotografía mexicana.";
+const description = "Guías para fotografiar México: lugares por ciudad y por tipo de sesión, hora dorada, luna y Vía Láctea, permisos, drones, rutas fotográficas, y pronto técnicas y maestros de la fotografía mexicana.";
 export const metadata: Metadata = {
   title: { absolute: `Guías para fotografiar México | ${fx.name}` }, description,
   alternates: { canonical: "/fotografos/guias/" }, openGraph: { title: "Guías para fotografiar México", description, images: ["/img/guias/valparaiso-escalera.webp"] },
@@ -18,7 +18,7 @@ type Tarjeta = { href?: string; titulo: string; texto: string; foto: string; lug
 const rutas: Tarjeta[] = [
   { titulo: "Barragán y Goeritz", texto: "Las Torres de Satélite, Casa Gilardi, la Cuadra San Cristóbal y la Casa Estudio: qué se puede fotografiar en cada una, a qué hora y con qué permiso.", foto: "torres-satelite", lugar: "Torres de Satélite, Naucalpan", pronto: true },
   { titulo: "Arquitectura contemporánea en CDMX", texto: "Concreto, cristal y luz cenital: la Biblioteca Vasconcelos, el Anahuacalli, la Torre Insignia y más, en un día.", foto: "vasconcelos-2", lugar: "Biblioteca Vasconcelos, CDMX", pronto: true },
-  { titulo: "Palacios del Centro Histórico", texto: "Escaleras, patios y bóvedas del MUNAL, Bellas Artes y los palacios virreinales, con la ruta a pie y los horarios.", foto: "munal-escalera", lugar: "Museo Nacional de Arte, CDMX", pronto: true },
+  { href: "/fotografos/rutas/centro-historico-cdmx/", titulo: "Palacios del Centro Histórico", texto: "Escaleras, patios y bóvedas del MUNAL, Bellas Artes y los palacios virreinales, con la ruta a pie y los horarios.", foto: "munal-escalera", lugar: "Museo Nacional de Arte, CDMX" },
 ];
 const luz: Tarjeta[] = [
   { href: "/fotografos/hora-dorada/", titulo: "Hora dorada hoy", texto: "A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días.", foto: "carcamo-dolores", lugar: "Cárcamo de Dolores, CDMX" },
@@ -92,6 +92,7 @@ export default function Page() {
           <section id="rutas" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Rutas</p><h2 className="fx-h2">Un día, <em>una idea</em>, varios spots</h2><p className="fx-muted">Recorridos por arquitecto, época o estilo, con cada parada en el mapa y la mejor hora para cada una.</p></header>
             <div className="fx-gl-rutas">{rutas.map((t) => <Foto key={t.titulo} t={t} />)}</div>
+            <p className="fx-gl-masrutas"><Link href="/fotografos/rutas/" className="fx-gl-todas">Ver todas las rutas: CDMX, Guanajuato, Morelia, Puebla y Hidalgo →</Link></p>
           </section>
 
           <section id="lugares" className="fx-gl-sec">

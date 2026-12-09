@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '20';
+  $VERSION = '21';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -317,6 +317,10 @@ function migrar(PDO $pdo): void {
     $q = $pdo->prepare('UPDATE hero_fotos SET spot = ? WHERE archivo = ?');
     foreach (['hero-bernal' => 'pena-de-bernal', 'hero-calixtlahuaca' => 'zona-arqueologica-de-calixtlahuaca'] as $f => $sp) $q->execute([$sp, "/img/fotografos/$f.webp"]);
   }
+  // v21: fotos de las rutas armadas a mano (lib/rutasCuradas.ts). parada = '' es la portada de la ruta.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS ruta_fotos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, ruta VARCHAR(80) NOT NULL, parada VARCHAR(90) NOT NULL DEFAULT '',
+    archivo VARCHAR(80) NOT NULL, ancho INT UNSIGNED NOT NULL DEFAULT 0, alto INT UNSIGNED NOT NULL DEFAULT 0, credito VARCHAR(120) NOT NULL DEFAULT '',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY parada (ruta, parada)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1012,7 +1016,7 @@ function miniatura_spot(string $archivo, ?string $encuadre): bool {
 }
 
 // Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
-const CARPETAS_IMG = ['avatares', 'hero'];
+const CARPETAS_IMG = ['avatares', 'hero', 'rutas'];
 function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
   if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';

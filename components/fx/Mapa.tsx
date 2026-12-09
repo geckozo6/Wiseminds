@@ -74,7 +74,7 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
       const mk = l.marker([p.lat, p.lng], { icon: icono, title: p.titulo, zIndexOffset: p.tipo === "yo" ? 1000 : 0 });
       if (p.tipo === "yo") { mk.addTo(m).bindPopup("<b>Estás aquí</b>"); marcas.current.set(p.id, mk); continue; }
       mk.addTo(ruta ? suelta.current! : g).bindPopup(
-        `<a class="fx-pop" href="${esc(p.href)}">${p.mini ? `<img src="${esc(p.mini)}" alt="" loading="lazy">` : ""}<b>${esc(p.titulo)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ""}<em>${p.tipo === "renta" ? "Espacio en renta" : "Ver spot"} →</em></a>`,
+        `<a class="fx-pop" href="${esc(p.href)}">${p.mini ? `<img src="${esc(p.mini)}" alt="" loading="lazy">` : ""}<b>${esc(p.titulo)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ""}<em>${p.tipo === "renta" ? "Espacio en renta" : p.href.startsWith("#") ? "Ver parada" : "Ver spot"} →</em></a>`,
       );
       marcas.current.set(p.id, mk);
     }
