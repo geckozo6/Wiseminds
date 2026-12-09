@@ -39,7 +39,7 @@ export default function DuenoEspacio() {
             <label>Sesiones al mes<select value={sesiones} onChange={(e) => setSesiones(Number(e.target.value))}>{[2, 4, 8, 12].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label>Horas por sesión<select value={horas} onChange={(e) => setHoras(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></label>
           </div>
-          <p className="fx-dueno2-calc-r"><b>{mxn(precio * sesiones * horas)}</b> al mes <span className="fx-muted">· cuenta de ejemplo, antes de gastos</span></p>
+          <p className="fx-dueno2-calc-r" data-ejemplo><b>{mxn(precio * sesiones * horas)}</b> al mes <span className="fx-muted">· cuenta de ejemplo, antes de gastos</span></p>
         </div>
         <p className="fx-actions"><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
       </div>
