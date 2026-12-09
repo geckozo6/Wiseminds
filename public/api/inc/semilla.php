@@ -4,7 +4,7 @@
 // así que si se interrumpe o se vuelve a correr no duplica nada. Solo llena lo vacío, salvo lo marcado como «forzar».
 declare(strict_types=1);
 
-const SEMILLA_VERSION = '4';
+const SEMILLA_VERSION = '5';
 
 function sembrar(PDO $pdo): void {
   $marca = dir_datos() . '/semilla.txt';
@@ -135,8 +135,17 @@ function semilla_autor(PDO $pdo, array $a, callable $hecho, callable $anotar): ?
     $r = $pdo->prepare('SELECT datos FROM clientes WHERE id = ?'); $r->execute([$id]);
     $d = json_decode((string)$r->fetchColumn(), true) ?: [];
     if (isset($a['bio'])) $d['bio'] = $a['bio']; else unset($d['bio']);
+    if (!empty($a['firma'])) $d['firma'] = true;
     $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
     $anotar('autor:ligas');
+  }
+  // v5: firma en sus fotos (la pidió el autor).
+  if (!empty($a['firma']) && !$hecho('autor:firma')) {
+    $r = $pdo->prepare('SELECT datos FROM clientes WHERE id = ?'); $r->execute([$id]);
+    $d = json_decode((string)$r->fetchColumn(), true) ?: [];
+    $d['firma'] = true;
+    $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
+    $anotar('autor:firma');
   }
   return $id;
 }

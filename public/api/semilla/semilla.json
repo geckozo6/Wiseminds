@@ -1,11 +1,12 @@
 {
- "version": "4",
+ "version": "5",
  "autor": {
   "nombre": "Alberto Hernández",
   "instagram": "albertohdezmx",
   "busca_nombre": "Prueba desde la sesión",
   "credito": "Alberto Hernández · @albertohdezmx",
-  "portada_spot": "Torres de Satélite"
+  "portada_spot": "Torres de Satélite",
+  "firma": true
  },
  "existentes": [
   {
