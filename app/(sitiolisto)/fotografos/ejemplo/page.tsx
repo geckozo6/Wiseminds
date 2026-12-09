@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import PerfilPublico, { type Datos } from "@/components/fx/PerfilPublico";
+import { type Datos } from "@/components/fx/PerfilPublico";
+import Ejemplo from "@/components/fx/Ejemplo";
 import { fx } from "@/lib/fotografos";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ const demo: Datos = {
 export default function Page() {
   return (
     <div className="sl sl-fotografos fx">
-      <main id="contenido"><PerfilPublico demo={demo} /></main>
+      <main id="contenido"><Ejemplo demo={demo} /></main>
     </div>
   );
 }

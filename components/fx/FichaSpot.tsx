@@ -13,6 +13,7 @@ import Encuadre from "./Encuadre";
 import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: 300 }} /> });
+import RutaCercana from "./RutaCercana";
 
 // Ficha de un spot. La dirección es /fotografos/spots/<slug>/ (o ?s=<slug> en local).
 export default function FichaSpot() {
@@ -98,6 +99,7 @@ export default function FichaSpot() {
           {!previa && <DatosComunidad spot={s.id} />}
         </aside>
       </div>
+      {!previa && s.lat !== null && <RutaCercana key={s.slug} spot={{ slug: s.slug, lat: s.lat, lng: s.lng! }} titulo={<>Haz el día completo <em>desde aquí</em></>} />}
       {grande !== null && s.fotos[grande] && (
         <Visor fotos={s.fotos} i={grande} nombre={s.nombre} cambiar={setGrande} />
       )}

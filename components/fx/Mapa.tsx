@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as LT from "leaflet";
 
 // Mapa con OpenStreetMap (sin llave ni cobro). Leaflet se carga solo en el navegador.
-export type Punto = { id: string; lat: number; lng: number; tipo: "libre" | "renta" | "yo"; titulo: string; sub?: string; href: string; mini?: string };
+export type Punto = { id: string; lat: number; lng: number; tipo: "libre" | "renta" | "yo"; titulo: string; sub?: string; href: string; mini?: string; num?: number };
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const MEXICO: LT.LatLngBoundsExpression = [[14.5, -117.5], [32.7, -86.7]];
@@ -15,8 +15,9 @@ const MEXICO: LT.LatLngBoundsExpression = [[14.5, -117.5], [32.7, -86.7]];
 export type Caja = { s: number; w: number; n: number; e: number };
 
 // vista: encuadre inicial (en vez de mostrar todos los puntos). alMover: avisa qué zona se ve después de cada movimiento.
-export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar, vista, alMover }: {
-  puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean; resaltar?: string;
+// ruta: los puntos van numerados, en orden, unidos por una línea y sin agruparse.
+export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar, vista, alMover, ruta = false }: {
+  ruta?: boolean; puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean; resaltar?: string;
   vista?: [[number, number], [number, number]] | null; alMover?: (c: Caja) => void;
 }) {
   const mover = useRef(alMover);
@@ -26,6 +27,7 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
   const mapa = useRef<LT.Map | null>(null);
   const L = useRef<typeof LT | null>(null);
   const capa = useRef<LT.LayerGroup | null>(null);
+  const suelta = useRef<LT.LayerGroup | null>(null);
   const marca = useRef<LT.Marker | null>(null);
   const alPin = useRef(onPin);
   alPin.current = onPin;
@@ -49,6 +51,7 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
         showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true,
         iconCreateFunction: (c) => { const n = c.getChildCount(); return l.divIcon({ className: `fx-cluster ${n > 20 ? "fx-cluster-grande" : ""}`, html: `<div>${n}</div>`, iconSize: n > 20 ? [44, 44] : [36, 36] }); },
       }).addTo(m);
+      suelta.current = l.layerGroup().addTo(m);
       mapa.current = m;
       setListo(true);
     });
@@ -61,18 +64,22 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
     if (!l || !m || !g) return;
     marcas.current.forEach((mk) => { if (!g.hasLayer(mk)) mk.remove(); }); // el pin «Estás aquí» va fuera del grupo
     g.clearLayers();
+    suelta.current?.clearLayers();
     marcas.current.clear();
+    if (ruta && puntos.length > 1) l.polyline(puntos.map((p) => [p.lat, p.lng] as [number, number]), { color: "#e8a35c", weight: 3, opacity: .85, dashArray: "6 8" }).addTo(suelta.current!);
     for (const p of puntos) {
-      const icono = l.divIcon({ className: `fx-pin fx-pin-${p.tipo}`, html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] });
+      const icono = p.num
+        ? l.divIcon({ className: "fx-pin fx-pin-num", html: `<span>${p.num}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] })
+        : l.divIcon({ className: `fx-pin fx-pin-${p.tipo}`, html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] });
       const mk = l.marker([p.lat, p.lng], { icon: icono, title: p.titulo, zIndexOffset: p.tipo === "yo" ? 1000 : 0 });
       if (p.tipo === "yo") { mk.addTo(m).bindPopup("<b>Estás aquí</b>"); marcas.current.set(p.id, mk); continue; }
-      mk.addTo(g).bindPopup(
+      mk.addTo(ruta ? suelta.current! : g).bindPopup(
         `<a class="fx-pop" href="${esc(p.href)}">${p.mini ? `<img src="${esc(p.mini)}" alt="" loading="lazy">` : ""}<b>${esc(p.titulo)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ""}<em>${p.tipo === "renta" ? "Espacio en renta" : "Ver spot"} →</em></a>`,
       );
       marcas.current.set(p.id, mk);
     }
     if (vista && !pin) m.fitBounds(vista, { padding: [20, 20], maxZoom: 12 });
-    else if (ajustar && puntos.length > 1 && !pin) m.fitBounds(l.latLngBounds(puntos.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 13 });
+    else if (ajustar && puntos.length > 1 && !pin) m.fitBounds(l.latLngBounds(puntos.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: ruta ? 16 : 13 });
     else if (ajustar && puntos.length === 1 && !pin) m.setView([puntos[0].lat, puntos[0].lng], 12);
   };
   useEffect(pintar, [puntos, listo, vista]); // eslint-disable-line react-hooks/exhaustive-deps

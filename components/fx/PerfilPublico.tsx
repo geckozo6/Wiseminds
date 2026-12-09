@@ -14,7 +14,7 @@ const mxn = (v: number | string) => `${new Intl.NumberFormat("es-MX", { style: "
 
 // Página pública del fotógrafo: /f/<slug>/ (o /fotografos/perfil/?u=<slug>). Se llena con los datos del panel
 // y se dibuja con el diseño que eligió (?tpl= permite verla con otro diseño sin guardarlo, para la vista previa).
-export default function PerfilPublico({ demo }: { demo?: Datos }) {
+export default function PerfilPublico({ demo, mio }: { demo?: Datos; mio?: boolean }) {
   const [d, setD] = useState<Datos | null | undefined>(demo);
   const [tpl, setTpl] = useState<string | null>(null);
   useEffect(() => {
@@ -36,15 +36,15 @@ export default function PerfilPublico({ demo }: { demo?: Datos }) {
     <>
       <Pagina d={d} tpl={id} demo />
       <aside className="fx-demo-bar" aria-label="Diseños del ejemplo">
-        <span className="fx-demo-tit">Sitio de ejemplo · <b>prueba los 5 diseños</b></span>
+        <span className="fx-demo-tit">{mio ? <>Tu sitio, con lo que ya compartiste · <b>prueba los 5 diseños</b></> : <>Sitio de ejemplo · <b>prueba los 5 diseños</b></>}</span>
         <div role="tablist">
           {plantillas.map((x) => (
-            <button key={x.id} role="tab" aria-selected={x.id === id} title={x.para} onClick={() => { setTpl(x.id); history.replaceState(null, "", `?tpl=${x.id}`); }}>
+            <button key={x.id} role="tab" aria-selected={x.id === id} title={x.para} onClick={() => { setTpl(x.id); const q = new URLSearchParams(location.search); q.set("tpl", x.id); history.replaceState(null, "", `?${q}`); }}>
               <i style={{ background: x.fondo, borderColor: x.acento }} />{x.nombre}
             </button>
           ))}
         </div>
-        <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent fx-btn-chico">Armar el mío →</Link>
+        <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent fx-btn-chico">{mio ? "Quiero activarlo →" : "Armar el mío →"}</Link>
       </aside>
     </>
   );

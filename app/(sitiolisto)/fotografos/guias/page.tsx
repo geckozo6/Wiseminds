@@ -52,10 +52,10 @@ const pronto: Tarjeta[] = [
   { titulo: "Maestros de la fotografía mexicana", texto: "Manuel y Lola Álvarez Bravo, Graciela Iturbide, Héctor García, Metinides: su estilo, qué aprender y dónde ver su obra.", foto: "edificio-esmeralda", lugar: "Museo del Estanquillo, CDMX", pronto: true },
 ];
 
-function Foto({ t, grande }: { t: Tarjeta; grande?: boolean }) {
+function Foto({ t }: { t: Tarjeta }) {
   const cuerpo = (
     <>
-      <img src={img(t.foto)} alt={t.lugar} loading={grande ? "eager" : "lazy"} />
+      <img src={img(t.foto)} alt={t.lugar} loading="lazy" />
       <div className="fx-gl-capa">
         {t.pronto && <span className="fx-gl-pronto">En preparación</span>}
         <strong>{t.titulo}</strong>
@@ -76,8 +76,8 @@ export default function Page() {
       <main id="contenido" className="fx-gl">
         <section className="fx-gl-hero">
           <figure className="fx-gl-h1"><img src={img("valparaiso-escalera")} alt="Escalera del Palacio de los Condes de San Mateo de Valparaíso, CDMX" /></figure>
-          <figure className="fx-gl-h2"><img src={img("cdmx-reforma")} alt="Atardecer sobre Polanco y Chapultepec, CDMX" /></figure>
-          <figure className="fx-gl-h3"><img src={img("munal-boveda")} alt="Bóveda del Museo Nacional de Arte, CDMX" /></figure>
+          <figure className="fx-gl-h2"><img src={img("cdmx-reforma")} alt="Atardecer sobre Polanco y Chapultepec, CDMX" loading="lazy" /></figure>
+          <figure className="fx-gl-h3"><img src={img("munal-boveda")} alt="Bóveda del Museo Nacional de Arte, CDMX" loading="lazy" /></figure>
           <div className="fx-gl-titulo">
             <p className="fx-eyebrow">Guías · Hora Dorada</p>
             <h1 className="fx-display">Fotografiar México, <em>bien planeado.</em></h1>
@@ -91,7 +91,7 @@ export default function Page() {
         <div className="fx-wrap">
           <section id="rutas" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Rutas</p><h2 className="fx-h2">Un día, <em>una idea</em>, varios spots</h2><p className="fx-muted">Recorridos por arquitecto, época o estilo, con cada parada en el mapa y la mejor hora para cada una.</p></header>
-            <div className="fx-gl-rutas">{rutas.map((t, i) => <Foto key={t.titulo} t={t} grande={i === 0} />)}</div>
+            <div className="fx-gl-rutas">{rutas.map((t) => <Foto key={t.titulo} t={t} />)}</div>
           </section>
 
           <section id="lugares" className="fx-gl-sec">

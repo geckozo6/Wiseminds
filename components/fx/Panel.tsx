@@ -7,6 +7,7 @@ import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
 import MiPerfil from "./MiPerfil";
+import TuSitio from "./TuSitio";
 
 type Perfil = Record<string, string>;
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
@@ -159,6 +160,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
         </div>
       </div>
       <Membresia yo={yo} />
+      {!yo.servicios?.fotografos && <TuSitio />}
       <div className="fx-tabs" role="tablist">
         {tabs.map(([id, txt, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>

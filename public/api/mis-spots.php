@@ -17,11 +17,11 @@ $mios = function () use ($pdo, $id): array {
   $q->execute([$id]);
   $spots = array_map(fn($s) => spot_publico($s) + ['motivo' => (string)$s['motivo'], 'borrarPedido' => (bool)$s['borrar_pedido'], 'fotos' => fotos_spot($pdo, (int)$s['id'], true, true)], $q->fetchAll());
   // Todas las fotos que subió (en sus spots y en los de otros): son las únicas que puede borrar.
-  $q = $pdo->prepare("SELECT f.id, f.spot_id, f.archivo, f.estado, f.encuadre, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+  $q = $pdo->prepare("SELECT f.id, f.spot_id, f.archivo, f.estado, f.encuadre, f.ancho, f.alto, s.nombre, s.slug, s.estado AS spot_estado FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
     WHERE f.cliente_id = ? AND f.estado <> 'rechazada' ORDER BY f.spot_id DESC, f.orden, f.id LIMIT 300");
   $q->execute([$id]);
   $fotos = array_map(fn($f) => ['id' => (int)$f['id'], 'spotId' => (int)$f['spot_id'], 'mini' => mini_spot($f['archivo'], $f['encuadre']),
-    'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'encuadre' => $f['encuadre'], 'estado' => $f['estado'],
+    'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'encuadre' => $f['encuadre'], 'estado' => $f['estado'],
     'spot' => $f['nombre'], 'slug' => $f['spot_estado'] === 'publicado' ? $f['slug'] : ''], $q->fetchAll());
   return ['spots' => $spots, 'fotos' => $fotos];
 };

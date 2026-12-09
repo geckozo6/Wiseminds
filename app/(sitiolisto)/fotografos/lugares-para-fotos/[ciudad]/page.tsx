@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ListaSpots from "@/components/fx/ListaSpots";
+import RutaCercana from "@/components/fx/RutaCercana";
 import PaginaGuia from "@/components/fx/PaginaGuia";
 import { fx } from "@/lib/fotografos";
 import { ciudadesLugares, RADIO_CIUDAD, sesiones } from "@/lib/guias";
@@ -27,6 +28,7 @@ export default async function Page({ params }: { params: Promise<{ ciudad: strin
       eyebrow={`Spots · ${c.entidad}`} titulo={<>Lugares para tomar fotos <em>en {c.nombre}</em></>}
       lead={`Spots en ${c.nombre} y a menos de ${RADIO_CIUDAD} km que comparten fotógrafos de la comunidad. Abre cada uno para ver fotos, la mejor hora de luz, si cobran o piden permiso, y cómo llegar.`}>
       <ListaSpots centro={c} radio={RADIO_CIUDAD} limite={15} />
+      <RutaCercana ciudad={c} radio={RADIO_CIUDAD} />
       <section className="fx-seccion">
         <h2 className="fx-h3">Antes de salir</h2>
         <ul className="fx-consejos">

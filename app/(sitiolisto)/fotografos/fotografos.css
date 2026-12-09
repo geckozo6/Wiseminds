@@ -1525,3 +1525,49 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-gl-hero { grid-template-rows: auto auto; }
   .fx-gl-h2, .fx-gl-h3 { grid-row: 2; height: 26vh; }
 }
+
+/* ===== Ruta de un día ===== */
+.fx-ruta { margin: clamp(40px, 6vw, 72px) 0 0; }
+.fx-ruta > header { max-width: 62ch; margin-bottom: 20px; }
+.fx-ruta > header .fx-muted { margin: 10px 0 0; }
+.fx-ruta-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: stretch; }
+.fx-ruta-paradas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.fx-ruta-paradas li { position: relative; }
+.fx-ruta-paradas a { display: grid; grid-template-columns: 30px 96px 1fr; gap: 14px; align-items: center; padding: 8px; border-radius: 14px; color: inherit; text-decoration: none; }
+.fx-ruta-paradas a:hover { background: rgba(244,237,227,.05); }
+.fx-ruta-paradas li.is-aqui a { background: rgba(232,163,92,.12); outline: 1px solid rgba(232,163,92,.4); }
+.fx-ruta-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e9a35a; color: #1a1209; font: 700 13px/1 system-ui, sans-serif; }
+.fx-ruta-paradas img, .fx-ruta-sinfoto { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; display: block; background: #241f1a; }
+.fx-ruta-txt { display: grid; gap: 2px; }
+.fx-ruta-txt b { font-family: var(--fx-display); font-weight: 400; font-size: 1.25rem; line-height: 1.15; }
+.fx-ruta-txt small { color: var(--sl-muted); font-size: .85rem; }
+.fx-ruta-tramo { display: block; margin: -2px 0 -2px 22px; padding: 2px 0 2px 24px; border-left: 2px dashed rgba(232,163,92,.55); color: var(--sl-muted); font-size: .78rem; line-height: 1.6; }
+.fx-ruta-mapa { min-height: 380px; }
+.fx-ruta-mapa .fx-mapa { height: 100% !important; min-height: 380px; }
+.fx-ruta-pie { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin: 18px 0 0; }
+@media (max-width: 900px) {
+  .fx-ruta-cuerpo { grid-template-columns: 1fr; }
+  .fx-ruta-mapa { order: -1; min-height: 300px; }
+  .fx-ruta-mapa .fx-mapa { min-height: 300px; }
+}
+.fx-ruta-sinfoto { display: grid !important; place-items: center; color: rgba(232,163,92,.55); font-size: 1.6rem; background: linear-gradient(135deg, #2a221b, #1a1613) !important; }
+
+/* ===== Panel: tu sitio, ya armado ===== */
+.fx-tusitio { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 36px); align-items: center; margin: 22px 0 6px; padding: clamp(16px, 2.4vw, 26px); border: 1px solid rgba(232,163,92,.28); border-radius: 22px; background: radial-gradient(120% 140% at 0% 0%, rgba(232,163,92,.14), transparent 60%), #14110e; }
+.fx-tusitio-nav { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--sl-line); background: #0c0a09; color: inherit; text-decoration: none; box-shadow: 0 18px 50px rgba(0,0,0,.45); transform: rotate(-.6deg); transition: transform .3s ease; }
+.fx-tusitio-nav:hover { transform: rotate(0) translateY(-2px); }
+.fx-tusitio-hero { position: relative; aspect-ratio: 16 / 8; }
+.fx-tusitio-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-tusitio-hero div { position: absolute; inset: auto 0 0 0; padding: 18px 20px; display: grid; gap: 2px; background: linear-gradient(0deg, rgba(10,9,8,.88), transparent); }
+.fx-tusitio-hero small { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #ffd9a8; }
+.fx-tusitio-hero b { font-family: var(--fx-display); font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1; color: #f4ede3; }
+.fx-tusitio-tira { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; }
+.fx-tusitio-tira img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 4px; }
+.fx-tusitio-txt h2 { margin: 6px 0 12px; }
+.fx-tusitio-cifras { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.fx-tusitio-cifras li { color: var(--sl-muted); }
+.fx-tusitio-cifras b { font-family: var(--fx-display); font-weight: 400; font-size: 1.7rem; color: #f4ede3; margin-right: 4px; }
+.fx-tusitio-acc { display: flex; gap: 16px; align-items: center; margin-top: 14px; }
+.fx-link-sutil { background: none; border: 0; padding: 0; color: var(--sl-muted); font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
+@media (max-width: 800px) { .fx-tusitio { grid-template-columns: 1fr; } .fx-tusitio-nav { transform: none; } }
+.fx-tusitio-txt h2 { font-family: var(--fx-display); font-weight: 400; font-size: clamp(1.7rem, 2.6vw, 2.3rem); line-height: 1.05; }
