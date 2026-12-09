@@ -35,7 +35,9 @@ export default function FichaSpot() {
     fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => setSesion(r.ok)).catch(() => {});
   }, []);
 
-  if (s === undefined) return <p className="fx-muted">Cargando…</p>;
+  // Mientras carga se conserva lo que mandó el servidor (pagina-spot.php llena .fx-ssr con el texto del spot):
+  // así Google y los agentes de IA, que no ejecutan JavaScript, leen la ficha completa.
+  if (s === undefined) return <div className="fx-ssr" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
   if (s === null) return <div className="fx-empty"><p>No encontramos este spot.</p><Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link></div>;
   const lugar = [s.ciudad, s.entidad].filter(Boolean).join(", ");
   // Quienes subieron fotos aquí y tienen página de fotógrafo publicada (sin repetir).

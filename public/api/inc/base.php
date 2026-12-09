@@ -624,8 +624,6 @@ function slug_de(string $texto): string {
   return substr($t !== '' ? $t : 'spot', 0, 70);
 }
 
-// Interruptor de Google para Hora Dorada (va igual que fx.indexar en lib/fotografos.ts).
-const INDEXAR_FX = false;
 const NOMBRE_FX = 'Hora Dorada';
 
 // Rutas que ya usa el sitio bajo /fotografos/spots/: un spot no puede llamarse así.

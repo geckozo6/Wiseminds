@@ -45,6 +45,36 @@ $ld = array_filter([
   'isAccessibleForFree' => $s['acceso'] === 'libre' ? true : null,
 ], fn($v) => $v !== null);
 
+// El cuerpo de la ficha en HTML, para quien no ejecuta JavaScript (Google en su primera pasada, agentes de IA,
+// vistas previas). La plantilla trae <div class="fx-ssr"></div> vacío; React lo reemplaza al cargar.
+$luces = ['amanecer' => 'Amanecer', 'manana' => 'Mañana', 'tarde' => 'Tarde', 'atardecer' => 'Atardecer', 'noche' => 'Noche', 'todo' => 'Cualquier hora'];
+$accesos = ['libre' => 'Acceso libre', 'entrada' => 'Cobran entrada', 'permiso' => 'Hay que pedir permiso'];
+$cuerpo = '<nav class="fx-crumbs" aria-label="Ruta"><a href="/fotografos/spots/">Spots</a> / <span>' . $e($s['nombre']) . '</span></nav>'
+  . '<p class="fx-eyebrow">' . $e(($lugar ?: 'México') . ($s['categoria'] && $s['categoria'] !== 'otro' ? " · $cat" : '')) . '</p>'
+  . '<h1 class="fx-h1">' . $e($s['nombre']) . '</h1>';
+if ($fotos) {
+  $cuerpo .= '<div class="fx-ssr-fotos">';
+  foreach (array_slice($fotos, 0, 6) as $f) {
+    $quien = (string)($f['autor']['nombre'] ?? NOMBRE_FX);
+    $cuerpo .= '<figure><img src="' . $e((string)($f['mini'] ?? $f['url'])) . '" alt="' . $e("{$s['nombre']}, foto de $quien") . '" loading="lazy"'
+      . (!empty($f['ancho']) ? ' width="' . (int)$f['ancho'] . '" height="' . (int)$f['alto'] . '"' : '') . '/><figcaption>© ' . $e($quien) . '</figcaption></figure>';
+  }
+  $cuerpo .= '</div>';
+}
+if ($texto !== '') $cuerpo .= '<h2 class="fx-h3">Tips</h2><p class="fx-texto">' . $e($texto) . '</p>';
+$datos = array_filter([
+  'Mejor luz' => $luces[$s['luz'] ?? ''] ?? null,
+  'Acceso' => isset($accesos[$s['acceso'] ?? '']) ? $accesos[$s['acceso']] . (!empty($s['costo']) ? ' · ' . $s['costo'] : '') : null,
+  'Dónde' => $lugar ?: null,
+]);
+if ($datos) {
+  $cuerpo .= '<dl class="fx-datos-spot">';
+  foreach ($datos as $k => $v) $cuerpo .= '<dt>' . $e($k) . '</dt><dd>' . $e((string)$v) . '</dd>';
+  $cuerpo .= '</dl>';
+}
+if ($s['lat'] !== null) $cuerpo .= '<p><a href="https://www.google.com/maps/dir/?api=1&amp;destination=' . (float)$s['lat'] . ',' . (float)$s['lng'] . '" rel="noopener">Cómo llegar</a></p>';
+$plantilla = str_replace('<div class="fx-ssr"></div>', '<div class="fx-ssr">' . $cuerpo . '</div>', $plantilla);
+
 // Quita lo genérico de la plantilla y pone lo de este spot.
 $html = preg_replace(['/<title>.*?<\/title>/s', '/<meta name="description"[^>]*>/', '/<meta property="og:[^"]+"[^>]*>/', '/<meta name="twitter:[^"]+"[^>]*>/', '/<link rel="canonical"[^>]*>/'], '', $plantilla);
 $meta = "<title>{$e($titulo)}</title>"

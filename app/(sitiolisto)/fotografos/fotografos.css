@@ -1440,3 +1440,20 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-revision small { opacity: .7; }
 .fx-conv-verif { display: block; margin-top: 8px; font-size: .74rem; color: #8fc79c; letter-spacing: .02em; }
 .fx .fx-cal-tipo em.fx-nueva { font-style: normal; color: #0c0a09 !important; font-weight: 600; display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px; background: var(--sl-accent, #e0a85a); color: #0c0a09; font-size: .68rem; letter-spacing: .06em; }
+
+/* Ficha de spot que manda el servidor (se ve un instante, hasta que carga la interactiva) */
+.fx-ssr:empty::before { content: "Cargando…"; color: var(--sl-muted); }
+.fx-ssr .fx-ssr-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 18px 0; }
+.fx-ssr figure { margin: 0; }
+.fx-ssr .fx-ssr-fotos img { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; }
+.fx-ssr figcaption { font-size: .78rem; color: var(--sl-muted); }
+.fx-gana-concurso h2 a { color: inherit; text-decoration: none; }
+.fx-gana-concurso h2 a:hover { color: var(--sl-accent); }
+.fx-gana-archivo h3 { font-size: 1rem; margin: 18px 0 6px; color: var(--sl-muted); }
+.fx-gana-archivo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fx-conv-archivo { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--sl-line); }
+.fx-conv-archivo h3 { font-size: 1rem; margin: 16px 0 6px; color: var(--sl-muted); }
+.fx-conv-archivo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fx-conv-archivo li { opacity: .85; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; align-items: baseline; }
+@media (max-width: 640px) { .fx-conv-archivo li { grid-template-columns: 1fr; } }
+.fx-conv-cerro { font-size: .8rem; color: var(--sl-muted); }

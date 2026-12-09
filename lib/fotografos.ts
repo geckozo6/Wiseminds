@@ -6,8 +6,9 @@ export const fx = {
   name: "Hora Dorada", // Provisional, sin dominio comprado.
   domain: "horadorada.mx", // Provisional.
   anticipo: 50, // % que se paga al reservar una locación (propuesta).
-  // Interruptor de Google para todo /fotografos/. Mientras sea false, ninguna página se indexa.
-  // Al cambiarlo a true: también cambiar INDEXAR_FX en public/api/inc/base.php (fichas de spot y sitemap).
+  // Interruptor único de Google y agentes de IA para todo /fotografos/. Con false todo está hecho pero apagado:
+  // noindex en cada página (las fichas PHP de spots, miembros y estados lo heredan de su plantilla), fuera del
+  // sitemap, sin sitemap-spots en robots.txt y fuera de /llms.txt. Con true se enciende todo junto.
   indexar: false,
   descripcion: "Comunidad de fotógrafos en México: mapa de spots para fotografiar, páginas con reservas y espacios en renta por hora.",
 };

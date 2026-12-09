@@ -1,6 +1,7 @@
 "use client";
 // Concursos, premios y becas de fotografía con fecha de cierre. Los datos viven en lib/convocatorias.json
-// (los revisa un agente cada semana). Lo que ya cerró se oculta solo, aunque nadie actualice el archivo.
+// (los revisa un agente cada semana). Lo que ya cerró sale de la lista solo, aunque nadie actualice el archivo,
+// y pasa al archivo de abajo: sirve para saber cuándo suele abrir la siguiente edición.
 import { useState } from "react";
 import datos from "@/lib/convocatorias.json";
 import Revision, { diasDesde, fechaCorta, useHoy } from "./Revision";
@@ -51,7 +52,33 @@ export default function Convocatorias({ limite }: { limite?: number }) {
           })}
         </ol>
       )}
+      {!limite && <Cerradas hoy={hoy} />}
       <p className="fx-fuentes">Las bases mandan: confirma fechas, horario y requisitos en la liga de cada convocatoria antes de enviar.</p>
     </>
+  );
+}
+
+function Cerradas({ hoy }: { hoy: string }) {
+  const cerradas = lista.filter((c) => c.cierre < hoy).sort((a, b) => b.cierre.localeCompare(a.cierre));
+  if (!cerradas.length) return null;
+  const anios = [...new Set(cerradas.map((c) => c.cierre.slice(0, 4)))];
+  return (
+    <section className="fx-conv-archivo">
+      <h2 className="fx-h3">Ya cerraron</h2>
+      <p className="fx-muted fx-small">El archivo sirve para saber cuándo suele abrir y cerrar cada concurso. Estas ya no reciben trabajos.</p>
+      {anios.map((y) => (
+        <div key={y}>
+          <h3>{y}</h3>
+          <ul>
+            {cerradas.filter((c) => c.cierre.startsWith(y)).map((c) => (
+              <li key={c.id} data-externo>
+                <span className="fx-conv-cerro">Cerró el {fecha(c.cierre)}</span>
+                <span><a href={c.liga} target="_blank" rel="noopener nofollow">{c.nombre} ↗</a><span className="fx-muted fx-small"> · {c.organiza}</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
