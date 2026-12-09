@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiguienteConvocatoria from "./SiguienteConvocatoria";
 import { diaMes, mesAnio, type Edicion, type Ganador } from "@/lib/ganadores";
 
 // Tarjetas de mexicanos premiados (portada de Ganadores y página de cada edición).
@@ -6,7 +7,7 @@ export function HechoEnMexico({ lista }: { lista: (Ganador & { c: Edicion })[] }
   if (!lista.length) return null;
   return (
     <section className="fx-guia-seccion">
-      <h2>Hecho en México</h2>
+      <h2>Hecho en México. <em>La que sigue puede ser tuya.</em></h2>
       <ul className="fx-gana-mx">
         {lista.map((g) => (
           <li key={g.c.id + g.nombre} data-externo>
@@ -16,6 +17,7 @@ export function HechoEnMexico({ lista }: { lista: (Ganador & { c: Edicion })[] }
             {g.obra && <em>«{g.obra}»</em>}
             {g.nota && <p>{g.nota}</p>}
             <a href={g.liga || g.c.liga} target="_blank" rel="noopener nofollow">Ver la foto en el sitio oficial ↗</a>
+            <SiguienteConvocatoria concurso={g.c.concurso} />
           </li>
         ))}
       </ul>

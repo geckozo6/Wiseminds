@@ -7,6 +7,7 @@ import { LunasMes } from "@/components/fx/Cielo";
 import { enMes, eventoDelAnio, eventos, meses, tiposEvento, type Evento } from "@/lib/guias";
 import datosEventos from "@/lib/eventos.json";
 import conv from "@/lib/convocatorias.json";
+import SeAcaba, { seAcaban } from "./SeAcaba";
 
 type Comunidad = { id: number; nombre: string; tipo: string; mes: number; hasta: number | null; cuando: string; donde: string; detalle: string; enlace: string; credito: string };
 type Fila = (Evento & { comunidad?: undefined }) | (Omit<Evento, "tipo" | "hasta"> & { tipo: string; hasta?: number; comunidad: Comunidad });
@@ -51,6 +52,8 @@ export default function CalendarioMeses() {
     requestAnimationFrame(() => document.getElementById("meses")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   // Tira: lo que viene en los próximos 6 meses, con los concursos metidos en el mes en que cierran.
+  const pronto = mesActual ? seAcaban(eventos, hoy) : [];
+  const yaArriba = new Set(pronto.map((x) => x.ev.nombre));
   type Tarjeta = { k: string; arriba: string; titulo: string; abajo: string; mes?: number; liga?: string };
   const tira: Tarjeta[] = [];
   if (mesActual) {
@@ -61,7 +64,7 @@ export default function CalendarioMeses() {
         const d = Math.round((Date.parse(c.cierre) - Date.parse(hoy)) / 864e5);
         tira.push({ k: c.id, arriba: d <= 1 ? "Concurso · cierra ya" : `Concurso · te quedan ${d} días`, titulo: c.nombre.split(" · ")[0], abajo: "Ver concursos abiertos →", liga: "/fotografos/convocatorias/" });
       });
-      ventana.filter((ev) => ev.mes === m && (!filtro || ev.tipo === filtro)).forEach((ev) => {
+      ventana.filter((ev) => ev.mes === m && (!filtro || ev.tipo === filtro) && !yaArriba.has(ev.nombre)).forEach((ev) => {
         tira.push({ k: ev.nombre, arriba: `${n === 0 ? "Este mes" : meses[i]} · ${tiposEvento[ev.tipo]}`, titulo: ev.nombre, abajo: ev.donde ? ev.donde.split(",")[0] : "Ver en el calendario →", mes: m });
       });
     });
@@ -69,6 +72,7 @@ export default function CalendarioMeses() {
   const desliza = (dir: number) => { const t = tiraRef.current; if (t) t.scrollBy({ left: dir * t.clientWidth * 0.9, behavior: "smooth" }); };
   return (
     <>
+      <SeAcaba lista={pronto} />
       {tira.length > 0 && (
         <div className="fx-cal-tira-caja">
           <div className="fx-cal-tira-head">

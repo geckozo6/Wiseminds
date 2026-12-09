@@ -71,7 +71,9 @@ export const sesionPorSlug = (s: string) => sesiones.find((x) => x.slug === s);
 // ese año; las fiestas que dependen de la Semana Santa o del calendario se calculan aquí (`calculo`).
 export type TipoEvento = "fiesta" | "naturaleza" | "cielo";
 export const tiposEvento: Record<TipoEvento | "otro", string> = { fiesta: "Fiestas y tradiciones", naturaleza: "Naturaleza", cielo: "Cielo", otro: "Otro" };
-export type Evento = { id?: string; mes: number; hasta?: number; tipo: TipoEvento; nombre: string; detalle: string; donde?: string; liga?: string; anio?: Record<string, string>; calculo?: "carnaval" | "semana-santa" | "guelaguetza" };
+export type Evento = { id?: string; mes: number; hasta?: number; tipo: TipoEvento; nombre: string; detalle: string; donde?: string; liga?: string; anio?: Record<string, string>; calculo?: "carnaval" | "semana-santa" | "guelaguetza";
+  /** Día exacto (y último día) dentro de `mes`, coordenadas del lugar para la hora dorada, y foto propia del lugar. */
+  dia?: number; fin?: number; lugar?: number[]; foto?: string; pie?: string };
 export const eventos = datosEventos.eventos as Evento[];
 // Domingo de Pascua (algoritmo gregoriano anónimo). Mes 1-12.
 function pascua(y: number) {
@@ -115,3 +117,27 @@ export const enMes = (ev: Evento, m: number) => {
   const h = ev.hasta ?? ev.mes;
   return ev.mes <= h ? m >= ev.mes && m <= h : m >= ev.mes || m <= h;
 };
+
+// ── Cuándo pasa: fechas exactas del evento en un año, y la próxima vez a partir de hoy ──
+export type Fechas = { ini: Date; fin: Date };
+export function fechasEvento(ev: Evento, y: number): Fechas | null {
+  if (ev.calculo === "semana-santa") { const p = pascua(y); return { ini: masDias(p, -7), fin: p }; }
+  if (ev.calculo === "carnaval") { const m = masDias(pascua(y), -47); return { ini: masDias(m, -4), fin: m }; } // sábado a martes
+  if (ev.calculo === "guelaguetza") { const l = lunesGuelaguetza(y); return { ini: l, fin: masDias(l, 7) }; }
+  if (!ev.dia) return null;
+  const ini = new Date(Date.UTC(y, ev.mes - 1, ev.dia));
+  return { ini, fin: ev.fin ? new Date(Date.UTC(y, ev.mes - 1, ev.fin)) : ini };
+}
+export type Proxima = Fechas & { dias: number; pasando: boolean; despues: Fechas };
+/** La próxima vez (o la que está pasando) desde `hoy` (AAAA-MM-DD) y la del año siguiente. */
+export function proximaVez(ev: Evento, hoy: string): Proxima | null {
+  const h = Date.parse(hoy), y = Number(hoy.slice(0, 4));
+  for (const a of [y, y + 1]) {
+    const f = fechasEvento(ev, a);
+    if (!f) return null;
+    if (f.fin.getTime() >= h) return { ...f, dias: Math.round((f.ini.getTime() - h) / 864e5), pasando: f.ini.getTime() <= h, despues: fechasEvento(ev, a + 1)! };
+  }
+  return null;
+}
+export const fechaLarga = (d: Date) => `${d.getUTCDate()} de ${meses[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+export const fechaDia = (d: Date) => `${d.getUTCDate()} de ${meses[d.getUTCMonth()]}`;

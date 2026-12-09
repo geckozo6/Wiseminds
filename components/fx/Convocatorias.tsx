@@ -4,12 +4,22 @@
 // y pasa al archivo de abajo: sirve para saber cuándo suele abrir la siguiente edición.
 import { useState } from "react";
 import datos from "@/lib/convocatorias.json";
+import Link from "next/link";
 import Revision, { diasDesde, fechaCorta, useHoy } from "./Revision";
+import { vigentes, type Edicion } from "@/lib/ganadores";
 
 type Conv = { id: string; nombre: string; organiza: string; tipo: string; alcance: string; cierre: string; hora?: string; tema?: string; para?: string; premio?: string; costo?: string; liga: string; fuente?: string; agregado?: string; verificado?: string };
 const lista = (datos.convocatorias as Conv[]).slice().sort((a, b) => a.cierre.localeCompare(b.cierre));
 const tipos: Record<string, string> = { concurso: "Concurso", premio: "Premio", beca: "Beca", festival: "Festival", "open-call": "Convocatoria" };
 const filtros: [string, string][] = [["", "Todas"], ["mexico", "En México"], ["internacional", "Internacionales"]];
+
+// La edición anterior del mismo concurso (por nombre): quién ganó. Si ganó alguien de México, eso va primero.
+function anterior(c: Conv): { e: Edicion; g: Edicion["ganadores"][number]; mx: boolean } | null {
+  const e = vigentes.find((v) => c.nombre.toLowerCase().startsWith(v.concurso.toLowerCase()));
+  if (!e || !e.ganadores.length) return null;
+  const mx = e.ganadores.find((g) => g.mexicano);
+  return { e, g: mx ?? e.ganadores[0], mx: !!mx };
+}
 
 function dias(cierre: string, hoy: string) { return Math.round((Date.parse(cierre) - Date.parse(hoy)) / 864e5); }
 function fecha(f: string) { return new Date(f + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }); }
@@ -31,8 +41,9 @@ export default function Convocatorias({ limite }: { limite?: number }) {
             const d = dias(c.cierre, hoy);
             return (
               <li key={c.id} data-externo>
-                <div className="fx-conv-fecha">
-                  <b>{d <= 0 ? "Cierra hoy" : d === 1 ? "Cierra mañana" : `Faltan ${d} días`}</b>
+                <div className={`fx-conv-fecha${d <= 15 ? " is-urge" : ""}`}>
+                  {d <= 1 ? <b>{d <= 0 ? "Cierra hoy" : "Cierra mañana"}</b> : <p className="fx-conv-cuenta"><b>{d}</b><span>días para<br />que cierre</span></p>}
+                  <i className="fx-conv-barra" style={{ "--p": `${Math.max(4, 100 - Math.min(d, 90) / 90 * 100)}%` } as React.CSSProperties} aria-hidden />
                   <span>{fecha(c.cierre)}{c.hora ? ` · ${c.hora}` : ""}</span>
                   {c.verificado && <small className="fx-conv-verif" title="Última vez que confirmamos fechas y bases en la fuente oficial">✓ Verificado {fechaCorta(c.verificado)}</small>}
                 </div>
@@ -46,6 +57,13 @@ export default function Convocatorias({ limite }: { limite?: number }) {
                     {c.premio && <li><b>Premio:</b> {c.premio}</li>}
                     {c.costo && <li><b>Inscripción:</b> {c.costo}</li>}
                   </ul>
+                  {(() => { const a = anterior(c); return a && (
+                    <Link href={`/fotografos/ganadores/${a.e.id}/`} className={`fx-conv-antes${a.mx ? " is-mx" : ""}`}>
+                      <small>{a.mx ? `En la edición ${a.e.edicion} premiaron a alguien de México` : `Edición ${a.e.edicion}`}</small>
+                      <span><b>{a.g.nombre}</b>{a.mx && " 🇲🇽"} · {a.g.premio}{a.g.obra && <> con <em>«{a.g.obra}»</em></>}</span>
+                      <span className="fx-conv-antes-ir">{a.mx ? "Esta vez puedes ser tú. Ver ganadores →" : "Ver quién ganó →"}</span>
+                    </Link>
+                  ); })()}
                 </div>
               </li>
             );
