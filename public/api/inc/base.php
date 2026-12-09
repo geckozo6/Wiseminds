@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '16';
+  $VERSION = '17';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -301,6 +301,10 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS guia_sugerencias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tema VARCHAR(160) NOT NULL, detalle TEXT NULL,
     escribe TINYINT(1) NOT NULL DEFAULT 0, contacto VARCHAR(160) NOT NULL DEFAULT '', cliente_id INT UNSIGNED NULL,
     estado VARCHAR(20) NOT NULL DEFAULT 'nueva', nota VARCHAR(500) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (estado)) DEFAULT CHARSET=utf8mb4");
+  // v17: más contexto en las sugerencias (tipo de guía, dónde, nombre para el crédito).
+  if (!$pdo->query("SHOW COLUMNS FROM guia_sugerencias LIKE 'tipo'")->fetch()) {
+    $pdo->exec("ALTER TABLE guia_sugerencias ADD COLUMN tipo VARCHAR(30) NOT NULL DEFAULT '' AFTER tema, ADD COLUMN donde VARCHAR(120) NOT NULL DEFAULT '' AFTER tipo, ADD COLUMN credito VARCHAR(80) NOT NULL DEFAULT '' AFTER contacto");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -498,6 +502,25 @@ function limite_ip(string $clave, int $max): bool {
   $mapa[$ip] = ['h' => $hora, 'n' => $n];
   @file_put_contents($archivo, json_encode($mapa), LOCK_EX);
   return $n <= $max;
+}
+
+// Ficha para formularios públicos: marca de tiempo firmada con un secreto que vive solo en el servidor.
+// Un robot que hace POST directo no la trae; uno que la pide y envía al instante tampoco pasa (mínimo de segundos).
+function secreto_servidor(): string {
+  $f = dir_datos() . '/secreto-formularios.txt';
+  $s = is_file($f) ? trim((string)file_get_contents($f)) : '';
+  if (strlen($s) < 64) { $s = bin2hex(random_bytes(32)); @file_put_contents($f, $s, LOCK_EX); @chmod($f, 0600); }
+  return $s;
+}
+function ficha_formulario(string $uso): string {
+  $t = (string)time();
+  return $t . '.' . hash_hmac('sha256', "$uso|$t", secreto_servidor());
+}
+function ficha_valida(string $uso, string $ficha, int $min = 5, int $max = 7200): bool {
+  [$t, $firma] = array_pad(explode('.', $ficha, 2), 2, '');
+  if (!ctype_digit($t) || !hash_equals(hash_hmac('sha256', "$uso|$t", secreto_servidor()), $firma)) return false;
+  $edad = time() - (int)$t;
+  return $edad >= $min && $edad <= $max;
 }
 
 // Locaciones publicadas (las genera la compilación en /fotografos/locaciones.json).

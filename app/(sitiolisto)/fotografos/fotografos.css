@@ -1225,9 +1225,11 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-guias-grid em { font-style: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-accent); }
 .fx-sugerir { display: grid; gap: 14px; max-width: 620px; }
 .fx-sugerir label { display: grid; gap: 6px; font-size: 14px; color: var(--sl-muted); }
-.fx-sugerir input[type="text"], .fx-sugerir input:not([type]), .fx-sugerir textarea { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
+.fx-sugerir input[type="text"], .fx-sugerir input:not([type]), .fx-sugerir textarea, .fx-sugerir select { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--sl-line); background: var(--sl-input); color: var(--sl-ink); font: inherit; }
 .fx-sugerir-check { display: flex !important; align-items: center; gap: 10px; color: var(--sl-ink) !important; }
 .fx-sugerir button { justify-self: start; }
+.fx-sugerir-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 640px) { .fx-sugerir-fila { grid-template-columns: 1fr; } }
 .fx-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (max-width: 720px) { .fx-guias-grid { grid-template-columns: 1fr; } }
 .fx-mes .fx-sigue { font-size: 14px; color: var(--sl-muted); }

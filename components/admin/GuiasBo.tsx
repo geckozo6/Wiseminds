@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-type Sug = { id: number; tema: string; detalle: string; escribe: boolean; contacto: string; correo: string; nombre: string; estado: string; nota: string; creado: string };
+type Sug = { id: number; tema: string; tipo: string; donde: string; credito: string; detalle: string; escribe: boolean; contacto: string; correo: string; nombre: string; estado: string; nota: string; creado: string };
+const TIPOS: Record<string, string> = { lugar: "Lugar o ciudad", permisos: "Permisos y trámites", tecnica: "Técnica", temporada: "Temporada o evento", equipo: "Equipo", otro: "Otro" };
 const api = (init?: RequestInit) => fetch("/api/admin/guias.php", { credentials: "same-origin", ...init });
 
 // Temas que la gente sugiere para la sección de guías. Las aceptadas se escriben y publican a mano (en lib/guias o como página).
@@ -20,7 +21,7 @@ export default function GuiasBo() {
   const lista = d.sugerencias.filter((s) => !filtro || s.estado === filtro);
   return (
     <div>
-      <p className="sl-muted">Temas sugeridos desde <a href="/fotografos/guias/" target="_blank" rel="noopener">/fotografos/guias/</a>. «Quiere escribirla» = la persona se ofreció a armar el borrador.</p>
+      <p className="sl-muted">Temas sugeridos desde <a href="/fotografos/guias/" target="_blank" rel="noopener">/fotografos/guias/</a>. «Quiere escribirla» = la persona se ofreció a armar el borrador. «sospechosa» = traía varios enlaces o repetía un tema reciente; revísalas de vez en cuando.</p>
       <div className="bo-filtros">
         <button className={!filtro ? "is-on" : ""} onClick={() => setFiltro("")}>Todas <b>{d.sugerencias.length}</b></button>
         {d.estados.map((e) => <button key={e} className={filtro === e ? "is-on" : ""} onClick={() => setFiltro(e)}>{e} <b>{d.sugerencias.filter((s) => s.estado === e).length}</b></button>)}
@@ -30,8 +31,8 @@ export default function GuiasBo() {
         <tbody>
           {lista.map((s) => (
             <tr key={s.id}>
-              <td><b>{s.tema}</b>{s.detalle && <small>{s.detalle}</small>}{s.nota && <small>Nota: {s.nota}</small>}</td>
-              <td>{s.nombre || s.correo || s.contacto || "Anónimo"}<small>{[s.correo, s.contacto].filter(Boolean).join(" · ")}{s.escribe ? " · Quiere escribirla" : ""}</small><small>{new Date(s.creado.replace(" ", "T")).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</small></td>
+              <td><b>{s.tema}</b><small>{[TIPOS[s.tipo] ?? s.tipo, s.donde].filter(Boolean).join(" · ")}</small>{s.detalle && <small>{s.detalle}</small>}{s.nota && <small>Nota: {s.nota}</small>}</td>
+              <td>{s.credito || s.nombre || s.correo || s.contacto || "Anónimo"}<small>{[s.correo, s.contacto].filter(Boolean).join(" · ")}{s.escribe ? " · Quiere escribirla" : ""}</small><small>{new Date(s.creado.replace(" ", "T")).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</small></td>
               <td><span className="bo-estado">{s.estado}</span></td>
               <td className="bo-acciones">
                 <select value="" onChange={(e) => e.target.value && cambiar(s, e.target.value)}>

@@ -1,5 +1,5 @@
 {
- "version": "5",
+ "version": "6",
  "autor": {
   "nombre": "Alberto Hernández",
   "instagram": "albertohdezmx",
@@ -118,7 +118,8 @@
    "fotos": [
     "munal-escalera",
     "munal-boveda",
-    "munal-escalera-2"
+    "munal-escalera-2",
+    "munal-patio"
    ]
   },
   {
@@ -161,6 +162,21 @@
    },
    "fotos": [
     "teatro-macedonio"
+   ]
+  },
+  {
+   "clave": "biblioteca-vasconcelos",
+   "nombre_actual": "Biblioteca Vasconcelos",
+   "llenar": {
+    "luz": "todo",
+    "acceso": "libre",
+    "costo": "Entrada libre",
+    "descripcion": "La «megabiblioteca» de Alberto Kalach: estanterías suspendidas que se repiten en perspectiva, pasillos de cristal y concreto aparente, y luz cenital pareja casi todo el día. Hacia el jardín botánico, los ventanales enmarcan los árboles como un cuadro. Para sesión con equipo o tripié, pide permiso en la biblioteca antes de ir."
+   },
+   "fotos": [
+    "vasconcelos-1",
+    "vasconcelos-2",
+    "vasconcelos-3"
    ]
   }
  ],
@@ -419,6 +435,22 @@
    "descripcion": "Portón de madera tallada y barda encalada del antiguo convento franciscano en Coyoacán, donde cada marzo se recuerda al Batallón de San Patricio. De mañana el sol entra por la puerta y deja el atrio iluminado al fondo.",
    "fotos": [
     "ex-convento-churubusco"
+   ]
+  },
+  {
+   "clave": "catedral-puebla",
+   "nombre": "Catedral de Puebla",
+   "lat": 19.04237,
+   "lng": -98.19818,
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "categoria": "arquitectura",
+   "luz": "atardecer",
+   "acceso": "libre",
+   "costo": "Atrio y zócalo libres",
+   "descripcion": "Torres de casi 70 metros, la cúpula de azulejo amarillo y el zócalo arbolado al costado. Al atardecer la cantera se enciende y desde arriba se lee toda la traza del centro histórico. Volar dron sobre el centro requiere permisos (municipio y AFAC); desde las terrazas de los hoteles del zócalo sale una vista parecida.",
+   "fotos": [
+    "catedral-puebla"
    ]
   }
  ],
