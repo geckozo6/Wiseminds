@@ -9,23 +9,48 @@ import HoraDoradaHoy from "./HoraDoradaHoy";
 
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
 // Al bajar, el menú se queda arriba con fondo (también cuando flota sobre el hero).
+const LINKS: [string, string][] = [
+  ["/fotografos/comunidad/", "Comunidad"],
+  ["/fotografos/spots/", "Spots"],
+  ["/fotografos/guias/", "Guías"],
+  ["/fotografos/calendario-fotografico/", "Escena"],
+  ["/fotografos/#para-fotografos", "Para fotógrafos"],
+  ["/fotografos/#renta-tu-espacio", "Renta tu espacio"],
+];
+
 export function Encabezado({ sobre = false }: { sobre?: boolean }) {
   const abajo = useScroll();
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    if (!abierto) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [abierto]);
+  const cerrar = () => setAbierto(false);
   return (
-    <header className={`fx-nav ${sobre ? "is-over" : ""} ${abajo ? "is-abajo" : ""}`}>
+    <header className={`fx-nav ${sobre ? "is-over" : ""} ${abajo || abierto ? "is-abajo" : ""} ${abierto ? "is-menu" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
-        <Link href="/fotografos/" className="fx-brand"><Logo className="fx-brand-logo" />{fx.name}</Link>
+        <Link href="/fotografos/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
-          <Link href="/fotografos/comunidad/">Comunidad</Link>
-          <Link href="/fotografos/spots/">Spots</Link>
-          <Link href="/fotografos/guias/">Guías</Link>
-          <Link href="/fotografos/calendario-fotografico/">Escena</Link>
-          <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
-          <Link href="/fotografos/#renta-tu-espacio">Renta tu espacio</Link>
+          {LINKS.map(([h, t]) => <Link key={h} href={h}>{t}</Link>)}
         </nav>
         <Link href="/fotografos/cuenta/" className="fx-entrar">Mi panel</Link>
-        <Link href="/fotografos/#unete" className="fx-btn fx-btn-light">Únete</Link>
+        <Link href="/fotografos/#unete" className="fx-btn fx-btn-light" onClick={cerrar}>Únete</Link>
+        <button type="button" className="fx-menu-btn" aria-expanded={abierto} aria-controls="fx-menu" onClick={() => setAbierto(!abierto)}>
+          <span className="fx-menu-ico" aria-hidden="true"><i /><i /><i /></span>
+          <span className="fx-menu-txt">{abierto ? "Cerrar" : "Menú"}</span>
+        </button>
       </div>
+      {abierto && (
+        <nav id="fx-menu" className="fx-menu" aria-label="Menú">
+          <div className="fx-wrap">
+            {LINKS.map(([h, t]) => <Link key={h} href={h} onClick={cerrar}>{t}</Link>)}
+            <Link href="/fotografos/cuenta/" className="fx-menu-panel" onClick={cerrar}>Mi panel →</Link>
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

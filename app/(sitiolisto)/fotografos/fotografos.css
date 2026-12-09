@@ -1616,3 +1616,22 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-gana-sigue:hover span { color: #ffd9a8; }
 .fx-pronto-dato .fx-luna-disco { width: 28px !important; height: 28px !important; flex: none; }
 .fx-pronto-txt .fx-btn { justify-self: start; }
+
+/* Menú en el móvil: abajo de 860px los links se esconden y entra este botón */
+.fx-menu-btn { display: none; align-items: center; gap: 8px; background: none; border: 1px solid rgba(244,237,227,.28); color: #f4ede3; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .9rem; cursor: pointer; }
+.fx-menu-ico { display: grid; gap: 3px; width: 14px; }
+.fx-menu-ico i { display: block; height: 1.5px; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s; }
+.fx-nav.is-menu .fx-menu-ico i:nth-child(1) { transform: translateY(4.5px) rotate(45deg); }
+.fx-nav.is-menu .fx-menu-ico i:nth-child(2) { opacity: 0; }
+.fx-nav.is-menu .fx-menu-ico i:nth-child(3) { transform: translateY(-4.5px) rotate(-45deg); }
+.fx-menu { display: none; }
+@media (max-width: 860px) {
+  .fx-menu-btn { display: inline-flex; }
+  .fx-nav .fx-entrar { display: none; }
+  .fx-nav .fx-entrar + .fx-btn { margin-left: auto; }
+  .fx-menu { display: block; position: absolute; left: 0; right: 0; top: 100%; height: calc(100dvh - 100%); overflow-y: auto; background: #0c0a09; border-top: 1px solid var(--sl-line); }
+  .fx-menu .fx-wrap { display: flex; flex-direction: column; padding-top: 12px; padding-bottom: 32px; }
+  .fx-menu a { font-family: var(--fx-display); font-size: 1.9rem; color: #f4ede3; text-decoration: none; padding: 14px 0; border-bottom: 1px solid var(--sl-line); }
+  .fx-menu a.fx-menu-panel { font-family: inherit; font-size: 1rem; color: #e8a35c; border-bottom: 0; margin-top: 8px; }
+}
+@media (max-width: 480px) { .fx-menu-txt { display: none; } .fx-menu-btn { padding: 9px 11px; } }
