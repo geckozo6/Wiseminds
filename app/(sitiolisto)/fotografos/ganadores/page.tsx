@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PaginaGuia from "@/components/fx/PaginaGuia";
+import Revision from "@/components/fx/Revision";
 import datos from "@/lib/ganadores.json";
 import { fx } from "@/lib/fotografos";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 type Ganador = { premio: string; nombre: string; pais: string; obra: string; nota?: string; liga?: string; mexicano?: boolean };
-type Concurso = { id: string; concurso: string; edicion: string; organiza: string; anunciado: string; liga: string; ganadores: Ganador[] };
+type Concurso = { id: string; concurso: string; edicion: string; organiza: string; anunciado: string; verificado?: string; liga: string; ganadores: Ganador[] };
 const concursos = (datos.concursos as Concurso[]).slice().sort((a, b) => b.anunciado.localeCompare(a.anunciado));
 const mexicanos = concursos.flatMap((c) => c.ganadores.filter((g) => g.mexicano).map((g) => ({ ...g, c })));
 const fecha = (f: string) => new Date(f + "T12:00:00").toLocaleDateString("es-MX", { month: "long", year: "numeric" });
@@ -21,6 +22,7 @@ export default function Page() {
     <PaginaGuia actual="/fotografos/ganadores/" ruta={[{ href: "/fotografos/calendario-fotografico/", nombre: "Escena" }, { nombre: "Ganadores" }]}
       eyebrow="Escena · Ganadores" titulo={<>Quién <em>ganó</em></>}
       lead="Los resultados de los grandes concursos de fotografía, con los mexicanos primero. Las fotos se ven en el sitio de cada concurso: son de sus autores.">
+      <Revision fecha={datos.revisado} />
       {mexicanos.length > 0 && (
         <section className="fx-guia-seccion">
           <h2>Hecho en México</h2>
@@ -41,7 +43,7 @@ export default function Page() {
       {concursos.map((c) => (
         <section key={c.id} className="fx-guia-seccion fx-gana-concurso">
           <h2>{c.concurso} {c.edicion}</h2>
-          <p className="fx-muted fx-small">{c.organiza} · resultados de {fecha(c.anunciado)} · <a href={c.liga} target="_blank" rel="noopener nofollow">galería oficial ↗</a></p>
+          <p className="fx-muted fx-small">{c.organiza} · resultados de {fecha(c.anunciado)}{c.verificado && <> · ✓ verificado {new Date(c.verificado + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" }).replace(".", "")}</>} · <a href={c.liga} target="_blank" rel="noopener nofollow">galería oficial ↗</a></p>
           <ol className="fx-gana-lista">
             {c.ganadores.map((g) => (
               <li key={g.nombre} data-externo data-mx={g.mexicano || undefined}>
@@ -54,7 +56,7 @@ export default function Page() {
           </ol>
         </section>
       ))}
-      <p className="fx-fuentes">Revisado el {new Date(datos.revisado + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}. Fuentes: comunicados oficiales de cada concurso. ¿Ganaste o conoces a un mexicano premiado que falte? <Link href="/fotografos/guias/#sugerir">Avísanos</Link>.</p>
+      <p className="fx-fuentes">Fuentes: comunicados oficiales de cada concurso. ¿Ganaste o conoces a un mexicano premiado que falte? <Link href="/fotografos/guias/#sugerir">Avísanos</Link>.</p>
     </PaginaGuia>
   );
 }

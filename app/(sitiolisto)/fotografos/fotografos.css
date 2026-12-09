@@ -1432,3 +1432,11 @@ body:has(.fx-form-pagina) { background: var(--sl-bg); }
 .fx-gana-lista b { font-weight: 500; }
 .fx-gana-lista b a { color: inherit; }
 .fx-gana-lista p { margin: 4px 0 0; }
+
+/* Sello de frescura (Escena) */
+.fx-revision { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 22px; padding: 7px 14px; border: 1px solid var(--sl-line); border-radius: 999px; font-size: .86rem; }
+.fx-revision i { width: 8px; height: 8px; border-radius: 50%; background: #6fcf8a; box-shadow: 0 0 0 4px rgba(111,207,138,.16); }
+.fx-revision.is-vieja i { background: #e0a85a; box-shadow: 0 0 0 4px rgba(224,168,90,.16); }
+.fx-revision small { opacity: .7; }
+.fx-conv-verif { display: block; margin-top: 8px; font-size: .74rem; color: #8fc79c; letter-spacing: .02em; }
+.fx .fx-cal-tipo em.fx-nueva { font-style: normal; color: #0c0a09 !important; font-weight: 600; display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px; background: var(--sl-accent, #e0a85a); color: #0c0a09; font-size: .68rem; letter-spacing: .06em; }

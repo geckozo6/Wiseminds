@@ -13,7 +13,9 @@
       "premio": "El festival es del 15 al 23 de abril de 2027 en Pachuca.",
       "costo": "",
       "liga": "https://uaeh.edu.mx/fini/2027/docs/conv-espanol-fini-2027.pdf",
-      "fuente": "https://criteriohidalgo.com/fin-de-semana/fini-2027-abren-convocatoria-al-concurso-internacional-de-la-imagen"
+      "fuente": "https://criteriohidalgo.com/fin-de-semana/fini-2027-abren-convocatoria-al-concurso-internacional-de-la-imagen",
+      "agregado": "2026-12-09",
+      "verificado": "2026-12-09"
     },
     {
       "id": "sony-wpa-2027-single",
@@ -27,7 +29,9 @@
       "para": "Cualquier fotógrafo.",
       "premio": "Single Image: 5,000 dólares y equipo Sony.",
       "costo": "No cobran inscripción.",
-      "liga": "https://www.worldphoto.org/sony-world-photography-awards"
+      "liga": "https://www.worldphoto.org/sony-world-photography-awards",
+      "agregado": "2026-12-09",
+      "verificado": "2026-12-09"
     },
     {
       "id": "sony-wpa-2027-series",
@@ -41,7 +45,9 @@
       "para": "Cualquier fotógrafo con un proyecto.",
       "premio": "25,000 dólares, exposición individual y equipo Sony.",
       "costo": "No cobran inscripción.",
-      "liga": "https://www.worldphoto.org/sony-world-photography-awards"
+      "liga": "https://www.worldphoto.org/sony-world-photography-awards",
+      "agregado": "2026-12-09",
+      "verificado": "2026-12-09"
     },
     {
       "id": "world-press-photo-2027",
@@ -55,7 +61,9 @@
       "para": "Fotoperiodistas y fotógrafos documentales profesionales.",
       "premio": "Premios de hasta 11,000 euros y la exposición que recorre el mundo. Ganadores en abril de 2027.",
       "costo": "No cobran inscripción.",
-      "liga": "https://www.worldpressphoto.org/contest/2027"
+      "liga": "https://www.worldpressphoto.org/contest/2027",
+      "agregado": "2026-12-09",
+      "verificado": "2026-12-09"
     },
     {
       "id": "cuartoscuro-2027",
@@ -68,7 +76,9 @@
       "para": "Fotógrafos en México.",
       "premio": "Más de 100 mil pesos en premios y cámaras para los tres primeros lugares. Resultados en junio de 2027.",
       "costo": "Cuota de 100 pesos (o 7 dólares) por participación.",
-      "liga": "https://naciondigital.mx/2026/12/01/concurso-nacional-de-fotografia-cuartoscuro-2027/"
+      "liga": "https://naciondigital.mx/2026/12/01/concurso-nacional-de-fotografia-cuartoscuro-2027/",
+      "agregado": "2026-12-09",
+      "verificado": "2026-12-09"
     }
   ]
 }
