@@ -28,8 +28,8 @@ $fotos = array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[(int)$f['spot_i
 $pagina = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : '';
 // Portada: la foto que eligió (si sigue publicada); si no, la más reciente.
 $portada = '';
-foreach ($filas as $f) if ((int)$f['id'] === (int)($d['portada'] ?? 0)) $portada = '/api/spot-foto.php?f=' . $f['archivo'];
-if (!$portada && $filas) $portada = '/api/spot-foto.php?f=' . $filas[0]['archivo'];
+foreach ($filas as $f) if ((int)$f['id'] === (int)($d['portada'] ?? 0)) $portada = '/api/spot-foto.php?m=2&f=' . $f['archivo'];
+if (!$portada && $filas) $portada = '/api/spot-foto.php?m=2&f=' . $filas[0]['archivo'];
 $favoritos = favoritos_de($pdo, $id);
 $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
 $hay = $spots || $fotos || ligas_de($pdo, $id);

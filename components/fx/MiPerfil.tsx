@@ -92,8 +92,8 @@ export default function MiPerfil() {
             <label>Estado<select value={form.entidad} onChange={(e) => setForm({ ...form, entidad: e.target.value })}><option value="">—</option>{entidades.map((x) => <option key={x}>{x}</option>)}</select></label>
           </div>
           <label className="fx-check"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /> Poner mi firma sobre mis fotos</label>
-          {form.firma && <div className="fx-firma-muestra"><span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre}`)}</span></div>}
-          <p className="fx-muted fx-small">La firma va abajo a la derecha en todas tus fotos de spots (también en las que ya subiste). Tu @ sale en la firma cuando lo verifiquemos.</p>
+          {form.firma && <div className="fx-firma-muestra"><span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre} `)}<br /><small>Hora Dorada · wiseminds.mx</small></span></div>}
+          <p className="fx-muted fx-small">La firma va abajo a la derecha, chica, en tus fotos de spots en tamaño completo (también en las que ya subiste), con «Hora Dorada · wiseminds.mx» debajo para que quien la descargue o la comparta sepa de dónde salió. Tu @ sale en la firma cuando lo verifiquemos.</p>
           <fieldset className="fx-sesiones-editar">
             <legend>¿Haces sesiones? Marca de qué tipo</legend>
             <p className="fx-muted fx-small">Salen en tu perfil y en el directorio, y sirven para que un cliente te encuentre.</p>

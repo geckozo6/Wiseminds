@@ -623,7 +623,7 @@ function foto_spot(array $f, bool $real = false): array {
   if (!empty($f['cliente_id']) && empty($f['credito']) && ($pdo = db())) {
     $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
     $firma = firma_de($d, (string)($d['nombre'] ?? '') ?: (string)($f['autor'] ?? ''), (int)$f['cliente_id'], $pdo);
-    if ($firma !== '' && !(!empty($f['spot_anonimo']) && (int)$f['cliente_id'] === (int)($f['spot_autor'] ?? 0))) $v = '&v=' . substr(md5($firma), 0, 8);
+    if ($firma !== '' && !(!empty($f['spot_anonimo']) && (int)$f['cliente_id'] === (int)($f['spot_autor'] ?? 0))) $v = '&v=' . substr(md5($firma . FIRMA_SITIO), 0, 8);
   }
   return [
     'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'] . $v, 'mini' => mini_spot($f['archivo'], $f['encuadre'] ?? null, $v),
@@ -772,20 +772,27 @@ function firma_de(array $datos, string $nombre, int $cliente, PDO $pdo): string 
   return '© ' . $nombre . ($ig ? " · $ig" : '');
 }
 
-// Pone la firma abajo a la derecha, con sombra para que se lea en cualquier foto. Devuelve la ruta del archivo firmado (en caché).
+// Pone la firma abajo a la derecha, con sombra para que se lea en cualquier foto: el autor arriba y, más chico, de dónde
+// salió (para que quien la descargue o la comparta sepa dónde verla). Devuelve la ruta del archivo firmado (en caché).
+const FIRMA_SITIO = 'Hora Dorada · wiseminds.mx';
 function foto_firmada(string $ruta, string $firma): string {
-  $dest = $ruta . '-f' . substr(md5($firma), 0, 8);
+  $dest = $ruta . '-f' . substr(md5($firma . FIRMA_SITIO), 0, 8);
   if (is_file($dest) && filemtime($dest) >= filemtime($ruta)) return $dest;
   $fuente = __DIR__ . '/firma.ttf';
   $img = @imagecreatefromstring((string)file_get_contents($ruta));
   if (!$img || !is_file($fuente)) return $ruta;
   $w = imagesx($img); $h = imagesy($img);
-  $tam = max(9, (int)round(min($w, $h) * 0.028));
-  $caja = imagettfbbox($tam, 0, $fuente, $firma);
-  $tw = abs($caja[2] - $caja[0]);
-  $x = max(6, $w - $tw - (int)($tam * 1.2)); $y = $h - (int)($tam * 1.1);
-  imagettftext($img, $tam, 0, $x + 1, $y + 1, imagecolorallocatealpha($img, 0, 0, 0, 50), $fuente, $firma);
-  imagettftext($img, $tam, 0, $x, $y, imagecolorallocatealpha($img, 255, 255, 255, 25), $fuente, $firma);
+  $base = min($w, $h);
+  $lineas = [[$firma, max(10, (int)round($base * 0.019)), 25], [FIRMA_SITIO, max(8, (int)round($base * 0.0135)), 45]];
+  $margen = (int)round($base * 0.025);
+  $y = $h - $margen;
+  foreach (array_reverse($lineas) as [$texto, $tam, $alfa]) {
+    $caja = imagettfbbox($tam, 0, $fuente, $texto);
+    $x = max(6, $w - abs($caja[2] - $caja[0]) - $margen);
+    imagettftext($img, $tam, 0, $x + 1, $y + 1, imagecolorallocatealpha($img, 0, 0, 0, 55), $fuente, $texto);
+    imagettftext($img, $tam, 0, $x, $y, imagecolorallocatealpha($img, 255, 255, 255, $alfa), $fuente, $texto);
+    $y -= (int)round($tam * 1.55);
+  }
   imagewebp($img, $dest, 86);
   imagedestroy($img);
   return is_file($dest) ? $dest : $ruta;
@@ -1016,7 +1023,8 @@ function mini_portada(string $p): string {
 
 // Dirección de la miniatura; cambia con el encuadre porque las fotos públicas se guardan en caché un año.
 function mini_spot(string $archivo, ?string $encuadre = null, string $v = ''): string {
-  return '/api/spot-foto.php?t=1&f=' . $archivo . $v . ($encuadre ? '&e=' . substr(md5($encuadre), 0, 6) : '');
+  // m=2: desde que las miniaturas van sin firma quemada (la dirección vieja sigue en caché con la firma recortada).
+  return '/api/spot-foto.php?t=1&m=2&f=' . $archivo . $v . ($encuadre ? '&e=' . substr(md5($encuadre), 0, 6) : '');
 }
 
 // Coordenadas desde una liga de Google Maps (larga o corta). Sigue redirecciones solo dentro de Google.

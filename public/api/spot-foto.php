@@ -16,8 +16,9 @@ if (!$publica) {
 }
 $ruta = dir_datos() . "/spots/$f" . (isset($_GET['t']) ? '-t' : '');
 if (!is_file($ruta)) { http_response_code(404); exit; }
-// Firma de su autor sobre la foto, si la pidió (nunca en un spot anónimo suyo: lo delataría).
-if ($r['cliente_id'] && !$r['credito'] && !($r['anonimo'] && (int)$r['spot_autor'] === (int)$r['cliente_id'])) {
+// Firma de su autor sobre la foto grande, si la pidió (nunca en un spot anónimo suyo: lo delataría). Las miniaturas van
+// limpias: en el sitio ya llevan el crédito encima y la marca quedaría recortada por el encuadre.
+if (!isset($_GET['t']) && $r['cliente_id'] && !$r['credito'] && !($r['anonimo'] && (int)$r['spot_autor'] === (int)$r['cliente_id'])) {
   $d = json_decode((string)$r['datos'], true) ?: [];
   $firma = firma_de($d, (string)($d['nombre'] ?? '') ?: (string)$r['nombre'], (int)$r['cliente_id'], $pdo);
   if ($firma !== '') $ruta = foto_firmada($ruta, $firma);
