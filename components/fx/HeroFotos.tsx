@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Foto = { url: string; lugar: string; hora: string; alt: string; enfoque: string };
 const PRIMERA: Foto = { url: "/img/fotografos/hero-bernal.webp", lugar: "Peña de Bernal, Querétaro", hora: "7:12 p. m.", alt: "Atardecer sobre la Peña de Bernal y los techos del pueblo", enfoque: "50,40" };
@@ -25,9 +25,28 @@ export default function HeroFotos() {
   }, [i, fotos, pausa]);
   const actual = fotos[i] ?? PRIMERA;
 
+  // En el móvil se cambia de foto deslizando el dedo sobre todo el hero (no solo sobre los puntos).
+  // Solo cuenta un deslizamiento claramente horizontal; el scroll vertical de la página sigue igual.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hero = ref.current?.parentElement;
+    if (!hero || fotos.length < 2) return;
+    let x0 = 0, y0 = 0;
+    const ini = (e: TouchEvent) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+    const fin = (e: TouchEvent) => {
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      setI((n) => (n + (dx < 0 ? 1 : fotos.length - 1)) % fotos.length);
+      setPausa(true);
+    };
+    hero.addEventListener("touchstart", ini, { passive: true });
+    hero.addEventListener("touchend", fin, { passive: true });
+    return () => { hero.removeEventListener("touchstart", ini); hero.removeEventListener("touchend", fin); };
+  }, [fotos.length]);
+
   return (
     <>
-      <div className="fx-hero-fotos">
+      <div className="fx-hero-fotos" ref={ref}>
         {fotos.map((f, k) => (
           k === 0 && f.url === PRIMERA.url ? (
             <picture key={f.url} className={k === i ? "is-on" : ""}>

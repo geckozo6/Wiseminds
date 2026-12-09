@@ -1656,3 +1656,4 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-para-dueno .fx-crumbs { background: rgba(244,240,232,.95); border-bottom-color: rgba(28,25,22,.12); }
   .fx-para-dueno .fx-crumbs li.is-padre a { color: #2d6a4f; }
 }
+.fx-hero { touch-action: pan-y; }
