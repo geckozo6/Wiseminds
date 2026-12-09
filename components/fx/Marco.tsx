@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fx } from "@/lib/fotografos";
 import { sl } from "@/lib/sitiolisto";
-import Camara from "./Camara";
+import Logo from "./Logo";
 import HoraDoradaHoy from "./HoraDoradaHoy";
 
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
@@ -14,11 +14,12 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
   return (
     <header className={`fx-nav ${sobre ? "is-over" : ""} ${abajo ? "is-abajo" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
-        <Link href="/fotografos/" className="fx-brand">{fx.name}</Link>
+        <Link href="/fotografos/" className="fx-brand"><Logo className="fx-brand-logo" />{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
           <Link href="/fotografos/comunidad/">Comunidad</Link>
           <Link href="/fotografos/spots/">Spots</Link>
           <Link href="/fotografos/guias/">Guías</Link>
+          <Link href="/fotografos/calendario-fotografico/">Calendario</Link>
           <Link href="/fotografos/#para-fotografos">Para fotógrafos</Link>
           <Link href="/fotografos/#renta-tu-espacio">Renta tu espacio</Link>
         </nav>
@@ -31,7 +32,8 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
 
 const mapa: { t: string; l: [string, string][] }[] = [
   { t: "Explora", l: [["/fotografos/spots/", "Mapa de spots"], ["/fotografos/spots/top/", "Top de la comunidad"], ["/fotografos/comunidad/", "Fotógrafos de la comunidad"], ["/fotografos/lugares-para-fotos/", "Lugares por ciudad"], ["/fotografos/spots/agregar/", "Comparte un spot"]] },
-  { t: "Guías", l: [["/fotografos/hora-dorada/", "Hora dorada hoy"], ["/fotografos/calendario-fotografico/", "Calendario fotográfico"], ["/fotografos/convocatorias/", "Concursos y convocatorias"], ["/fotografos/via-lactea/", "Vía Láctea"], ["/fotografos/fase-lunar/", "Fase lunar"], ["/fotografos/guias/permisos-para-fotografiar/", "Permisos para fotografiar"], ["/fotografos/guias/drones-en-mexico/", "Drones en México"], ["/fotografos/guias/", "Todas las guías"]] },
+  { t: "Guías", l: [["/fotografos/hora-dorada/", "Hora dorada hoy"], ["/fotografos/via-lactea/", "Vía Láctea"], ["/fotografos/fase-lunar/", "Fase lunar"], ["/fotografos/guias/permisos-para-fotografiar/", "Permisos para fotografiar"], ["/fotografos/guias/drones-en-mexico/", "Drones en México"], ["/fotografos/guias/", "Todas las guías"]] },
+  { t: "Calendario", l: [["/fotografos/calendario-fotografico/", "Qué fotografiar cada mes"], ["/fotografos/convocatorias/", "Concursos y convocatorias"], ["/fotografos/calendario-fotografico/#agregar-evento", "Agrega un evento"]] },
   { t: "Para fotógrafos", l: [["/fotografos/empezar/", "Arma tu sitio"], ["/fotografos/ejemplo/", "Sitio de ejemplo"], ["/fotografos/lugares-para-sesion-de-fotos/boda/", "Lugares para sesiones"], ["/fotografos/cuenta/", "Mi panel"]] },
   { t: "Espacios", l: [["/fotografos/#locaciones", "Espacios en renta"], ["/fotografos/publicar-locacion/", "Publica tu espacio"], ["/fotografos/#renta-tu-espacio", "Cómo funciona"]] },
 ];
@@ -43,7 +45,7 @@ export function Pie() {
         <HoraDoradaHoy />
         <div className="fx-pie-grid">
           <div className="fx-pie-marca">
-            <Camara className="fx-pie-camara" />
+            <Logo className="fx-pie-logo" />
             <p className="fx-brand">{fx.name}</p>
             <p className="fx-muted">Fotógrafos, spots y la mejor luz de México. Un mapa que armamos entre todos.</p>
             <p><a className="fx-pie-correo" href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>

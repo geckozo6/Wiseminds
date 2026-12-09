@@ -6,6 +6,7 @@ import "./fotografos.css";
 // Hora Dorada tiene su propia marca al compartir (no la de Wiseminds). La indexación se controla con fx.indexar.
 export const metadata: Metadata = {
   description: fx.descripcion,
+  icons: { icon: "/img/hora-dorada-icono.svg" },
   robots: { index: fx.indexar, follow: fx.indexar },
   openGraph: { siteName: fx.name, description: fx.descripcion, locale: "es_MX", type: "website" },
   twitter: { card: "summary_large_image", description: fx.descripcion },
