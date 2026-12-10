@@ -163,11 +163,13 @@ async function dibujar(p: Props, quien: Quien): Promise<Blob | null> {
   }
   // Dirección corta en una píldora abajo.
   const dir = `${location.host}${p.corto}`.replace(/\/$/, "");
-  c.font = `600 46px ${sans}`;
-  const w = c.measureText(dir).width + 96;
+  // Se achica la letra si una dirección larga no cabe (máximo el ancho del marco).
+  let talla = 46;
+  do { c.font = `600 ${talla}px ${sans}`; } while (c.measureText(dir).width + 96 > ANCHO - 120 && --talla > 26);
+  const w = Math.min(c.measureText(dir).width + 96, ANCHO - 120);
   const px = (ANCHO - w) / 2, py = ALTO - 220;
   c.fillStyle = ORO; c.beginPath(); c.roundRect(px, py, w, 100, 50); c.fill();
-  c.fillStyle = FONDO; c.textAlign = "center"; c.fillText(dir, ANCHO / 2, py + 66);
+  c.fillStyle = FONDO; c.textAlign = "center"; c.fillText(dir, ANCHO / 2, py + 50 + talla * 0.35, ANCHO - 200);
   c.fillStyle = "rgba(244,237,227,.6)"; c.font = `400 34px ${sans}`;
   c.fillText("Spots, rutas y la mejor luz de México", ANCHO / 2, ALTO - 62);
   // Marco fino dorado.

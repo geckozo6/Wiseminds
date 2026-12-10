@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/guias/drones-en-mexico/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Volar dron en México" }]}
+    <PaginaGuia fotos={["/img/guias/torres-satelite.webp", "/img/guias/puente-matute-remus.webp", "/img/guias/laguna-chignahuapan.webp"]} actual="/fotografos/guias/drones-en-mexico/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Volar dron en México" }]}
       eyebrow="Guía · Dron" titulo={<>Volar dron <em>en México</em></>}
       lead="Lo general de la norma mexicana para drones: qué categoría es el tuyo, cuándo hay que registrarlo, hasta dónde y a qué hora puedes volar, dónde no, y cómo viajar con él.">
       <article className="fx-guia">

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PaginaGuia actual="/fotografos/guias/permisos-para-fotografiar/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Permisos para fotografiar" }]}
+    <PaginaGuia fotos={["/img/guias/munal-patio.webp", "/img/guias/anahuacalli-1.webp", "/img/guias/bellas-artes-1.webp"]} actual="/fotografos/guias/permisos-para-fotografiar/" ruta={[{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Permisos para fotografiar" }]}
       eyebrow="Guía · Permisos" titulo={<>¿Necesito permiso <em>para tomar fotos?</em></>}
       lead="Lo general en México: para uso personal casi nunca; para una sesión pagada, publicidad o una producción, casi siempre. Aquí va caso por caso, con la fuente oficial.">
       <article className="fx-guia">

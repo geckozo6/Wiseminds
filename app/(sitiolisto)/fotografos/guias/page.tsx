@@ -1,3 +1,4 @@
+import CompartirPagina from "@/components/fx/CompartirPagina";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SugerirGuia from "@/components/fx/SugerirGuia";
@@ -85,6 +86,7 @@ export default function Page() {
             <nav className="fx-gl-indice" aria-label="Secciones">
               <a href="#rutas">Rutas</a><a href="#lugares">Lugares</a><a href="#luz">Luz y cielo</a><a href="#antes">Antes de salir</a><a href="#pronto">Técnicas y maestros</a>
             </nav>
+            <CompartirPagina frase="Guías" sub="Dónde ir, a qué hora y con qué permiso" />
           </div>
         </section>
 

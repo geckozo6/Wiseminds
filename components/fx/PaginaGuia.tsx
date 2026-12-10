@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Migas from "./Migas";
+import CompartirPagina from "./CompartirPagina";
 import { Encabezado, Pie } from "./Marco";
 
 export const recursos = [
@@ -20,8 +21,9 @@ export const calendario = [
   { href: "/fotografos/ganadores/", nombre: "Ganadores" },
 ];
 
-export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, children }: {
-  ruta: { href?: string; nombre: string }[]; eyebrow: string; titulo: ReactNode; lead: string; actual?: string; children: ReactNode;
+// compartir={false} en páginas que ya traen su propio botón (las rutas curadas).
+export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, compartir = true, fotos, children }: {
+  ruta: { href?: string; nombre: string }[]; eyebrow: string; titulo: ReactNode; lead: string; actual?: string; compartir?: boolean; fotos?: string[]; children: ReactNode;
 }) {
   return (
     <div className="sl sl-fotografos fx">
@@ -35,6 +37,7 @@ export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, childr
               <h1 className="fx-h1">{titulo}</h1>
               <p className="fx-lead fx-lead-dark">{lead}</p>
             </div>
+            {compartir && <div className="fx-detail-actions"><CompartirPagina frase={eyebrow.split(" · ")[0]} fotos={fotos} /></div>}
           </div>
           {calendario.some((c) => c.href === actual) && (
             <nav className="fx-cal-pestanas" aria-label="Escena">

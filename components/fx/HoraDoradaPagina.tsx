@@ -2,6 +2,7 @@
 import Link from "next/link";
 import HoraDorada from "./HoraDorada";
 import { Encabezado, Pie } from "./Marco";
+import CompartirPagina from "./CompartirPagina";
 import Migas from "./Migas";
 import { ciudades, type Ciudad } from "@/lib/horaDorada";
 
@@ -30,6 +31,7 @@ export default function HoraDoradaPagina({ ciudad, general }: { ciudad: Ciudad; 
                   : `A qué hora es la hora dorada y la hora azul hoy en ${ciudad.nombre}, por la mañana y por la tarde, y los próximos días. Y spots cerca para aprovecharla.`}
               </p>
             </div>
+            <div className="fx-detail-actions"><CompartirPagina frase="Hora dorada" sub={general ? "Hoy, en tu ciudad" : `Hoy en ${ciudad.nombre}`} geo={general ? undefined : { lat: ciudad.lat, lng: ciudad.lng }} /></div>
           </div>
           <HoraDorada inicial={ciudad} />
           <section className="fx-hd-info" aria-label="Preguntas frecuentes">

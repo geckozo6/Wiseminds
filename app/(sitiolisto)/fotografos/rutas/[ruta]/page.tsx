@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string 
   if (!r) notFound();
   const { km, horas, tramos } = medir(r);
   return (
-    <PaginaGuia ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]}
+    <PaginaGuia compartir={false} ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]}
       eyebrow={`Ruta · ${r.lugar}`} titulo={<>{r.titulo}</>} lead={r.resumen}>
       <FotosRuta ruta={r.slug}>
         <div className="fx-rc-cabeza">
