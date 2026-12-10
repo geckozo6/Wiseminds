@@ -116,7 +116,7 @@ export default function FichaSpot() {
           {!previa && <DatosComunidad spot={s.id} />}
         </aside>
       </div>
-      {!previa && s.lat !== null && <RutaCercana key={s.slug} spot={{ slug: s.slug, lat: s.lat, lng: s.lng! }} titulo={<>Haz el día completo <em>desde aquí</em></>} />}
+      {!previa && s.lat !== null && <RutaCercana key={s.slug} spot={{ slug: s.slug, lat: s.lat, lng: s.lng! }} compartir={{ url: `/fotografos/spots/${s.slug}/`, corto: `/s/${s.id}/ruta` }} titulo={<>Haz el día completo <em>desde aquí</em></>} />}
       {grande !== null && s.fotos[grande] && (
         <Visor fotos={s.fotos} i={grande} nombre={s.nombre} cambiar={setGrande} />
       )}

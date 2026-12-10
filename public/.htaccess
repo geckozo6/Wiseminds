@@ -40,6 +40,8 @@ ErrorDocument 404 /404.html
   # Links cortos que se imprimen en las imágenes para estados e historias: /r/<ruta> y /s/<id de spot>.
   RewriteRule ^r/([a-z0-9-]+)/?$ /api/corto.php?t=r&k=$1 [L]
   RewriteRule ^s/([0-9]+)/?$ /api/corto.php?t=s&k=$1 [L]
+  RewriteRule ^s/([0-9]+)/ruta/?$ /api/corto.php?t=s&k=$1&a=ruta [L]
+  RewriteRule ^c/([a-z0-9-]+)/?$ /api/corto.php?t=c&k=$1 [L]
   # Perfil de comunidad de cada miembro: /fotografos/comunidad/<nombre>/ (crédito y puente a sus redes).
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^fotografos/comunidad/([a-z0-9-]+)/?$ /api/pagina-miembro.php?s=$1 [L]
