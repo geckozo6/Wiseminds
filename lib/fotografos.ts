@@ -152,3 +152,6 @@ export const impresiones: { id: string; formato: string; medida: string; base: n
 ];
 export const margenes = [20, 30, 50, 80, 100];
 export const precioPublico = (base: number, margen: number) => Math.round((base * (1 + margen / 100)) / 10) * 10;
+
+// Imagen para la vista previa de links (WhatsApp, Facebook…) cuando la página no tiene una propia.
+export const OG_FX = "/img/fotografos/og-hora-dorada.jpg";

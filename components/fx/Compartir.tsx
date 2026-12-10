@@ -207,8 +207,9 @@ export default function Compartir(p: Props) {
   const compartirImagen = async () => {
     const f = archivo();
     if (!f) return;
-    // Al compartir un archivo, varias apps ignoran el link: va también en el texto (y la dirección corta, impresa en la imagen).
-    try { await navigator.share({ files: [f], text: texto }); } catch { /* lo canceló */ }
+    // Solo el archivo: si va con texto, WhatsApp en iPhone publica el texto como estado y tira la imagen.
+    // La dirección corta ya va impresa en la imagen.
+    try { await navigator.share({ files: [f] }); } catch { /* lo canceló */ }
   };
   const compartirLink = async () => {
     try { await navigator.share({ title: p.titulo, text: p.texto ?? p.titulo, url: completo }); } catch { /* lo canceló */ }
@@ -236,7 +237,7 @@ export default function Compartir(p: Props) {
               {typeof navigator !== "undefined" && "share" in navigator && <button type="button" className="fx-btn fx-btn-ghost" onClick={compartirLink}>Más opciones</button>}
               <button type="button" className="fx-btn fx-btn-ghost" onClick={copiar}>Copiar link</button>
               {msg && <p className="fx-muted fx-small" role="status">{msg}</p>}
-              <p className="fx-muted fx-small">En Instagram, agrega el link con el sticker de enlace. La dirección corta ya va en la imagen.</p>
+              <p className="fx-muted fx-small">En WhatsApp elige <b>Mi estado</b>; en Instagram agrega el link con el sticker de enlace. La dirección corta ya va en la imagen.</p>
               <button type="button" className="fx-comp-cerrar" onClick={() => setAbierto(false)}>Cerrar</button>
             </div>
           </div>
