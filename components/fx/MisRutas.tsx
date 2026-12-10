@@ -1,6 +1,7 @@
 "use client";
 // Panel: las rutas que armó la persona, con su estado y sus vistas. Si dejó una a medias antes de entrar, se ofrece retomarla.
 import Link from "next/link";
+import CompartirRutaU from "./CompartirRutaU";
 import { useEffect, useState } from "react";
 import { estadosRuta, urlRutaU, type RutaU } from "@/lib/rutasUsuario";
 
@@ -33,7 +34,7 @@ export default function MisRutas() {
                 {r.motivo && r.estado === "link" && <small>Para ser oficial le falta: {r.motivo}</small>}
               </div>
               <span className="fx-mr-vistas"><b>{r.vistas?.total ?? 0}</b> vistas<small className="fx-muted">{r.vistas?.d30 ?? 0} en 30 días</small></span>
-              <span className="fx-mr-acciones"><Link href={urlRutaU(r.codigo)} className="fx-link-sutil">Ver y compartir</Link><Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-link-sutil">Editar</Link></span>
+              <span className="fx-mr-acciones"><CompartirRutaU ruta={r} clase="fx-btn fx-btn-ghost fx-compartir-btn" /><Link href={urlRutaU(r.codigo)} className="fx-link-sutil">Ver</Link><Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-link-sutil">Editar</Link></span>
             </li>
           ))}
         </ul>

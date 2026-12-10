@@ -2,6 +2,7 @@
 // Compartir un spot o una ruta: arma una imagen vertical (1080×1920, la medida de estados e historias) con la foto,
 // una frase, el nombre, quién la comparte, el trazo (rutas), la hora dorada de hoy y una dirección corta impresa (en estados e historias el link no se puede tocar), y abre una hoja
 // con la vista previa: compartir con el menú del celular (WhatsApp, Instagram…), descargar, copiar link o mandar por WhatsApp.
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { hora, horasDelSol, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
@@ -222,7 +223,8 @@ export default function Compartir(p: Props) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
         {p.etiqueta ?? "Compartir"}
       </button>
-      {abierto && (
+      {/* En el body: dentro de un panel con transform, el fondo fijo quedaba recortado. «fx» trae los colores. */}
+      {abierto && createPortal(<div className="fx">
         <div className="fx-comp-fondo" onClick={() => setAbierto(false)}>
           <div className="fx-comp" role="dialog" aria-modal="true" aria-label="Compartir" ref={ref} onClick={(e) => e.stopPropagation()}>
             <div className="fx-comp-previa">{img ? <img src={img.url} alt="Imagen para compartir en estados e historias" /> : <span>Armando tu imagen…</span>}</div>
@@ -236,7 +238,7 @@ export default function Compartir(p: Props) {
               <button type="button" className="fx-comp-cerrar" onClick={() => setAbierto(false)}>Cerrar</button>
             </div>
           </div>
-        </div>
+        </div></div>, document.body
       )}
     </>
   );
