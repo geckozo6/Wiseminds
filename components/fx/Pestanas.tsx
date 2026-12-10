@@ -38,6 +38,7 @@ export default function Pestanas() {
             <p id="fx-hoja-t" className="fx-hoja-t">¿Qué quieres aportar?</p>
             <Link href="/fotografos/spots/agregar/" className="fx-hoja-op"><b>Un spot nuevo</b><span>Un lugar que no está en el mapa, con tus fotos.</span></Link>
             <Link href="/fotografos/spots/" className="fx-hoja-op"><b>Tu foto de un spot que ya existe</b><span>Búscalo en el mapa y súbela en su ficha.</span></Link>
+            <Link href="/fotografos/spots/completar/" className="fx-hoja-op"><b>Datos de un spot que está incompleto</b><span>Tips, acceso o una foto para los que les falta algo.</span></Link>
             <button type="button" className="fx-hoja-cerrar" onClick={() => setHoja(false)}>Cancelar</button>
           </div>
         </div>

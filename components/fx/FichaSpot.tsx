@@ -10,6 +10,7 @@ import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 import Credito from "./Credito";
 import Compartir from "./Compartir";
+import CompletarSpot from "./CompletarSpot";
 import Encuadre from "./Encuadre";
 import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
@@ -19,7 +20,7 @@ import RutaCercana from "./RutaCercana";
 
 // Ficha de un spot. La dirección es /fotografos/spots/<slug>/ (o ?s=<slug> en local).
 export default function FichaSpot() {
-  const [s, setS] = useState<(Spot & { fotos: SpotFoto[]; personas: number }) | null | undefined>(undefined);
+  const [s, setS] = useState<(Spot & { fotos: SpotFoto[]; personas: number; aporte?: { nombre: string; url: string } | null }) | null | undefined>(undefined);
   const [previa, setPrevia] = useState(false);
   const [sesion, setSesion] = useState(false);
   const [grande, setGrande] = useState<number | null>(null);
@@ -92,7 +93,9 @@ export default function FichaSpot() {
               ))}
             </div>
           ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
-          {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p></div>}
+          {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p>
+            {s.aporte && <p className="fx-muted fx-small">Datos aportados por {s.aporte.url ? <Link href={s.aporte.url}>{s.aporte.nombre}</Link> : s.aporte.nombre}</p>}</div>}
+          {!previa && <CompletarSpot spot={s.id} sesion={sesion} />}
           {fotografos.length > 0 && (
             <div className="fx-spot-fotografos">
               <h2 className="fx-h4">Quiénes han fotografiado aquí</h2>

@@ -16,7 +16,15 @@ if ($slug !== '') {
   if (!$admin) contar_vista($pdo, (int)$s['id']);
   $fotos = fotos_spot($pdo, (int)$s['id'], (bool)$admin);
   $personas = count(array_unique(array_map(fn($f) => $f['autor']['nombre'], $fotos)));
-  responder(200, ['ok' => true, 'vistaPrevia' => (bool)$admin, 'spot' => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'fotos' => $fotos, 'personas' => $personas]]);
+  // Quién aportó los datos (tips, acceso) al completar el spot.
+  $aporte = null;
+  if (!empty($s['aporte_id'])) {
+    $q = $pdo->prepare("SELECT c.id AS cliente_id, c.nombre AS autor, c.datos, c.slug AS autor_slug, " . SQL_PAGINA . " AS pagina_slug FROM clientes c WHERE c.id = ?");
+    $q->execute([$s['aporte_id']]);
+    $a = $q->fetch();
+    if ($a) { $x = autor_de(['credito' => null] + $a); $aporte = ['nombre' => $x['nombre'], 'url' => $x['url']]; }
+  }
+  responder(200, ['ok' => true, 'vistaPrevia' => (bool)$admin, 'spot' => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'fotos' => $fotos, 'personas' => $personas, 'aporte' => $aporte]]);
 }
 $filas = $pdo->query("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada,
   (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos,

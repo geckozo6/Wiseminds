@@ -290,3 +290,27 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-orden { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; padding: 0; color: inherit; }
 .bo-orden.is-on { text-decoration: underline; }
 .bo-buscar { margin-left: auto; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 8px; font: inherit; min-width: 220px; }
+
+/* Completar spots (back office) */
+.bo-completar .bo-subtitulo .bo-num { background: var(--sl-soft); border-radius: 999px; padding: 1px 9px; font-size: .8rem; }
+.bo-caso { border: 1px solid var(--sl-line); border-radius: 14px; background: #fff; padding: 16px; margin: 0 0 18px; display: grid; gap: 12px; }
+.bo-caso header h3 { margin: 0; font-size: 1.05rem; }
+.bo-caso header p { margin: 2px 0 0; }
+.bo-rev { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+.bo-rev p, .bo-rev ul { margin: 0; }
+.bo-rev ul { margin-top: 6px; padding-left: 18px; }
+.bo-rev-error { background: #fef2f2; border-color: #fecaca; }
+.bo-tabla-wrap { overflow-x: auto; }
+.bo-comparar td, .bo-comparar th { min-width: 160px; white-space: pre-line; }
+.bo-comparar thead th small, .bo-comparar td small, .bo-tabla td small { display: block; color: var(--sl-muted); font-size: .78rem; font-weight: 400; }
+.bo-comparar .bo-mal { color: #b91c1c; font-weight: 600; }
+.bo-check { display: flex; gap: 6px; align-items: center; font-size: .85rem; margin-bottom: 6px; }
+.bo-final, .bo-grupo-form { display: grid; gap: 8px; }
+.bo-final p { margin: 0; }
+.bo-final textarea, .bo-final input, .bo-final select, .bo-grupo-form textarea, .bo-grupo-form input:not([type=checkbox]), .bo-grupo-form select { font: inherit; padding: 8px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 8px; width: 100%; box-sizing: border-box; }
+.bo-final-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bo-final-fila > * { flex: 1 1 180px; width: auto; }
+.bo-final-fila > button { flex: 0 0 auto; }
+.bo-final > button { justify-self: start; }
+.bo-elegir { list-style: none; margin: 0; padding: 8px; max-height: 320px; overflow: auto; border: 1px solid var(--sl-line); border-radius: 10px; background: #fff; }
+.bo-elegir small { color: var(--sl-muted); margin-left: 4px; }

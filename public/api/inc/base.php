@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '22';
+  $VERSION = '23';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -328,6 +328,19 @@ function migrar(PDO $pdo): void {
     estado VARCHAR(12) NOT NULL DEFAULT 'link', motivo VARCHAR(300) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY codigo (codigo), KEY cliente (cliente_id), KEY estado (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("CREATE TABLE IF NOT EXISTS ruta_vistas (ruta VARCHAR(90) NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (ruta, dia)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v23: completar spots. Propuestas de datos de la comunidad (una por persona y spot; el admin aprueba, un revisor automático
+  // deja su sugerencia en `revision`), grupos de spots que el admin manda por link a quien quiera ayudar, y quién aportó los datos.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_propuestas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, spot_id INT UNSIGNED NOT NULL, cliente_id INT UNSIGNED NOT NULL,
+    descripcion TEXT NULL, acceso VARCHAR(20) NULL, costo VARCHAR(120) NULL, luz VARCHAR(20) NULL, estado VARCHAR(12) NOT NULL DEFAULT 'pendiente',
+    motivo VARCHAR(300) NOT NULL DEFAULT '', grupo VARCHAR(12) NOT NULL DEFAULT '', revision MEDIUMTEXT NULL, revisado DATETIME NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY persona (spot_id, cliente_id), KEY estado (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_grupos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, codigo VARCHAR(12) NOT NULL, nombre VARCHAR(90) NOT NULL,
+    para VARCHAR(90) NOT NULL DEFAULT '', mensaje VARCHAR(400) NOT NULL DEFAULT '', spots TEXT NOT NULL, activo TINYINT(1) NOT NULL DEFAULT 1,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY codigo (codigo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'aporte_id'")->fetch()) {
+    $pdo->exec("ALTER TABLE spots ADD COLUMN aporte_id INT UNSIGNED NULL");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -900,6 +913,15 @@ const DATOS_SPOT = [
   'sigue' => ['abierto', 'restringido', 'cerrado'],
   'horario' => null,
 ];
+
+// Lo que le falta a un spot para estar completo (los mismos mínimos que pide el alta): foto, tips de 40+ caracteres y acceso.
+function faltan_spot(array $s, int $fotos): array {
+  $f = [];
+  if ($fotos < 1) $f[] = 'foto';
+  if (mb_strlen(trim((string)($s['descripcion'] ?? ''))) < 40) $f[] = 'descripcion';
+  if (!in_array((string)($s['acceso'] ?? ''), ACCESOS, true)) $f[] = 'acceso';
+  return $f;
+}
 
 // Resumen de lo que dice la comunidad: por campo, el valor con más votos (o el texto más reciente) y cuántas personas opinaron.
 function datos_spot(PDO $pdo, int $spot): array {

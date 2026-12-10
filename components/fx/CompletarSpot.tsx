@@ -1,0 +1,94 @@
+"use client";
+// Completar un spot: dice qué le falta (foto, tips, acceso) y deja proponer los datos. No se publica directo: queda en
+// revisión (un revisor automático prepara una sugerencia y el admin aprueba). Las fotos se suben en «Sube tu foto».
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { accesos, luces } from "@/lib/spots";
+
+type Mia = { descripcion: string; acceso: string; costo: string; luz: string; estado: string; motivo: string } | null;
+export const nombresFalta: Record<string, string> = { foto: "una foto", descripcion: "tips para fotografiar", acceso: "cómo es el acceso" };
+const errores: Record<string, string> = {
+  descripcion: "Los tips necesitan al menos 40 caracteres: qué fotografiar, a qué hora, cómo llegar.",
+  vacia: "Llena al menos un dato.", sesion: "Entra a tu cuenta para proponer.", limite: "Demasiados intentos; prueba más tarde.",
+};
+
+export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: boolean }) {
+  const [faltan, setFaltan] = useState<string[]>([]);
+  const [mia, setMia] = useState<Mia>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [f, setF] = useState({ descripcion: "", acceso: "", costo: "", luz: "" });
+  const [msg, setMsg] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/spot-propuesta.php?spot=${spot}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => {
+      if (!j.ok) return;
+      setFaltan(j.faltan ?? []); setMia(j.mia ?? null);
+      if (j.mia) setF({ descripcion: j.mia.descripcion, acceso: j.mia.acceso, costo: j.mia.costo, luz: j.mia.luz });
+      if (location.hash === "#completar") setTimeout(() => document.getElementById("completar")?.scrollIntoView({ block: "start" }), 50);
+    }).catch(() => {});
+    const g = new URLSearchParams(location.search).get("g");
+    if (g) sessionStorage.setItem("fx-grupo", g);
+  }, [spot]);
+
+  if (!faltan.length && !mia) return null;
+  const pendiente = mia?.estado === "pendiente";
+  const datos = faltan.filter((x) => x !== "foto");
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnviando(true); setMsg("");
+    const fd = new FormData();
+    fd.append("spot", String(spot));
+    Object.entries(f).forEach(([k, v]) => fd.append(k, v));
+    fd.append("grupo", sessionStorage.getItem("fx-grupo") ?? "");
+    const r = await fetch("/api/spot-propuesta.php", { method: "POST", body: fd, credentials: "same-origin" }).then((x) => x.json()).catch(() => null);
+    setEnviando(false);
+    if (!r?.ok) return setMsg(errores[r?.error] ?? "No se pudo enviar. Intenta de nuevo.");
+    setMia(r.mia); setAbierto(false);
+    setMsg("¡Gracias! Lo revisamos y te avisamos por correo cuando se publique.");
+  };
+
+  return (
+    <section id="completar" className="fx-completar fx-ancla">
+      <h2 className="fx-h3">Ayúdanos a completar este spot</h2>
+      {faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre.</p>}
+      {pendiente && <p className="fx-completar-estado">Tu propuesta está en revisión.{" "}{sesion && !abierto && <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>Corregirla</button>}</p>}
+      {mia?.estado === "rechazada" && mia.motivo && <p className="fx-completar-estado">Tu propuesta anterior no se publicó: {mia.motivo}</p>}
+      {msg && <p className="fx-small" role="status">{msg}</p>}
+      {!sesion ? (
+        <p className="fx-small"><Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para aportar.</p>
+      ) : !abierto ? (
+        <div className="fx-ru-botones">
+          {!pendiente && datos.length > 0 && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Completar datos</button>}
+          {faltan.includes("foto") && <a href="#sube-tu-foto" className="fx-btn fx-btn-ghost">Subir una foto</a>}
+        </div>
+      ) : (
+        <form className="fx-spot-form fx-completar-form" onSubmit={enviar}>
+          <label>Tips para fotografiar <span className="fx-muted">(qué fotografiar, a qué hora conviene, cómo llegar; mínimo 40 caracteres)</span>
+            <textarea rows={4} maxLength={1200} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} />
+          </label>
+          <div className="fx-completar-fila">
+            <label>Acceso
+              <select value={f.acceso} onChange={(e) => setF({ ...f, acceso: e.target.value })}>
+                <option value="">No sé</option>{Object.entries(accesos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label>Costo <span className="fx-muted">(si cobran)</span>
+              <input value={f.costo} maxLength={120} placeholder="Ej. $90 MXN por persona" onChange={(e) => setF({ ...f, costo: e.target.value })} />
+            </label>
+            <label>Mejor luz
+              <select value={f.luz} onChange={(e) => setF({ ...f, luz: e.target.value })}>
+                <option value="">No sé</option>{Object.entries(luces).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="fx-ru-botones">
+            <button className="fx-btn fx-btn-light" disabled={enviando}>{enviando ? "Enviando…" : "Enviar para revisión"}</button>
+            <button type="button" className="fx-btn fx-btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
