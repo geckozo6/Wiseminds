@@ -6,7 +6,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 
 $pdo = exigir_db();
-exigir_admin($pdo);
+$yo = exigir_equipo($pdo); // el moderador también revisa y aprueba
 header('Cache-Control: private, no-store');
 
 // Vistas en 7 días, 30 días y totales, con subconsultas (sin GROUP BY, para no depender del modo SQL del servidor).
@@ -58,4 +58,5 @@ if ($accion === 'oficial') {
 } else {
   responder(400, ['ok' => false, 'error' => 'accion']);
 }
+registrar_accion($pdo, $yo, ['oficial' => 'Ruta de la comunidad: la hizo oficial', 'rechazar' => 'Ruta de la comunidad: no la aprobó', 'quitar' => 'Ruta de la comunidad: le quitó lo oficial'][$accion], "«{$r['titulo']}» ($url)");
 responder(200, ['ok' => true]);

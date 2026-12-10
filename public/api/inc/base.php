@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '23';
+  $VERSION = '24';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -340,6 +340,33 @@ function migrar(PDO $pdo): void {
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY codigo (codigo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   if (!$pdo->query("SHOW COLUMNS FROM spots LIKE 'aporte_id'")->fetch()) {
     $pdo->exec("ALTER TABLE spots ADD COLUMN aporte_id INT UNSIGNED NULL");
+  }
+  // v24: equipo del backoffice (admins y moderadores ligados a su perfil para firmar lo que suben), bitácora de lo que hacen
+  // (a los dueños les llega un resumen de lo de los moderadores) y las rutas curadas, que dejan de vivir en el código.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS equipo (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, correo VARCHAR(200) NOT NULL, rol VARCHAR(12) NOT NULL DEFAULT 'moderador',
+    cliente_id INT UNSIGNED NULL, activo TINYINT(1) NOT NULL DEFAULT 1, agregado_por VARCHAR(200) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY correo (correo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS equipo_acciones (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, correo VARCHAR(200) NOT NULL, rol VARCHAR(12) NOT NULL,
+    accion VARCHAR(40) NOT NULL, detalle VARCHAR(400) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, avisado DATETIME NULL,
+    KEY avisar (rol, avisado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // paradas = JSON [{nombre, lat, lng, spot?, momento, nota}]. estado: publicada | borrador | oculta.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS rutas_curadas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, slug VARCHAR(80) NOT NULL, titulo VARCHAR(120) NOT NULL,
+    lugar VARCHAR(120) NOT NULL DEFAULT '', modo VARCHAR(12) NOT NULL DEFAULT 'a pie', resumen VARCHAR(600) NOT NULL DEFAULT '', cuando VARCHAR(600) NOT NULL DEFAULT '',
+    ojo VARCHAR(600) NOT NULL DEFAULT '', paradas MEDIUMTEXT NOT NULL, estado VARCHAR(12) NOT NULL DEFAULT 'borrador', orden INT NOT NULL DEFAULT 0,
+    cliente_id INT UNSIGNED NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY slug (slug), KEY estado (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // Autoría de las fotos de ruta: perfil de la comunidad (o crédito escrito, o la marca si ninguno).
+  if (!$pdo->query("SHOW COLUMNS FROM ruta_fotos LIKE 'cliente_id'")->fetch()) {
+    $pdo->exec("ALTER TABLE ruta_fotos ADD COLUMN cliente_id INT UNSIGNED NULL AFTER credito");
+  }
+  if (!(int)$pdo->query('SELECT COUNT(*) FROM rutas_curadas')->fetchColumn()) {
+    // Las 6 rutas que vivían en lib/rutasCuradas.ts, tal cual (mismos slugs: sus links, fotos y vistas siguen valiendo).
+    $sem = json_decode((string)@file_get_contents(dirname(__DIR__) . '/semilla/rutas-curadas.json'), true) ?: [];
+    $ins = $pdo->prepare("INSERT INTO rutas_curadas (slug, titulo, lugar, modo, resumen, cuando, ojo, paradas, estado, orden) VALUES (?,?,?,?,?,?,?,?, 'publicada', ?)");
+    foreach ($sem as $i => $r) {
+      $paradas = array_map(fn($p) => $p + ['clave' => clave_parada($p)], $r['paradas']);
+      $ins->execute([$r['slug'], $r['titulo'], $r['lugar'], $r['modo'], $r['resumen'], $r['cuando'] ?? '', $r['ojo'] ?? '', json_encode($paradas, JSON_UNESCAPED_UNICODE), $i]);
+    }
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -621,19 +648,80 @@ function admins(): array {
   return array_map('mb_strtolower', (array)(config()['admins'] ?? ['contacto@wiseminds.mx']));
 }
 
-function admin_actual(PDO $pdo): ?string {
+// ── Equipo del backoffice ──
+// Dueños: los correos de 'admins' en config.php. Son admins siempre y los únicos que dan de alta o quitan a otros.
+// Los demás viven en la tabla equipo, con rol admin o moderador. El moderador revisa, aprueba, da de alta y edita spots y rutas,
+// y puede ocultar, pero no borra nada ni toca clientes, reservas, portada, guías ni calendario.
+// Cada quien se liga a su perfil de la comunidad (clientes) para que lo que sube salga con su autoría.
+const ROLES_EQUIPO = ['admin', 'moderador'];
+
+// Perfil de la comunidad con ese correo (el de fotógrafo, si tiene varios registros).
+function perfil_por_correo(PDO $pdo, string $correo): ?int {
+  $q = $pdo->prepare("SELECT id FROM clientes WHERE correo = ? ORDER BY sector = 'fotografos' DESC, id LIMIT 1");
+  $q->execute([mb_strtolower($correo)]);
+  $id = $q->fetchColumn();
+  return $id ? (int)$id : null;
+}
+
+// Quién es ese correo en el equipo: [correo, rol, dueno, cliente_id] o null si no tiene acceso.
+function miembro_equipo(PDO $pdo, string $correo): ?array {
+  $correo = mb_strtolower($correo);
+  $q = $pdo->prepare('SELECT * FROM equipo WHERE correo = ?');
+  $q->execute([$correo]);
+  $e = $q->fetch() ?: null;
+  $dueno = in_array($correo, admins(), true);
+  if (!$dueno && (!$e || !$e['activo'])) return null;
+  $perfil = $e && $e['cliente_id'] ? (int)$e['cliente_id'] : perfil_por_correo($pdo, $correo);
+  return ['correo' => $correo, 'rol' => $dueno ? 'admin' : (string)$e['rol'], 'dueno' => $dueno, 'cliente_id' => $perfil];
+}
+
+function equipo_actual(PDO $pdo): ?array {
+  static $cache = [];
   $codigo = $_COOKIE[COOKIE_ADMIN] ?? '';
   if (!is_string($codigo) || !preg_match('/^[a-f0-9]{64}$/', $codigo)) return null;
+  if (array_key_exists($codigo, $cache)) return $cache[$codigo];
   $q = $pdo->prepare("SELECT correo FROM admin_accesos WHERE hash = ? AND tipo = 'sesion' AND vence > NOW()");
   $q->execute([hash('sha256', $codigo)]);
   $correo = $q->fetchColumn();
-  return $correo && in_array($correo, admins(), true) ? $correo : null;
+  return $cache[$codigo] = $correo ? miembro_equipo($pdo, (string)$correo) : null;
 }
 
+// Cualquiera del equipo (admin o moderador): para vistas previas y lo que el moderador también puede hacer.
+function admin_actual(PDO $pdo): ?string {
+  return equipo_actual($pdo)['correo'] ?? null;
+}
+
+function exigir_equipo(PDO $pdo): array {
+  $e = equipo_actual($pdo);
+  if (!$e) responder(401, ['ok' => false, 'error' => 'sesion']);
+  return $e;
+}
+
+// Solo admins (y dueños): lo que el moderador no puede hacer.
 function exigir_admin(PDO $pdo): string {
-  $a = admin_actual($pdo);
-  if (!$a) responder(401, ['ok' => false, 'error' => 'sesion']);
-  return $a;
+  $e = exigir_equipo($pdo);
+  if ($e['rol'] !== 'admin') responder(403, ['ok' => false, 'error' => 'permiso']);
+  return $e['correo'];
+}
+
+// Deja constancia de lo que hizo alguien del equipo. A los dueños les llega un resumen de lo de los moderadores (cron/equipo.php).
+function registrar_accion(PDO $pdo, array $yo, string $accion, string $detalle = ''): void {
+  try {
+    $pdo->prepare('INSERT INTO equipo_acciones (correo, rol, accion, detalle) VALUES (?,?,?,?)')
+      ->execute([$yo['correo'], $yo['dueno'] ? 'dueno' : $yo['rol'], mb_substr($accion, 0, 40), mb_substr($detalle, 0, 400)]);
+  } catch (Throwable) { /* la bitácora nunca debe tumbar la acción */ }
+}
+
+// Autor de lo que sube alguien del equipo: el perfil que eligió (de la comunidad) o, si no eligió, el suyo.
+function autor_elegido(PDO $pdo, array $yo, $valor): ?int {
+  if ($valor === 'ninguno') return null;
+  $id = (int)$valor;
+  if ($id > 0) {
+    $q = $pdo->prepare('SELECT id FROM clientes WHERE id = ?');
+    $q->execute([$id]);
+    if ($q->fetchColumn()) return $id;
+  }
+  return $yo['cliente_id'];
 }
 
 // ---- Spots ----
@@ -776,10 +864,57 @@ function contar_vista_ruta(PDO $pdo, string $clave): void {
   $pdo->prepare('INSERT INTO ruta_vistas (ruta, dia, n) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE n = n + 1')->execute([$clave]);
 }
 
-// Rutas curadas válidas (las publica la compilación en /fotografos/rutas.json): slug => [claves de parada].
-function rutas_curadas(): array {
-  static $r = null;
-  return $r ??= (json_decode((string)@file_get_contents(raiz_publica() . '/fotografos/rutas.json'), true) ?: []);
+// Clave de una parada de ruta curada (para su foto): su spot o, si no tiene, el slug de su nombre. No cambia aunque se edite el nombre:
+// se guarda en la parada al crearla.
+function clave_parada(array $p): string {
+  return (string)(($p['clave'] ?? '') ?: (($p['spot'] ?? '') ?: slug_de((string)($p['nombre'] ?? ''))));
+}
+
+// Rutas curadas: slug => [claves de parada]. Por omisión solo las publicadas; con $todas, también borradores y ocultas (para el equipo).
+function rutas_curadas(bool $todas = false): array {
+  static $cache = [];
+  if (isset($cache[$todas])) return $cache[$todas];
+  $pdo = db();
+  if (!$pdo) return [];
+  $r = [];
+  foreach ($pdo->query('SELECT slug, paradas FROM rutas_curadas' . ($todas ? '' : " WHERE estado = 'publicada'") . ' ORDER BY orden, id') as $x) {
+    $r[$x['slug']] = array_map('clave_parada', json_decode((string)$x['paradas'], true) ?: []);
+  }
+  return $cache[$todas] = $r;
+}
+
+// Una ruta curada por slug (solo publicada, salvo para el equipo).
+function ruta_curada(PDO $pdo, string $slug, bool $todas = false): ?array {
+  $q = $pdo->prepare('SELECT * FROM rutas_curadas WHERE slug = ?' . ($todas ? '' : " AND estado = 'publicada'"));
+  $q->execute([$slug]);
+  return $q->fetch() ?: null;
+}
+
+function ruta_curada_publica(array $r, bool $equipo = false): array {
+  $x = [
+    'slug' => $r['slug'], 'titulo' => $r['titulo'], 'lugar' => $r['lugar'], 'modo' => $r['modo'], 'resumen' => $r['resumen'],
+    'cuando' => $r['cuando'], 'ojo' => $r['ojo'], 'paradas' => json_decode((string)$r['paradas'], true) ?: [],
+  ];
+  if ($equipo) $x['estado'] = $r['estado'];
+  return $x;
+}
+
+// Fotos de ruta con su autor: perfil de la comunidad (liga a su página), crédito escrito o la marca. ruta => parada => foto.
+function fotos_de_rutas(PDO $pdo, ?string $ruta = null, bool $soloPortadas = false): array {
+  $sql = 'SELECT f.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, ' . SQL_PAGINA . ' AS pagina_slug
+    FROM ruta_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id WHERE 1';
+  $p = [];
+  if ($ruta !== null) { $sql .= ' AND f.ruta = ?'; $p[] = $ruta; }
+  if ($soloPortadas) $sql .= " AND f.parada = ''";
+  $q = $pdo->prepare($sql);
+  $q->execute($p);
+  $r = [];
+  foreach ($q->fetchAll() as $f) {
+    $a = autor_de($f);
+    $r[$f['ruta']][$f['parada']] = ['url' => url_imagen('rutas', (string)$f['archivo']), 'credito' => $a['nombre'], 'autor_url' => $a['url'],
+      'cliente_id' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'texto' => (string)$f['credito'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto']];
+  }
+  return $r;
 }
 
 // ── Puente hacia los fotógrafos: ligas verificadas, firma en sus fotos y perfil de comunidad ──

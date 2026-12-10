@@ -112,10 +112,13 @@ for (const [rel, texto] of fuentes) {
 }
 
 // 4. Enlaces internos y sitemap.
+// Las rutas curadas las sirve PHP desde la base (.htaccess → api/pagina-ruta-curada.php): valen las de la semilla.
+const rutasPhp = new Set(JSON.parse(fs.readFileSync("public/api/semilla/rutas-curadas.json", "utf8")).map((r) => `/fotografos/rutas/${r.slug}/`));
 for (const rel of paginas()) {
   for (const m of leer(rel).matchAll(/<a[^>]+href="(\/[^"#?]*)/g)) {
     const ruta = decodeURI(m[1]);
     if (ruta.startsWith("//")) continue;
+    if (rutasPhp.has(ruta)) continue;
     const destino = path.join(OUT, ruta);
     const existe = path.extname(ruta) ? fs.existsSync(destino) : fs.existsSync(path.join(destino, "index.html"));
     if (!existe) falla(`${rel}: enlace a una página que no existe → ${m[1]}`);

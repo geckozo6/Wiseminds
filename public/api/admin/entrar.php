@@ -10,7 +10,7 @@ if (!$pdo || !preg_match('/^[a-f0-9]{64}$/', $t)) { header("Location: $destino?e
 $q = $pdo->prepare("SELECT id, correo FROM admin_accesos WHERE hash = ? AND tipo = 'enlace' AND usado IS NULL AND vence > NOW()");
 $q->execute([hash('sha256', $t)]);
 $a = $q->fetch();
-if (!$a || !in_array($a['correo'], admins(), true)) { header("Location: $destino?error=enlace"); exit; }
+if (!$a || !miembro_equipo($pdo, (string)$a['correo'])) { header("Location: $destino?error=enlace"); exit; }
 $pdo->prepare('UPDATE admin_accesos SET usado = NOW() WHERE id = ?')->execute([$a['id']]);
 $codigo = bin2hex(random_bytes(32));
 $vence = time() + 12 * 3600;

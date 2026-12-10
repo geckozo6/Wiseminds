@@ -7,6 +7,9 @@ import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 import VistasBo from "./VistasBo";
 import CompletarBo from "./CompletarBo";
+import RutasBo from "./RutasBo";
+import EquipoBo from "./EquipoBo";
+import { cargarYo, type Yo } from "./SelectorAutor";
 
 type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
 type Detalle = { cliente: Cliente & { datos: Record<string, string>; notas: string | null }; eventos: { tipo: string; detalle: string | null; creado: string }[]; fotos: { id: number; mini: string; portada: boolean }[] };
@@ -16,16 +19,24 @@ const post = (ruta: string, body: unknown) => api(ruta, { method: "POST", header
 const sectores: Record<string, string> = { fotografos: "Fotógrafos", locaciones: "Espacios en renta", comunidad: "Comunidad", consultorio: "Salud", legal: "Legal" };
 const fecha = (s: string) => new Date(s.replace(" ", "T")).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+// Quién entra decide qué ve: el admin todo; el moderador, spots, rutas y vistas (revisar, aprobar, alta, edición y ocultar).
 export default function Backoffice() {
-  const [datos, setDatos] = useState<{ admin: string; estados: string[]; clientes: Cliente[] } | null | undefined>(undefined);
+  const [yo, setYo] = useState<Yo | null | undefined>(undefined);
+  useEffect(() => { cargarYo(true).then(setYo); }, []);
+  if (yo === undefined) return <p className="sl-muted">Cargando…</p>;
+  if (yo === null) return <Entrar />;
+  return <Tablero yo={yo} salir={async () => { await post("salir.php", {}); setYo(null); }} />;
+}
+
+function ClientesBo() {
+  const [datos, setDatos] = useState<{ admin: string; estados: string[]; clientes: Cliente[] } | null>(null);
   const cargar = async () => {
     const r = await api("clientes.php").catch(() => null);
-    setDatos(r?.ok ? await r.json() : null);
+    setDatos(r?.ok ? await r.json() : { admin: "", estados: [], clientes: [] });
   };
   useEffect(() => { cargar(); }, []);
-  if (datos === undefined) return <p className="sl-muted">Cargando…</p>;
-  if (datos === null) return <Entrar />;
-  return <Tablero {...datos} recargar={cargar} salir={async () => { await post("salir.php", {}); setDatos(null); }} />;
+  if (!datos) return <p className="sl-muted">Cargando…</p>;
+  return <Clientes {...datos} recargar={cargar} />;
 }
 
 function Entrar() {
@@ -48,26 +59,34 @@ function Entrar() {
   );
 }
 
-function Tablero(props: { admin: string; estados: string[]; clientes: Cliente[]; recargar: () => void; salir: () => void }) {
-  const [vista, setVista] = useState<"clientes" | "reservas" | "spots" | "portada" | "guias" | "calendario" | "vistas" | "completar">("clientes");
+const PESTANAS = [
+  { id: "clientes", nombre: "Clientes", mod: false }, { id: "reservas", nombre: "Reservas", mod: false },
+  { id: "spots", nombre: "Spots", mod: true }, { id: "rutas", nombre: "Rutas", mod: true },
+  { id: "portada", nombre: "Portada", mod: false }, { id: "guias", nombre: "Guías", mod: false }, { id: "calendario", nombre: "Calendario", mod: false },
+  { id: "vistas", nombre: "Vistas y comunidad", mod: true }, { id: "completar", nombre: "Completar spots", mod: false },
+  { id: "equipo", nombre: "Equipo", mod: true },
+] as const;
+type Vista = (typeof PESTANAS)[number]["id"];
+
+function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
+  const pestanas = PESTANAS.filter((p) => yo.rol === "admin" || p.mod);
+  const [vista, setVistaE] = useState<Vista>(() => {
+    const t = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tab") : null;
+    return (pestanas.find((p) => p.id === t)?.id ?? pestanas[0].id) as Vista;
+  });
+  const setVista = (v: Vista) => { setVistaE(v); const u = new URL(location.href); u.searchParams.set("tab", v); if (v !== "rutas") u.searchParams.delete("r"); history.replaceState(null, "", u); };
   return (
     <div className="bo">
       <div className="bo-top">
         <div className="bo-vistas" role="tablist">
-          <button role="tab" aria-selected={vista === "clientes"} onClick={() => setVista("clientes")}>Clientes</button>
-          <button role="tab" aria-selected={vista === "reservas"} onClick={() => setVista("reservas")}>Reservas</button>
-          <button role="tab" aria-selected={vista === "spots"} onClick={() => setVista("spots")}>Spots</button>
-          <button role="tab" aria-selected={vista === "portada"} onClick={() => setVista("portada")}>Portada</button>
-          <button role="tab" aria-selected={vista === "guias"} onClick={() => setVista("guias")}>Guías</button>
-          <button role="tab" aria-selected={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
-          <button role="tab" aria-selected={vista === "vistas"} onClick={() => setVista("vistas")}>Vistas y rutas</button>
-          <button role="tab" aria-selected={vista === "completar"} onClick={() => setVista("completar")}>Completar spots</button>
+          {pestanas.map((p) => <button key={p.id} role="tab" aria-selected={vista === p.id} onClick={() => setVista(p.id)}>{p.nombre}</button>)}
         </div>
         <a className="sl-btn sl-btn-ghost" href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
-        <span className="sl-muted">{props.admin}</span>
-        <button className="sl-btn sl-btn-ghost" onClick={props.salir}>Salir</button>
+        <span className="sl-muted">{yo.correo} · {yo.dueno ? "dueño" : yo.rol}</span>
+        <button className="sl-btn sl-btn-ghost" onClick={salir}>Salir</button>
       </div>
-      {vista === "clientes" ? <Clientes {...props} /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo /> : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : <SpotsBo />}
+      {vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
+        : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
     </div>
   );
 }

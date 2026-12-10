@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Migas from "./Migas";
 import CompartirRutaU from "./CompartirRutaU";
 import { estadosRuta, ligaMapsParadas, medirParadas, type RutaU } from "@/lib/rutasUsuario";
-import { rutasCuradas } from "@/lib/rutasCuradas";
+import { cargarRutasCuradas, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
 import { luces } from "@/lib/spots";
 
@@ -26,6 +26,8 @@ export const codigoDeUrl = () => {
 
 export default function RutaUsuario() {
   const [r, setR] = useState<RutaU | null | undefined>(undefined);
+  const [curadas, setCuradas] = useState<RutaCurada[]>(rutasSemilla);
+  useEffect(() => { cargarRutasCuradas().then((d) => setCuradas(d.rutas)); }, []);
   const [msg, setMsg] = useState("");
   const cargar = (c: string, contar = false) =>
     fetch(`/api/rutas-usuario.php?c=${c}${contar ? "&v=1" : ""}`, { credentials: "same-origin" }).then((x) => x.json()).then((j) => setR(j.ok ? j.ruta : null)).catch(() => setR(null));
@@ -39,7 +41,7 @@ export default function RutaUsuario() {
 
   const p = r.paradas ?? [];
   const { km, horas, tramos, modo } = medirParadas(p);
-  const base = rutasCuradas.find((x) => x.slug === r.base);
+  const base = curadas.find((x) => x.slug === r.base);
   const enRevision = p.filter((x) => x.estado !== "publicado").length;
   const accion = async (a: string, confirmar?: string) => {
     if (confirmar && !confirm(confirmar)) return;
@@ -60,7 +62,7 @@ export default function RutaUsuario() {
           <p className="fx-eyebrow">{r.estado === "oficial" ? "Ruta oficial de la comunidad" : "Ruta de la comunidad"} · por {r.autor.url ? <Link href={r.autor.url}>{r.autor.nombre}</Link> : r.autor.nombre}</p>
           <h1 className="fx-h1">{r.titulo}</h1>
           {r.descripcion && <p className="fx-lead fx-lead-dark">{r.descripcion}</p>}
-          {base && <p className="fx-muted fx-small">Basada en la ruta <Link href={`/fotografos/rutas/${base.slug}/`}>{base.titulo}</Link></p>}
+          {base && <p className="fx-muted fx-small">Basada en la ruta <a href={`/fotografos/rutas/${base.slug}/`}>{base.titulo}</a></p>}
         </div>
       </div>
 

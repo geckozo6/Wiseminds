@@ -1,12 +1,12 @@
 <?php
-// Backoffice, paso 1: manda un enlace de entrada a un correo de administrador.
+// Backoffice, paso 1: manda un enlace de entrada a un correo del equipo (dueños, admins y moderadores).
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 
 exigir_post();
 $pdo = exigir_db();
 $correo = mb_strtolower(trim((string)(cuerpo_json()['correo'] ?? '')));
-if (in_array($correo, admins(), true)) {
+if (miembro_equipo($pdo, $correo)) {
   $r = $pdo->prepare("SELECT COUNT(*) FROM admin_accesos WHERE correo = ? AND tipo = 'enlace' AND creado > NOW() - INTERVAL 15 MINUTE");
   $r->execute([$correo]);
   if ((int)$r->fetchColumn() < 3) {

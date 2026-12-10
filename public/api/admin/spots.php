@@ -1,10 +1,13 @@
 <?php
-// Backoffice de spots: revisar lo pendiente, editar (incluida la ubicación), aprobar o rechazar, e importar la lista de Google.
+// Backoffice de spots: revisar lo pendiente, dar de alta, editar (incluida la ubicación), aprobar, rechazar u ocultar,
+// subir fotos con su autor e importar la lista de Google.
+// El moderador puede todo eso salvo destacar, completar en lote e importar (solo admin). Nadie borra desde aquí: se oculta.
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 
 $pdo = exigir_db();
-exigir_admin($pdo);
+$yo = exigir_equipo($pdo);
+$soloAdmin = function () use ($yo) { if ($yo['rol'] !== 'admin') responder(403, ['ok' => false, 'error' => 'permiso']); };
 $lista = function () use ($pdo): array {
   $spots = $pdo->query("SELECT s.*, c.nombre AS autor, c.correo, c.datos,
       (SELECT COUNT(*) FROM spot_datos x WHERE x.spot_id = s.id AND x.campo = 'sigue' AND x.valor <> 'abierto') AS reportes
@@ -12,13 +15,15 @@ $lista = function () use ($pdo): array {
     ORDER BY s.borrar_pedido IS NOT NULL DESC, reportes > 0 DESC, s.estado = 'pendiente' DESC, s.lat IS NULL DESC, s.actualizado DESC LIMIT 2000")->fetchAll();
   // Todas las fotos vigentes (aprobadas y pendientes), agrupadas por spot, con su autor.
   $porSpot = [];
-  foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada'" . ORDEN_FOTOS_SPOT)->fetchAll() as $f) $porSpot[(int)$f['spot_id']][] = foto_spot($f, true);
+  foreach ($pdo->query(SQL_FOTO_SPOT . " WHERE f.estado <> 'rechazada'" . ORDEN_FOTOS_SPOT)->fetchAll() as $f) {
+    $porSpot[(int)$f['spot_id']][] = foto_spot($f, true) + ['clienteId' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'credito' => (string)$f['credito']];
+  }
   $pend = $pdo->query(SQL_FOTO_SPOT . " WHERE f.estado = 'pendiente' AND sp.estado = 'publicado' ORDER BY f.id")->fetchAll();
   $nombres = array_column($spots, 'nombre', 'id');
   return [
     'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s, true), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
       'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'], 'reportes' => (int)$s['reportes'],
-      'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
+      'clienteId' => $s['cliente_id'] ? (int)$s['cliente_id'] : null, 'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
     'fotos' => array_map(fn($f) => foto_spot($f, true) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
   ];
 };
@@ -34,10 +39,68 @@ $spot = function (int $sid) use ($pdo): array {
   if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
   return $s;
 };
+// Autoría de lo que sube el equipo: un crédito escrito (alguien sin perfil), un perfil elegido o, por omisión, el de quien sube.
+$credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
+$autor = $credito !== '' ? null : autor_elegido($pdo, $yo, $d['autor'] ?? '');
+$subirFotos = function (int $sid) use ($pdo, $credito, $autor, $d): int {
+  $a = $_FILES['fotos'] ?? null;
+  $n = is_array($a['name'] ?? null) ? min(count($a['name']), 12) : 0;
+  $orden = $pdo->prepare('SELECT COALESCE(MAX(orden), -1) + 1 FROM spot_fotos WHERE spot_id = ?');
+  $orden->execute([$sid]);
+  $o = (int)$orden->fetchColumn();
+  $ok = 0;
+  for ($i = 0; $i < $n; $i++) {
+    $r = guardar_foto_spot(['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]]);
+    if (!is_array($r)) continue;
+    $e = leer_encuadre((string)($d['encuadre'][$i] ?? ''));
+    $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden, encuadre) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?, ?)")
+      ->execute([$sid, $autor, $credito ?: null, $r[0], $r[1], $r[2], $o + $i, $e]);
+    if ($e) miniatura_spot($r[0], $e);
+    $ok++;
+  }
+  return $ok;
+};
 
 if ($accion === 'resolver') {
   $co = coords_de_google(mb_substr(trim((string)($d['url'] ?? '')), 0, 500));
   responder(200, ['ok' => true, 'lat' => $co[0] ?? null, 'lng' => $co[1] ?? null]);
+}
+
+if ($accion === 'crear') {
+  // Alta directa desde el back: se publica de una vez (si trae ubicación) con el autor elegido.
+  [$n, $err] = leer_spot($d, true);
+  if ($err) responder(400, ['ok' => false, 'error' => $err]);
+  if ($n['lat'] === null) responder(400, ['ok' => false, 'error' => 'ubicacion']);
+  if (empty($d['forzar'])) {
+    $q = $pdo->prepare("SELECT id, nombre, slug FROM spots WHERE estado <> 'rechazado' AND ABS(lat - ?) < 0.0008 AND ABS(lng - ?) < 0.0008 LIMIT 1");
+    $q->execute([$n['lat'], $n['lng']]);
+    if ($dup = $q->fetch()) responder(409, ['ok' => false, 'error' => 'duplicado', 'spot' => ['id' => (int)$dup['id'], 'nombre' => $dup['nombre'], 'slug' => $dup['slug']]]);
+  }
+  $g = mb_substr(trim((string)($d['google'] ?? '')), 0, 500);
+  $pdo->prepare("INSERT INTO spots (slug, cliente_id, nombre, lat, lng, ciudad, entidad, categoria, luz, acceso, costo, descripcion, google, estado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'publicado')")
+    ->execute([slug_libre($pdo, $n['nombre']), $credito !== '' ? null : $autor, $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g ?: null]);
+  $sid = (int)$pdo->lastInsertId();
+  $f = $subirFotos($sid);
+  registrar_accion($pdo, $yo, 'Spot: alta', "«{$n['nombre']}» con $f foto(s) · " . url_base() . '/fotografos/spots/' . $pdo->query("SELECT slug FROM spots WHERE id = $sid")->fetchColumn() . '/');
+  responder(200, ['ok' => true, 'creado' => $sid, 'fotos' => $f] + $lista());
+}
+
+if ($accion === 'autor_spot') {
+  // Cambia a quién se le atribuye el spot (su perfil sale como quien lo compartió).
+  $s = $spot((int)($d['id'] ?? 0));
+  $pdo->prepare('UPDATE spots SET cliente_id = ? WHERE id = ?')->execute([autor_elegido($pdo, $yo, $d['autor'] ?? 'ninguno'), $s['id']]);
+  registrar_accion($pdo, $yo, 'Spot: cambió autor', "«{$s['nombre']}»");
+  responder(200, ['ok' => true] + $lista());
+}
+
+if ($accion === 'autor_foto') {
+  $q = $pdo->prepare('SELECT f.id, s.nombre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ?');
+  $q->execute([(int)($d['id'] ?? 0)]);
+  $f = $q->fetch();
+  if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
+  $pdo->prepare('UPDATE spot_fotos SET cliente_id = ?, credito = ? WHERE id = ?')->execute([$autor, $credito ?: null, $f['id']]);
+  registrar_accion($pdo, $yo, 'Foto: cambió autor', "foto {$f['id']} de «{$f['nombre']}»");
+  responder(200, ['ok' => true] + $lista());
 }
 
 if ($accion === 'editar') {
@@ -46,7 +109,9 @@ if ($accion === 'editar') {
   if ($err) responder(400, ['ok' => false, 'error' => $err]);
   $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=? WHERE id=?')
     ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $s['id']]);
+  registrar_accion($pdo, $yo, 'Spot: editó', "«{$n['nombre']}»");
 } elseif ($accion === 'destacar') {
+  $soloAdmin();
   // Spot destacado: sale primero en el mapa y en la portada. Solo uno a la vez.
   $s = $spot((int)($d['id'] ?? 0));
   $pdo->exec('UPDATE spots SET destacado = 0');
@@ -55,6 +120,7 @@ if ($accion === 'editar') {
   // El admin revisó que el spot sigue bien: se quitan los reportes de cerrado o restringido.
   $s = $spot((int)($d['id'] ?? 0));
   $pdo->prepare("DELETE FROM spot_datos WHERE spot_id = ? AND campo = 'sigue' AND valor <> 'abierto'")->execute([$s['id']]);
+  registrar_accion($pdo, $yo, 'Spot: revisó reportes (sigue bien)', "«{$s['nombre']}»");
 } elseif (in_array($accion, ['aprobar', 'rechazar', 'ocultar'], true)) {
   $s = $spot((int)($d['id'] ?? 0));
   if ($accion === 'aprobar' && ($s['lat'] === null || $s['lng'] === null)) responder(400, ['ok' => false, 'error' => 'ubicacion']);
@@ -69,6 +135,7 @@ if ($accion === 'editar') {
     enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
   }
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
+  registrar_accion($pdo, $yo, ['aprobar' => 'Spot: aprobó', 'rechazar' => 'Spot: rechazó', 'ocultar' => 'Spot: ocultó'][$accion], "«{$s['nombre']}»" . ($motivo ? " · $motivo" : ''));
 } elseif ($accion === 'resolver_borrado') {
   // Decide la solicitud de borrado: ocultar el spot o mantenerlo. Se avisa a quien lo pidió.
   $s = $spot((int)($d['id'] ?? 0));
@@ -80,9 +147,11 @@ if ($accion === 'editar') {
     ? "Quitamos del mapa el spot «{$s['nombre']}», como pediste."
     : "Revisamos tu solicitud y por ahora el spot «{$s['nombre']}» se queda en el mapa.") . ($nota ? "\n\n$nota" : '') . "\n\nHora Dorada", 'contacto@wiseminds.mx');
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, $ocultar ? 'spot_borrado_aceptado' : 'spot_borrado_negado', $s['nombre']);
+  registrar_accion($pdo, $yo, $ocultar ? 'Spot: ocultó (lo pidió su autor)' : 'Spot: negó solicitud de borrado', "«{$s['nombre']}»");
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
   $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);
+  registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0));
 } elseif ($accion === 'encuadre') {
   // El admin ajusta la miniatura de cualquier foto (sobre todo las que sube con crédito, que no tienen dueño en el panel).
   $q = $pdo->prepare('SELECT id, archivo FROM spot_fotos WHERE id = ?');
@@ -92,21 +161,15 @@ if ($accion === 'editar') {
   $e = leer_encuadre((string)($d['encuadre'] ?? ''));
   if (!miniatura_spot($f['archivo'], $e)) responder(500, ['ok' => false, 'error' => 'guardar']);
   $pdo->prepare('UPDATE spot_fotos SET encuadre = ? WHERE id = ?')->execute([$e, $f['id']]);
+  registrar_accion($pdo, $yo, 'Foto: ajustó encuadre', "foto {$f['id']}");
 } elseif ($accion === 'subir') {
-  // El admin suma fotos a un spot. Crédito: el nombre de quien la tomó (si se deja vacío, sale «Hora Dorada»).
+  // Suma fotos a un spot, con el autor elegido (por omisión, quien sube).
   $s = $spot((int)($d['id'] ?? 0));
-  $credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
-  $a = $_FILES['fotos'] ?? null;
-  $n = is_array($a['name'] ?? null) ? min(count($a['name']), 12) : 0;
-  $ok = 0;
-  for ($i = 0; $i < $n; $i++) {
-    $r = guardar_foto_spot(['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]]);
-    if (!is_array($r)) continue;
-    $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado) VALUES (?, NULL, ?, ?, ?, ?, 'publicada')")->execute([$s['id'], $credito ?: null, $r[0], $r[1], $r[2]]);
-    $ok++;
-  }
+  $ok = $subirFotos((int)$s['id']);
   if (!$ok) responder(400, ['ok' => false, 'error' => 'tipo']);
+  registrar_accion($pdo, $yo, 'Spot: subió fotos', "$ok foto(s) a «{$s['nombre']}»");
 } elseif ($accion === 'completar') {
+  $soloAdmin();
   // Llenar en lote lo que falta (ciudad, estado, tipo) sin pisar lo que ya tiene cada spot: {filas: [{id, ciudad, entidad, categoria}]}.
   $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 100);
   $up = $pdo->prepare("UPDATE spots SET ciudad = IF(COALESCE(ciudad, '') = '', ?, ciudad), entidad = IF(COALESCE(entidad, '') = '', NULLIF(?, ''), entidad), categoria = IF(COALESCE(categoria, '') = '', NULLIF(?, ''), categoria) WHERE id = ?");
@@ -116,6 +179,7 @@ if ($accion === 'editar') {
       in_array($f['categoria'] ?? '', CATEGORIAS, true) ? $f['categoria'] : '', (int)($f['id'] ?? 0)]);
   }
 } elseif ($accion === 'importar') {
+  $soloAdmin();
   // Filas ya revisadas en el navegador: {nombre, nota, lat, lng, ciudad, entidad, google}. Se publican directo (las curó el admin).
   $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 500);
   $ins = $pdo->prepare("INSERT INTO spots (slug, nombre, lat, lng, ciudad, entidad, descripcion, google, estado) VALUES (?,?,?,?,?,?,?,?,?)");

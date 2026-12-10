@@ -2,7 +2,7 @@
 // Vistas de spots y rutas (públicos o no): qué jala, qué está escondido y qué conviene pautar.
 // Abajo, las rutas de la comunidad: las que piden ser oficiales primero, para aprobarlas o decir qué les falta.
 import { useEffect, useMemo, useState } from "react";
-import { rutasCuradas } from "@/lib/rutasCuradas";
+import { cargarRutasCuradas, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
 
 type V = { v7: number; v30: number; total: number };
 type SpotV = V & { id: number; slug: string; nombre: string; estado: string; lugar: string; categoria: string; fotos: number };
@@ -16,6 +16,8 @@ const estadoRuta: Record<string, string> = { link: "Por link", solicitada: "Pide
 
 export default function VistasBo() {
   const [d, setD] = useState<Datos | null>(null);
+  const [curadas, setCuradas] = useState<RutaCurada[]>(rutasSemilla);
+  useEffect(() => { cargarRutasCuradas().then((x) => setCuradas(x.rutas)); }, []);
   const [tipo, setTipo] = useState("");
   const [orden, setOrden] = useState<keyof V>("v30");
   const [buscar, setBuscar] = useState("");
@@ -26,10 +28,10 @@ export default function VistasBo() {
     if (!d) return [];
     return [
       ...d.spots.map((s) => ({ ...s, tipo: "Spot", detalle: `${s.lugar}${s.fotos ? ` · ${s.fotos} fotos` : " · sin fotos"}`, href: s.estado === "publicado" ? `/fotografos/spots/${s.slug}/` : "" })),
-      ...rutasCuradas.map((r) => ({ ...CERO, ...d.curadas[r.slug], tipo: "Ruta oficial", nombre: r.titulo, detalle: `${r.lugar} · ${r.paradas.length} paradas`, estado: "publicada", href: `/fotografos/rutas/${r.slug}/` })),
+      ...curadas.map((r) => ({ ...CERO, ...d.curadas[r.slug], tipo: "Ruta oficial", nombre: r.titulo, detalle: `${r.lugar} · ${r.paradas.length} paradas`, estado: r.estado ?? "publicada", href: `/fotografos/rutas/${r.slug}/` })),
       ...d.usuario.map((r) => ({ ...r, tipo: "Ruta comunidad", nombre: r.titulo, detalle: `${r.autor || r.correo} · ${r.paradas} paradas`, estado: estadoRuta[r.estado] ?? r.estado, href: `/fotografos/rutas/u/${r.codigo}/` })),
     ];
-  }, [d]);
+  }, [d, curadas]);
   if (!d) return <p className="sl-muted">Cargando…</p>;
 
   const t = buscar.trim().toLowerCase();

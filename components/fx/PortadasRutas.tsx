@@ -1,16 +1,31 @@
 "use client";
-// Pone la portada que el admin subió a cada tarjeta del índice de rutas (las que no tienen, se quedan con el degradado).
-import { useEffect, useRef } from "react";
+// Índice de rutas curadas. El HTML sale con la semilla (para que Google y la primera vista tengan las rutas);
+// al cargar se reemplaza por lo que dice la base (nuevas, editadas, en otro orden) con la portada de cada una.
+import { useEffect, useState } from "react";
+import { cargarRutasCuradas, medir, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
+import { horasTexto, kmTexto } from "@/lib/rutas";
 
-export default function PortadasRutas({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    fetch("/api/rutas.php").then((r) => r.json()).then((j) => {
-      Object.entries((j?.portadas ?? {}) as Record<string, { url: string }>).forEach(([slug, f]) => {
-        const caja = ref.current?.querySelector(`[data-ruta="${slug}"] .fx-rc-tarjeta-foto`);
-        if (caja) caja.innerHTML = `<img src="${f.url.replace(/"/g, "")}" alt="" loading="lazy">`;
-      });
-    }).catch(() => {});
-  }, []);
-  return <div ref={ref} className="fx-rc-indice">{children}</div>;
+const ESTADO: Record<string, string> = { borrador: "Borrador", oculta: "Oculta" };
+
+export default function PortadasRutas() {
+  const [rutas, setRutas] = useState<RutaCurada[]>(rutasSemilla);
+  const [portadas, setPortadas] = useState<Record<string, { url: string }>>({});
+  useEffect(() => { cargarRutasCuradas().then((d) => { setRutas(d.rutas); setPortadas(d.portadas); }); }, []);
+  return (
+    <div className="fx-rc-indice">
+      {rutas.map((r) => {
+        const { km, horas } = medir(r);
+        return (
+          <a key={r.slug} href={`/fotografos/rutas/${r.slug}/`} className="fx-rc-tarjeta" data-ruta={r.slug}>
+            <span className="fx-rc-tarjeta-foto">{portadas[r.slug] ? <img src={portadas[r.slug].url} alt="" loading="lazy" /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}</span>
+            <span className="fx-rc-tarjeta-txt">
+              <small>{r.lugar} · {r.modo}{r.estado && ESTADO[r.estado] ? ` · ${ESTADO[r.estado]}` : ""}</small>
+              <b>{r.titulo}</b>
+              <span>{r.paradas.length} paradas · {kmTexto(km)} · ~{horasTexto(horas)}</span>
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
 }

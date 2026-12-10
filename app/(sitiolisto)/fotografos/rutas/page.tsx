@@ -3,31 +3,17 @@ import Link from "next/link";
 import PaginaGuia from "@/components/fx/PaginaGuia";
 import PortadasRutas from "@/components/fx/PortadasRutas";
 import RutasComunidad from "@/components/fx/RutasComunidad";
-import { medir, rutasCuradas } from "@/lib/rutasCuradas";
-import { horasTexto, kmTexto } from "@/lib/rutas";
 import { fx } from "@/lib/fotografos";
 
 const description = "Rutas fotográficas en México para hacer en un día: paradas en orden, la mejor hora de luz de cada una, distancias y el recorrido listo para abrir en Google Maps.";
 export const metadata: Metadata = { title: `Rutas fotográficas en México | ${fx.name}`, description, alternates: { canonical: "/fotografos/rutas/" } };
 
 export default function Page() {
-  const rutas = rutasCuradas.map((r) => ({ ...r, ...medir(r) }));
   return (
     <PaginaGuia actual="/fotografos/rutas/" ruta={[{ nombre: "Rutas" }]}
       eyebrow="Rutas fotográficas" titulo={<>Un día, <em>varias fotos</em></>}
       lead="Recorridos para hacer de un jalón: cada parada en orden, a la hora en que mejor pega la luz, con la distancia entre una y otra y el recorrido listo para el celular.">
-      <PortadasRutas>
-        {rutas.map((r) => (
-          <Link key={r.slug} href={`/fotografos/rutas/${r.slug}/`} className="fx-rc-tarjeta" data-ruta={r.slug}>
-            <span className="fx-rc-tarjeta-foto"><span className="fx-rc-sinfoto" aria-hidden="true" /></span>
-            <span className="fx-rc-tarjeta-txt">
-              <small>{r.lugar} · {r.modo}</small>
-              <b>{r.titulo}</b>
-              <span>{r.paradas.length} paradas · {kmTexto(r.km)} · ~{horasTexto(r.horas)}</span>
-            </span>
-          </Link>
-        ))}
-      </PortadasRutas>
+      <PortadasRutas />
       <section className="fx-rc-armar">
         <div>
           <h2 className="fx-h2">Arma <em>tu ruta</em></h2>

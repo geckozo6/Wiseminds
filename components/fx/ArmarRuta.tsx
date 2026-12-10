@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import Migas from "./Migas";
 import { km } from "@/lib/horaDorada";
 import { MAX_PARADAS, medirParadas, urlRutaU, type ParadaU } from "@/lib/rutasUsuario";
-import { rutasCuradas } from "@/lib/rutasCuradas";
+import { cargarRutasCuradas } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: "100%" }} /> });
@@ -49,7 +49,7 @@ export default function ArmarRuta() {
       const porSlug = new Map(todos.map((s) => [s.slug, s]));
       let inicial: Borrador = { titulo: "", descripcion: "", paradas: [] };
       if (base) {
-        const r = rutasCuradas.find((x) => x.slug === base);
+        const r = (await cargarRutasCuradas()).rutas.find((x) => x.slug === base);
         if (r) {
           inicial = { titulo: `Mi versión de ${r.titulo}`, descripcion: "", paradas: r.paradas.flatMap((p) => (p.spot && porSlug.get(p.spot) ? [{ id: porSlug.get(p.spot)!.id, nota: "" }] : [])) };
           setFaltan(r.paradas.filter((p) => !p.spot || !porSlug.get(p.spot)).map((p) => p.nombre));

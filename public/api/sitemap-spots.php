@@ -15,6 +15,9 @@ foreach ($pdo->query("SELECT c.slug, c.actualizado FROM clientes c WHERE c.slug 
     EXISTS (SELECT 1 FROM spots s WHERE s.cliente_id = c.id AND s.estado = 'publicado' AND s.anonimo = 0)
     OR EXISTS (SELECT 1 FROM perfil_ligas l WHERE l.cliente_id = c.id AND l.verificada IS NOT NULL))")->fetchAll() as $r) $urls[] = [url_base() . '/fotografos/comunidad/' . $r['slug'] . '/', $r['actualizado'], '0.5'];
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+// Rutas curadas publicadas (viven en la base).
+$urls[] = [url_base() . '/fotografos/rutas/', null, '0.7'];
+foreach ($pdo->query("SELECT slug, actualizado FROM rutas_curadas WHERE estado = 'publicada' ORDER BY orden, id")->fetchAll() as $r) $urls[] = [url_base() . '/fotografos/rutas/' . $r['slug'] . '/', $r['actualizado'], '0.6'];
 foreach ($urls as [$loc, $mod, $pri]) {
   echo '  <url><loc>' . htmlspecialchars($loc, ENT_XML1) . '</loc>' . ($mod ? '<lastmod>' . substr((string)$mod, 0, 10) . '</lastmod>' : '') . "<priority>$pri</priority></url>\n";
 }

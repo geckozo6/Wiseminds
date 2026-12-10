@@ -1,12 +1,13 @@
 "use client";
-// Fotos de una ruta armada a mano. La página (estática) trae todo el texto; esto pone las fotos encima:
-// la que subió el admin para esa parada o, si no hay, la primera foto del spot en el mapa.
-// Si quien ve es admin, cada espacio de foto se puede subir, cambiar, quitar y acreditar ahí mismo.
+// Fotos de una ruta armada a mano: la que subió el equipo para esa parada o, si no hay, la primera foto del spot en el mapa.
+// Si quien ve es del equipo, cada espacio de foto se puede subir, cambiar y firmar ahí mismo (quitar, solo admin).
+// La autoría sale del perfil de quien sube, salvo que elija otro perfil, un crédito escrito o la marca.
 import { createContext, useContext, useEffect, useState } from "react";
 import Compartir from "./Compartir";
+import SelectorAutor, { type Autoria } from "../admin/SelectorAutor";
 
-type Foto = { url: string; credito: string; ancho?: number; alto?: number };
-type Estado = { fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; ruta: string; poner: (f: Record<string, Foto>) => void };
+type Foto = { url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
+type Estado = { fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; rol: string; ruta: string; poner: (f: Record<string, Foto>) => void };
 const Ctx = createContext<Estado | null>(null);
 
 const errores: Record<string, string> = {
@@ -19,9 +20,10 @@ export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; c
   const [minis, setMinis] = useState<Record<string, string>>({});
   const [hay, setHay] = useState<Record<string, true>>({});
   const [admin, setAdmin] = useState(false);
+  const [rol, setRol] = useState("");
   useEffect(() => {
     let vivo = true;
-    fetch(`/api/rutas.php?r=${ruta}&v=1`).then((r) => r.json()).then((j) => { if (vivo && j.ok) { setFotos(j.fotos ?? {}); setAdmin(!!j.admin); } }).catch(() => {});
+    fetch(`/api/rutas.php?r=${ruta}&v=1`).then((r) => r.json()).then((j) => { if (vivo && j.ok) { setFotos(j.fotos ?? {}); setAdmin(!!j.admin); setRol(j.rol ?? ""); } }).catch(() => {});
     if (conSpots) fetch("/api/spots.php").then((r) => r.json()).then((j) => {
       if (!vivo) return;
       setHay(Object.fromEntries((j.spots ?? []).map((s: { slug: string }) => [s.slug, true])));
@@ -29,7 +31,12 @@ export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; c
     }).catch(() => {});
     return () => { vivo = false; };
   }, [ruta, conSpots]);
-  return <Ctx.Provider value={{ fotos, minis, hay, admin, ruta, poner: setFotos }}>{admin && <p className="fx-rc-admin">Modo edición: puedes subir, cambiar o quitar la foto de cada parada. Solo tú lo ves.</p>}{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ fotos, minis, hay, admin, rol, ruta, poner: setFotos }}>
+      {admin && <p className="fx-rc-admin">Modo edición: sube o cambia la foto de cada parada y elige quién la firma. Solo el equipo lo ve. <a href={`/admin/?tab=rutas&r=${ruta}`}>Editar textos y paradas →</a></p>}
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 // Un espacio de foto: parada = "" es la portada de la ruta. spot = slug del spot, para usar su foto si no hay una propia.
@@ -38,8 +45,8 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const propia = c?.fotos[parada];
-  const [credito, setCredito] = useState("");
-  useEffect(() => setCredito(propia?.credito ?? ""), [propia?.credito]);
+  const [autoria, setAutoria] = useState<Autoria>({ autor: "", credito: "" });
+  const [cambio, setCambio] = useState(false);
   if (!c) return null;
   const url = propia?.url ?? (spot ? c.minis[spot] : undefined);
 
@@ -55,17 +62,18 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   return (
     <figure className={`fx-rc-foto${grande ? " is-grande" : ""}${url ? "" : " is-vacia"}`}>
       {url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
-      {propia?.credito && <figcaption>Foto: {propia.credito}</figcaption>}
+      {propia?.credito && <figcaption>Foto: {propia.autor_url ? <a href={propia.autor_url}>{propia.credito}</a> : propia.credito}</figcaption>}
       {c.admin && (
         <div className="fx-rc-editar">
           <label className="fx-rc-btn">
             {ocupado ? "Subiendo…" : propia ? "Cambiar foto" : "Subir foto"}
             <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={ocupado}
-              onChange={(e) => { const a = e.target.files?.[0]; if (a) mandar({ accion: "subir", credito, foto: a }); e.target.value = ""; }} />
+              onChange={(e) => { const a = e.target.files?.[0]; if (a) mandar({ accion: "subir", ...autoria, foto: a }).then(() => setCambio(false)); e.target.value = ""; }} />
           </label>
-          {propia && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto?") && mandar({ accion: "quitar" })}>Quitar</button>}
-          <input className="fx-rc-credito" value={credito} maxLength={120} placeholder="Crédito (quién la tomó)" onChange={(e) => setCredito(e.target.value)}
-            onBlur={() => propia && credito !== propia.credito && mandar({ accion: "credito", credito })} />
+          {propia && c.rol === "admin" && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto?") && mandar({ accion: "quitar" })}>Quitar</button>}
+          <SelectorAutor key={`${parada}-${propia?.url ?? ""}`} etiqueta="Firma" inicial={propia ? { clienteId: propia.cliente_id ?? null, nombre: propia.credito, credito: propia.texto } : undefined}
+            onCambio={(a) => { setAutoria(a); setCambio(true); }} />
+          {propia && cambio && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => mandar({ accion: "autor", ...autoria }).then(() => setCambio(false))}>Guardar firma</button>}
           {!propia && url && <small>Hoy se ve la foto del spot.</small>}
           {msg && <small role="status">{msg}</small>}
         </div>
