@@ -41,7 +41,7 @@ export default function RutaUsuario() {
   const { km, horas, tramos, modo } = medirParadas(p);
   const base = rutasCuradas.find((x) => x.slug === r.base);
   const enRevision = p.filter((x) => x.estado !== "publicado").length;
-  const foto = p.find((x) => x.mini)?.mini?.replace("&t=1", "").replace("t=1&", "");
+  const fotos = p.flatMap((x) => (x.mini ? [x.mini.replace("&t=1", "").replace("t=1&", "")] : [])).slice(0, 3);
   const accion = async (a: string, confirmar?: string) => {
     if (confirmar && !confirm(confirmar)) return;
     setMsg("");
@@ -87,7 +87,7 @@ export default function RutaUsuario() {
         </ul>
         <div className="fx-ru-botones">
           <Compartir url={`/fotografos/rutas/u/${r.codigo}/`} corto={`/r/${r.codigo}`} frase={r.mia ? "Mi ruta" : "Una ruta para fotografiar"} titulo={r.titulo}
-            sub={`${p.length} paradas · ${kmTexto(km)} ${modo}${p[0] ? ` · ${p[0].ciudad || p[0].entidad}` : ""}`} foto={foto} texto={r.mia ? `Armé esta ruta para fotografiar: ${r.titulo}` : r.titulo} clase="fx-btn fx-btn-light fx-compartir-btn" />
+            sub={`${p.length} paradas · ${kmTexto(km)} ${modo}${p[0] ? ` · ${p[0].ciudad || p[0].entidad}` : ""}`} fotos={fotos} puntos={p} geo={p[0]} autor={r.autor.nombre} texto={r.mia ? `Armé esta ruta para fotografiar: ${r.titulo}` : r.titulo} clase="fx-btn fx-btn-light fx-compartir-btn" />
           <Link href={`/fotografos/rutas/armar/?remezclar=${r.codigo}`} className="fx-btn fx-btn-ghost">Remezclar</Link>
         </div>
       </div>

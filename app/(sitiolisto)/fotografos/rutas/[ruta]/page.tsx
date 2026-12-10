@@ -35,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string 
             <li><b>~{horasTexto(horas)}</b> con tiempo para fotografiar</li>
           </ul>
           <div className="fx-ru-botones">
-            <CompartirRuta ruta={r.slug} titulo={r.titulo} sub={`${r.paradas.length} paradas · ${kmTexto(km)} ${r.modo} · ${r.lugar}`} spots={r.paradas.flatMap((p) => (p.spot ? [p.spot] : []))} />
+            <CompartirRuta ruta={r.slug} titulo={r.titulo} sub={`${r.paradas.length} paradas · ${kmTexto(km)} ${r.modo} · ${r.lugar}`} spots={r.paradas.flatMap((p) => (p.spot ? [p.spot] : []))} puntos={r.paradas.map((p) => ({ lat: p.lat, lng: p.lng }))} />
             <Link href={`/fotografos/rutas/armar/?base=${r.slug}`} className="fx-btn fx-btn-ghost">Remezclar esta ruta</Link>
           </div>
         </div>

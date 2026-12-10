@@ -126,9 +126,10 @@ function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio
   const mias = mio.fotos.filter((f) => f.spotId === s.id && f.estado === "publicada");
   const agrego = mio.spots.includes(s.id);
   const frase = agrego ? "Agregué este spot" : mias.length ? (mias.length === 1 ? "Mi foto en" : "Mis fotos en") : "Spot para fotografiar";
-  const foto = mias[0]?.url ?? s.fotos[0]?.url;
+  const fotos = [...new Set([...mias.map((f) => f.url), ...s.fotos.map((f) => f.url)])].slice(0, 3);
   const texto = agrego ? `Agregué este spot a Hora Dorada: ${s.nombre}` : mias.length ? `Mis fotos en ${s.nombre}` : `${s.nombre}, para fotografiar`;
-  return <Compartir url={`/fotografos/spots/${s.slug}/`} corto={`/s/${s.id}`} frase={frase} titulo={s.nombre} sub={lugar} foto={foto} texto={texto} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
+  return <Compartir url={`/fotografos/spots/${s.slug}/`} corto={`/s/${s.id}`} frase={frase} titulo={s.nombre} sub={lugar} fotos={fotos} texto={texto}
+    geo={s.lat !== null ? { lat: s.lat, lng: s.lng!, entidad: s.entidad } : undefined} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
 }
 
 function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alSubir: () => void }) {
