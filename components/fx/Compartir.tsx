@@ -16,7 +16,7 @@ type Props = {
   puntos?: Punto[];   // paradas de una ruta: se dibuja su trazo
   geo?: Punto & { entidad?: string }; // para la hora dorada de hoy en ese lugar
   autor?: string;     // de quién es (si quien comparte no tiene sesión)
-  texto?: string;     // texto que acompaña al link al compartir
+  texto?: string;     // ya no se usa: al compartir solo va la imagen (el link va impreso)
   etiqueta?: string;  // texto del botón
   clase?: string;
 };
@@ -181,7 +181,6 @@ export default function Compartir(p: Props) {
   const [msg, setMsg] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const completo = typeof location !== "undefined" ? `${location.origin}${p.url}` : p.url;
-  const texto = `${p.texto ?? p.titulo} ${completo}`;
   const nombre = `hora-dorada-${p.corto.split("/").filter(Boolean).pop() ?? "compartir"}.jpg`;
 
   useEffect(() => {
@@ -211,9 +210,6 @@ export default function Compartir(p: Props) {
     // La dirección corta ya va impresa en la imagen.
     try { await navigator.share({ files: [f] }); } catch { /* lo canceló */ }
   };
-  const compartirLink = async () => {
-    try { await navigator.share({ title: p.titulo, text: p.texto ?? p.titulo, url: completo }); } catch { /* lo canceló */ }
-  };
   const copiar = async () => {
     try { await navigator.clipboard.writeText(completo); setMsg("Link copiado"); } catch { setMsg(completo); }
   };
@@ -229,15 +225,12 @@ export default function Compartir(p: Props) {
           <div className="fx-comp" role="dialog" aria-modal="true" aria-label="Compartir" ref={ref} onClick={(e) => e.stopPropagation()}>
             <div className="fx-comp-previa">{img ? <img src={img.url} alt="Imagen para compartir en estados e historias" /> : <span>Armando tu imagen…</span>}</div>
             <div className="fx-comp-acciones">
-              <p className="fx-comp-t">Para tu estado o historia</p>
-              {puedeImagen && <button type="button" className="fx-btn fx-btn-light" onClick={compartirImagen}>Subir a mi estado o historia</button>}
-              {img && <a className="fx-btn fx-btn-ghost" href={img.url} download={nombre}>Descargar imagen</a>}
-              <p className="fx-comp-t">O manda el link</p>
-              <a className="fx-btn fx-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener" data-externo>Mandar link por WhatsApp</a>
-              {typeof navigator !== "undefined" && "share" in navigator && <button type="button" className="fx-btn fx-btn-ghost" onClick={compartirLink}>Más opciones</button>}
+              <p className="fx-comp-t">Estado, historia, publicación o chat</p>
+              {puedeImagen && <button type="button" className="fx-btn fx-btn-light" onClick={compartirImagen}>Compartir imagen</button>}
+              {img && <a className={puedeImagen ? "fx-btn fx-btn-ghost" : "fx-btn fx-btn-light"} href={img.url} download={nombre}>Descargar imagen</a>}
               <button type="button" className="fx-btn fx-btn-ghost" onClick={copiar}>Copiar link</button>
               {msg && <p className="fx-muted fx-small" role="status">{msg}</p>}
-              <p className="fx-muted fx-small">En WhatsApp elige <b>Mi estado</b>; en Instagram agrega el link con el sticker de enlace. La dirección corta ya va en la imagen.</p>
+              <p className="fx-muted fx-small">Siempre va la imagen: el link ya viene impreso en ella. En WhatsApp elige <b>Mi estado</b> o un chat; en Instagram, Historia o Publicación (en la historia puedes sumar el sticker de enlace).</p>
               <button type="button" className="fx-comp-cerrar" onClick={() => setAbierto(false)}>Cerrar</button>
             </div>
           </div>
