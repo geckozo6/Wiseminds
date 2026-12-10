@@ -75,8 +75,8 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
 
 // Liga a la ficha del spot. Las fichas las sirve el servidor (no existen en el HTML estático),
 // así que la liga solo aparece cuando el spot sí está publicado.
-export function LigaSpot({ spot, children, className, soloSiHay = false }: { spot?: string; children: React.ReactNode; className?: string; soloSiHay?: boolean }) {
+export function LigaSpot({ spot, children, className, soloSiHay = false, ancla = "" }: { spot?: string; children: React.ReactNode; className?: string; soloSiHay?: boolean; ancla?: string }) {
   const c = useContext(Ctx);
   if (!spot || !c?.hay[spot]) return soloSiHay ? null : <>{children}</>;
-  return <a href={`/fotografos/spots/${spot}/`} className={className}>{children}</a>;
+  return <a href={`/fotografos/spots/${spot}/${ancla}`} className={className}>{children}</a>;
 }

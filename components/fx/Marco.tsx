@@ -6,6 +6,7 @@ import { fx } from "@/lib/fotografos";
 import { sl } from "@/lib/sitiolisto";
 import Logo from "./Logo";
 import HoraDoradaHoy from "./HoraDoradaHoy";
+import Pestanas from "./Pestanas";
 
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
 // Al bajar, el menú se queda arriba con fondo (también cuando flota sobre el hero).
@@ -42,6 +43,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
     return () => ro.disconnect();
   }, []);
   return (
+    <>
     <header ref={ref} className={`fx-nav ${sobre ? "is-over" : ""} ${abajo || abierto ? "is-abajo" : ""} ${abierto ? "is-menu" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
         <Link href="/fotografos/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
@@ -64,6 +66,8 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
         </nav>
       )}
     </header>
+    <Pestanas />
+    </>
   );
 }
 

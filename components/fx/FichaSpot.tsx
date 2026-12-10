@@ -37,6 +37,11 @@ export default function FichaSpot() {
     fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => setSesion(r.ok)).catch(() => {});
   }, []);
 
+  // Desde una ruta se llega con #sube-tu-foto: el formulario se pinta después de cargar, así que el navegador no alcanza a bajar solo.
+  useEffect(() => {
+    if (s && location.hash === "#sube-tu-foto") document.getElementById("sube-tu-foto")?.scrollIntoView({ block: "start" });
+  }, [s]);
+
   // Mientras carga se conserva lo que mandó el servidor (pagina-spot.php llena .fx-ssr con el texto del spot):
   // así Google y los agentes de IA, que no ejecutan JavaScript, leen la ficha completa.
   if (s === undefined) return <div className="fx-ssr" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
@@ -87,7 +92,7 @@ export default function FichaSpot() {
               {conPagina && <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>}
             </div>
           )}
-          <SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} />
+          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} /></div>
         </div>
         <aside className="fx-spot-lado">
           {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}

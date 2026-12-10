@@ -49,7 +49,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string 
                   <p className="fx-rc-momento">{luces[p.momento]}</p>
                   <h2><LigaSpot spot={p.spot}>{p.nombre}</LigaSpot></h2>
                   <p>{p.nota}</p>
-                  {p.spot && <LigaSpot spot={p.spot} className="fx-link-sutil" soloSiHay>Fotos, acceso y cómo llegar →</LigaSpot>}
+                  {p.spot && <span className="fx-rc-acciones"><LigaSpot spot={p.spot} className="fx-link-sutil" soloSiHay>Fotos, acceso y cómo llegar →</LigaSpot><LigaSpot spot={p.spot} ancla="#sube-tu-foto" className="fx-rc-subir" soloSiHay>¿Ya fuiste? Sube tu foto</LigaSpot></span>}
                 </div>
                 {i < r.paradas.length - 1 && <p className="fx-rc-tramo">{kmTexto(tramos[i])} hasta la siguiente</p>}
               </li>

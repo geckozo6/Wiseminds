@@ -1716,3 +1716,29 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 /* Con Rutas el menú trae 7 ligas: en pantallas medianas se aprieta antes de pasar al botón de menú */
 .fx-links a { white-space: nowrap; }
 @media (max-width: 1240px) { .fx-links { gap: 18px; font-size: .9rem; } }
+
+/* Pestañas abajo (components/fx/Pestanas.tsx): solo en el celular */
+.fx-pest, .fx-hoja-fondo { display: none; }
+@media (max-width: 860px) {
+  :root { --fx-pest-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.fx-pest) { padding-bottom: var(--fx-pest-h); }
+  .fx-pest { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; height: var(--fx-pest-h); padding: 6px 6px env(safe-area-inset-bottom, 0px); background: rgba(16,13,11,.96); backdrop-filter: blur(12px); border-top: 1px solid rgba(244,237,227,.1); }
+  nav.fx-pest .fx-pest-b { display: grid; justify-items: center; align-content: center; gap: 3px; background: none; border: 0; padding: 0; font: inherit; font-size: .72rem; color: rgba(244,237,227,.72); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .fx-pest-ico { display: grid; place-items: center; width: 54px; height: 30px; border-radius: 999px; transition: background .2s; }
+  nav.fx-pest .fx-pest-b svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  nav.fx-pest .fx-pest-b.is-activa { color: #e8a35c; font-weight: 600; }
+  nav.fx-pest .fx-pest-b.is-activa .fx-pest-ico { background: rgba(232,163,92,.16); }
+  .fx-hoja-fondo { display: block; position: fixed; inset: 0; z-index: 56; background: rgba(0,0,0,.5); }
+  .fx-hoja { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 10px; padding: 18px clamp(18px, 4vw, 48px) calc(var(--fx-pest-h) + 14px); border-radius: 20px 20px 0 0; background: #17120f; border-top: 1px solid rgba(244,237,227,.12); animation: fx-hoja .22s ease-out; }
+  .fx-hoja-t { margin: 0 0 4px; font-family: var(--fx-display); font-size: 1.5rem; color: #f4ede3; }
+  .fx-hoja-op { display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--sl-line); color: #f4ede3; text-decoration: none; }
+  .fx-hoja-op span { color: var(--sl-muted); font-size: .88rem; }
+  .fx-hoja-cerrar { justify-self: center; margin-top: 2px; background: none; border: 0; color: var(--sl-muted); font: inherit; padding: 8px 16px; cursor: pointer; }
+  .fx-explorar-cambiar { bottom: calc(var(--fx-pest-h) + 14px); }
+}
+@keyframes fx-hoja { from { transform: translateY(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx-hoja { animation: none; } }
+.fx-ancla { scroll-margin-top: calc(var(--fx-nav-h, 79px) + 50px); }
+.fx-rc-acciones { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.fx-rc-subir { font-size: .85rem; color: #e8a35c; text-decoration: none; border-bottom: 1px solid rgba(232,163,92,.4); }
+.fx-rc-subir:hover { border-bottom-color: currentColor; }
