@@ -230,10 +230,10 @@ export default function Compartir(p: Props) {
             <div className="fx-comp-previa">{img ? <img src={img.url} alt="Imagen para compartir en estados e historias" /> : <span>Armando tu imagen…</span>}</div>
             <div className="fx-comp-acciones">
               <p className="fx-comp-t">Para tu estado o historia</p>
-              {puedeImagen && <button type="button" className="fx-btn fx-btn-light" onClick={compartirImagen}>Compartir imagen</button>}
+              {puedeImagen && <button type="button" className="fx-btn fx-btn-light" onClick={compartirImagen}>Subir a mi estado o historia</button>}
               {img && <a className="fx-btn fx-btn-ghost" href={img.url} download={nombre}>Descargar imagen</a>}
               <p className="fx-comp-t">O manda el link</p>
-              <a className="fx-btn fx-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener" data-externo>WhatsApp</a>
+              <a className="fx-btn fx-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener" data-externo>Mandar link por WhatsApp</a>
               {typeof navigator !== "undefined" && "share" in navigator && <button type="button" className="fx-btn fx-btn-ghost" onClick={compartirLink}>Más opciones</button>}
               <button type="button" className="fx-btn fx-btn-ghost" onClick={copiar}>Copiar link</button>
               {msg && <p className="fx-muted fx-small" role="status">{msg}</p>}
