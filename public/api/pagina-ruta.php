@@ -25,14 +25,14 @@ $url = "$base/fotografos/rutas/u/{$r['codigo']}/";
 $d = json_decode((string)$r['datos'], true) ?: [];
 $autor = (string)($d['nombre'] ?? '') ?: (string)$r['autor'];
 $ids = array_map(fn($p) => (int)($p['id'] ?? 0), json_decode((string)$r['paradas'], true) ?: []);
-$nombres = []; $imagen = '';
+$nombres = [];
 if ($ids) {
   $q = $pdo->prepare("SELECT s.id, s.nombre, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS foto
     FROM spots s WHERE s.estado = 'publicado' AND s.id IN (" . implode(',', array_fill(0, count($ids), '?')) . ')');
   $q->execute($ids);
   $por = [];
   foreach ($q->fetchAll() as $s) $por[(int)$s['id']] = $s;
-  foreach ($ids as $i) if (isset($por[$i])) { $nombres[] = $por[$i]['nombre']; if (!$imagen && $por[$i]['foto']) $imagen = "$base/api/spot-foto.php?f=" . $por[$i]['foto']; }
+  foreach ($ids as $i) if (isset($por[$i])) $nombres[] = $por[$i]["nombre"];
 }
 $titulo = "{$r['titulo']} · Ruta fotográfica" . ($autor ? " de $autor" : '') . ' | ' . NOMBRE_FX;
 $desc = trim((string)$r['descripcion']) ?: count($nombres) . ' paradas para fotografiar: ' . implode(', ', array_slice($nombres, 0, 4)) . (count($nombres) > 4 ? '…' : '.');
@@ -43,5 +43,6 @@ $meta = "<title>{$e($titulo)}</title><meta name=\"description\" content=\"{$e($d
   . ($r['estado'] === 'oficial' ? '' : '<meta name="robots" content="noindex, follow"/>')
   . '<meta property="og:type" content="article"/><meta property="og:site_name" content="' . NOMBRE_FX . '"/><meta property="og:locale" content="es_MX"/>'
   . "<meta property=\"og:title\" content=\"{$e($r['titulo'])}\"/><meta property=\"og:description\" content=\"{$e($desc)}\"/><meta property=\"og:url\" content=\"{$e($url)}\"/>"
-  . ($imagen ? "<meta property=\"og:image\" content=\"{$e($imagen)}\"/><meta name=\"twitter:card\" content=\"summary_large_image\"/>" : '<meta name="twitter:card" content="summary"/>');
+  // Siempre hay imagen: og-ruta.php recorta la primera foto a 1200×630 en JPG o, sin fotos, da la general.
+  . "<meta property=\"og:image\" content=\"{$e("$base/api/og-ruta.php?u={$r['codigo']}")}\"/><meta property=\"og:image:width\" content=\"1200\"/><meta property=\"og:image:height\" content=\"630\"/><meta name=\"twitter:card\" content=\"summary_large_image\"/>";
 echo preg_replace('/<head>/', '<head>' . $meta, $html, 1);

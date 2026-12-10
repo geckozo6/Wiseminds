@@ -7,7 +7,7 @@ import MapaRutaCurada from "@/components/fx/MapaRutaCurada";
 import { clave, ligaMapsCurada, medir, rutasCuradas } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
 import { luces } from "@/lib/spots";
-import { fx, OG_FX } from "@/lib/fotografos";
+import { fx } from "@/lib/fotografos";
 
 export function generateStaticParams() { return rutasCuradas.map((r) => ({ ruta: r.slug })); }
 const buscar = async (params: Promise<{ ruta: string }>) => { const { ruta } = await params; return rutasCuradas.find((r) => r.slug === ruta); };
@@ -17,10 +17,11 @@ export async function generateMetadata({ params }: { params: Promise<{ ruta: str
   if (!r) return {};
   const description = `Ruta fotográfica ${r.modo} en ${r.lugar}: ${r.paradas.length} paradas en orden, con la mejor hora de luz de cada una. ${r.resumen}`.slice(0, 300);
   const title = `${r.titulo}: ruta fotográfica ${r.modo} | ${fx.name}`, url = `/fotografos/rutas/${r.slug}/`;
+  const og = `/api/og-ruta.php?r=${r.slug}`; // su portada en JPG 1200×630 (o la general si aún no tiene fotos)
   return {
     title, description, alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: fx.name, locale: "es_MX", type: "article", images: [{ url: OG_FX, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: [OG_FX] },
+    openGraph: { title, description, url, siteName: fx.name, locale: "es_MX", type: "article", images: [{ url: og, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [og] },
   };
 }
 
