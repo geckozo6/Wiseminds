@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '21';
+  $VERSION = '22';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -321,6 +321,13 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS ruta_fotos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, ruta VARCHAR(80) NOT NULL, parada VARCHAR(90) NOT NULL DEFAULT '',
     archivo VARCHAR(80) NOT NULL, ancho INT UNSIGNED NOT NULL DEFAULT 0, alto INT UNSIGNED NOT NULL DEFAULT 0, credito VARCHAR(120) NOT NULL DEFAULT '',
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY parada (ruta, parada)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v22: rutas que arma la comunidad (se ven por link; el admin las puede oficializar) y vistas por día de todas las rutas.
+  // paradas = JSON [{id, nota}] con ids de spots. estado: link | solicitada | oficial. clave de vistas: slug (curada) o u:codigo.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS rutas_usuario (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, codigo VARCHAR(12) NOT NULL, cliente_id INT UNSIGNED NOT NULL,
+    titulo VARCHAR(90) NOT NULL, descripcion VARCHAR(400) NOT NULL DEFAULT '', base VARCHAR(90) NOT NULL DEFAULT '', paradas TEXT NOT NULL,
+    estado VARCHAR(12) NOT NULL DEFAULT 'link', motivo VARCHAR(300) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY codigo (codigo), KEY cliente (cliente_id), KEY estado (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS ruta_vistas (ruta VARCHAR(90) NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (ruta, dia)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -359,7 +366,7 @@ const ESTADOS_PANEL = ['pago', 'configurando', 'publicado', 'activo'];
 const ESTADOS_PUBLICOS = ['publicado', 'activo'];
 const COOKIE = 'wm_sesion';
 // Pestañas del panel a las que puede llevar el enlace de entrada.
-const IR_PANEL = ['spots'];
+const IR_PANEL = ['spots', 'rutas'];
 const SECTORES_HD = ['comunidad', 'fotografos', 'locaciones'];
 // Página publicada de fotógrafo de la persona (mismo correo), para ligar su nombre a ella. Requiere alias c de clientes.
 const SQL_PAGINA = "(SELECT p.slug FROM clientes p WHERE p.correo = c.correo AND p.sector = 'fotografos' AND p.estado IN ('publicado','activo') AND p.slug <> '' ORDER BY p.id LIMIT 1)";
@@ -741,9 +748,25 @@ function spot_de_la_semana(PDO $pdo): ?array {
   return ['id' => (int)$r['spot_id'], 'criterio' => $r['criterio'], 'texto' => CRITERIOS_SEMANA[$r['criterio']][0] ?? 'Spot de la semana'];
 }
 
+function es_robot(): bool {
+  return (bool)preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+}
+
 function contar_vista(PDO $pdo, int $spot): void {
-  if (preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''))) return;
+  if (es_robot()) return;
   $pdo->prepare('INSERT INTO spot_vistas (spot_id, dia, n) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE n = n + 1')->execute([$spot]);
+}
+
+// Vistas de rutas: $clave = slug de la ruta curada o "u:codigo" de una ruta de la comunidad.
+function contar_vista_ruta(PDO $pdo, string $clave): void {
+  if (es_robot()) return;
+  $pdo->prepare('INSERT INTO ruta_vistas (ruta, dia, n) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE n = n + 1')->execute([$clave]);
+}
+
+// Rutas curadas válidas (las publica la compilación en /fotografos/rutas.json): slug => [claves de parada].
+function rutas_curadas(): array {
+  static $r = null;
+  return $r ??= (json_decode((string)@file_get_contents(raiz_publica() . '/fotografos/rutas.json'), true) ?: []);
 }
 
 // ── Puente hacia los fotógrafos: ligas verificadas, firma en sus fotos y perfil de comunidad ──

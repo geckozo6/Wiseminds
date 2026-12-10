@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PaginaGuia from "@/components/fx/PaginaGuia";
-import { FotoParada, FotosRuta, LigaSpot } from "@/components/fx/FotosRuta";
+import { CompartirRuta, FotoParada, FotosRuta, LigaSpot } from "@/components/fx/FotosRuta";
 import MapaRutaCurada from "@/components/fx/MapaRutaCurada";
 import { clave, ligaMapsCurada, medir, rutasCuradas } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
@@ -34,6 +34,10 @@ export default async function Page({ params }: { params: Promise<{ ruta: string 
             <li><b>{kmTexto(km)}</b> {r.modo}</li>
             <li><b>~{horasTexto(horas)}</b> con tiempo para fotografiar</li>
           </ul>
+          <div className="fx-ru-botones">
+            <CompartirRuta ruta={r.slug} titulo={r.titulo} sub={`${r.paradas.length} paradas · ${kmTexto(km)} ${r.modo} · ${r.lugar}`} spots={r.paradas.flatMap((p) => (p.spot ? [p.spot] : []))} />
+            <Link href={`/fotografos/rutas/armar/?base=${r.slug}`} className="fx-btn fx-btn-ghost">Remezclar esta ruta</Link>
+          </div>
         </div>
         <div className="fx-rc-cuando">
           <p><b>Cuándo ir.</b> {r.cuando}</p>

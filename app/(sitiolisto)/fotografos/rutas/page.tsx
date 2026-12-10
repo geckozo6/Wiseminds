@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PaginaGuia from "@/components/fx/PaginaGuia";
 import PortadasRutas from "@/components/fx/PortadasRutas";
+import RutasComunidad from "@/components/fx/RutasComunidad";
 import { medir, rutasCuradas } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
 import { fx } from "@/lib/fotografos";
@@ -27,6 +28,14 @@ export default function Page() {
           </Link>
         ))}
       </PortadasRutas>
+      <section className="fx-rc-armar">
+        <div>
+          <h2 className="fx-h2">Arma <em>tu ruta</em></h2>
+          <p className="fx-muted">Junta tus spots favoritos en el orden en que los harías, o remezcla una de estas. Se comparte con un link; si queda buena, pide que sea oficial.</p>
+        </div>
+        <Link href="/fotografos/rutas/armar/" className="fx-btn fx-btn-light">Arma una ruta</Link>
+      </section>
+      <RutasComunidad />
       <section className="fx-rc-auto">
         <h2 className="fx-h2">¿Tu ciudad no está? <em>Hay una por cercanía.</em></h2>
         <p className="fx-muted">En cada ciudad y en cada spot armamos una ruta con los spots que quedan cerca, en orden y respetando la mejor luz de cada uno.</p>

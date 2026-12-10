@@ -9,6 +9,7 @@ import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
 import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 import Credito from "./Credito";
+import Compartir from "./Compartir";
 import Encuadre from "./Encuadre";
 import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
@@ -22,6 +23,8 @@ export default function FichaSpot() {
   const [previa, setPrevia] = useState(false);
   const [sesion, setSesion] = useState(false);
   const [grande, setGrande] = useState<number | null>(null);
+  // Lo que es de quien ve: si agregó el spot o tiene fotos publicadas aquí (cambia la frase de la imagen para compartir).
+  const [mio, setMio] = useState<{ spots: number[]; fotos: { spotId: number; url: string; estado: string }[] }>({ spots: [], fotos: [] });
   const cargar = async (slug: string) => {
     const r = await fetch(`/api/spots.php?s=${encodeURIComponent(slug)}`).catch(() => null);
     const j = r?.ok ? await r.json() : null;
@@ -34,7 +37,11 @@ export default function FichaSpot() {
     const slug = new URLSearchParams(location.search).get("s") || (partes[2] !== "ficha" ? partes[2] : "") || "";
     if (!slug) return setS(null);
     cargar(slug);
-    fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => setSesion(r.ok)).catch(() => {});
+    fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => {
+      setSesion(r.ok);
+      if (r.ok) fetch("/api/mis-spots.php", { credentials: "same-origin" }).then((x) => x.json())
+        .then((j) => j.ok && setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos ?? [] })).catch(() => {});
+    }).catch(() => {});
   }, []);
 
   // Desde una ruta se llega con #sube-tu-foto: el formulario se pinta después de cargar, así que el navegador no alcanza a bajar solo.
@@ -67,6 +74,7 @@ export default function FichaSpot() {
         <div className="fx-detail-actions fx-spot-botones">
           {!previa && <MarcasSpot spot={s.id} />}
           {s.lat !== null && <a className="fx-btn fx-btn-light" href={comoLlegar(s.lat, s.lng!)} target="_blank" rel="noopener">Cómo llegar</a>}
+          {!previa && <CompartirSpot s={s} mio={mio} lugar={lugar} />}
         </div>
       </div>
       <div className="fx-detail-grid fx-spot-cuerpo">
@@ -111,6 +119,16 @@ export default function FichaSpot() {
       )}
     </>
   );
+}
+
+// Frase según lo que la persona hizo aquí: lo agregó ella, tiene fotos suyas publicadas o solo lo quiere compartir.
+function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio: { spots: number[]; fotos: { spotId: number; url: string; estado: string }[] }; lugar: string }) {
+  const mias = mio.fotos.filter((f) => f.spotId === s.id && f.estado === "publicada");
+  const agrego = mio.spots.includes(s.id);
+  const frase = agrego ? "Agregué este spot" : mias.length ? (mias.length === 1 ? "Mi foto en" : "Mis fotos en") : "Spot para fotografiar";
+  const foto = mias[0]?.url ?? s.fotos[0]?.url;
+  const texto = agrego ? `Agregué este spot a Hora Dorada: ${s.nombre}` : mias.length ? `Mis fotos en ${s.nombre}` : `${s.nombre}, para fotografiar`;
+  return <Compartir url={`/fotografos/spots/${s.slug}/`} corto={`/s/${s.id}`} frase={frase} titulo={s.nombre} sub={lugar} foto={foto} texto={texto} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
 }
 
 function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alSubir: () => void }) {

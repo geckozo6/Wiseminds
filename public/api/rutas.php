@@ -24,7 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $q->execute([$r]);
   $fotos = [];
   foreach ($q->fetchAll() as $f) $fotos[$f['parada']] = $foto($f);
-  responder(200, ['ok' => true, 'admin' => admin_actual($pdo) !== null, 'fotos' => (object)$fotos]);
+  $admin = admin_actual($pdo) !== null;
+  if (!$admin && isset(rutas_curadas()[$r]) && ($_GET['v'] ?? '') === '1') contar_vista_ruta($pdo, $r);
+  responder(200, ['ok' => true, 'admin' => $admin, 'fotos' => (object)$fotos]);
 }
 
 exigir_post();
@@ -35,7 +37,7 @@ $r = $slug($d['ruta'] ?? '', 80);
 $p = $slug($d['parada'] ?? '', 90);
 if (!$r || $p === null) responder(400, ['ok' => false, 'error' => 'datos']);
 // Solo rutas y paradas que existen (las publica la compilación en /fotografos/rutas.json).
-$validas = json_decode((string)@file_get_contents(raiz_publica() . '/fotografos/rutas.json'), true) ?: [];
+$validas = rutas_curadas();
 if (!isset($validas[$r]) || ($p !== '' && !in_array($p, $validas[$r], true))) responder(400, ['ok' => false, 'error' => 'datos']);
 $credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
 $actual = $pdo->prepare('SELECT archivo FROM ruta_fotos WHERE ruta = ? AND parada = ?');

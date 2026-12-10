@@ -35,6 +35,11 @@ ErrorDocument 404 /404.html
   # (para Google y al compartir); el contenido se llena desde /api/spots.php.
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^fotografos/spots/([a-z0-9-]+)/?$ /api/pagina-spot.php?s=$1 [L]
+  # Rutas de la comunidad: /fotografos/rutas/u/<codigo>/ la sirve PHP con su título e imagen (para compartir).
+  RewriteRule ^fotografos/rutas/u/([a-z0-9]+)/?$ /api/pagina-ruta.php?c=$1 [L]
+  # Links cortos que se imprimen en las imágenes para estados e historias: /r/<ruta> y /s/<id de spot>.
+  RewriteRule ^r/([a-z0-9-]+)/?$ /api/corto.php?t=r&k=$1 [L]
+  RewriteRule ^s/([0-9]+)/?$ /api/corto.php?t=s&k=$1 [L]
   # Perfil de comunidad de cada miembro: /fotografos/comunidad/<nombre>/ (crédito y puente a sus redes).
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^fotografos/comunidad/([a-z0-9-]+)/?$ /api/pagina-miembro.php?s=$1 [L]

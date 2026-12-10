@@ -3,6 +3,7 @@
 // la que subió el admin para esa parada o, si no hay, la primera foto del spot en el mapa.
 // Si quien ve es admin, cada espacio de foto se puede subir, cambiar, quitar y acreditar ahí mismo.
 import { createContext, useContext, useEffect, useState } from "react";
+import Compartir from "./Compartir";
 
 type Foto = { url: string; credito: string; ancho?: number; alto?: number };
 type Estado = { fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; ruta: string; poner: (f: Record<string, Foto>) => void };
@@ -20,7 +21,7 @@ export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; c
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
     let vivo = true;
-    fetch(`/api/rutas.php?r=${ruta}`).then((r) => r.json()).then((j) => { if (vivo && j.ok) { setFotos(j.fotos ?? {}); setAdmin(!!j.admin); } }).catch(() => {});
+    fetch(`/api/rutas.php?r=${ruta}&v=1`).then((r) => r.json()).then((j) => { if (vivo && j.ok) { setFotos(j.fotos ?? {}); setAdmin(!!j.admin); } }).catch(() => {});
     if (conSpots) fetch("/api/spots.php").then((r) => r.json()).then((j) => {
       if (!vivo) return;
       setHay(Object.fromEntries((j.spots ?? []).map((s: { slug: string }) => [s.slug, true])));
@@ -79,4 +80,12 @@ export function LigaSpot({ spot, children, className, soloSiHay = false, ancla =
   const c = useContext(Ctx);
   if (!spot || !c?.hay[spot]) return soloSiHay ? null : <>{children}</>;
   return <a href={`/fotografos/spots/${spot}/${ancla}`} className={className}>{children}</a>;
+}
+
+// Compartir una ruta armada a mano: usa la portada que subió el admin o, si no hay, la foto del primer spot que tenga.
+export function CompartirRuta({ ruta, titulo, sub, spots }: { ruta: string; titulo: string; sub: string; spots: string[] }) {
+  const c = useContext(Ctx);
+  const mini = spots.map((s) => c?.minis[s]).find(Boolean);
+  const foto = c?.fotos[""]?.url ?? mini?.replace("t=1&", "");
+  return <Compartir url={`/fotografos/rutas/${ruta}/`} corto={`/r/${ruta}`} frase="Ruta fotográfica" titulo={titulo} sub={sub} foto={foto} texto={`Ruta para fotografiar: ${titulo}`} clase="fx-btn fx-btn-light fx-compartir-btn" />;
 }

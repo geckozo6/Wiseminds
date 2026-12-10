@@ -282,3 +282,11 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-form-evento input, .bo-form-evento select, .bo-form-evento textarea { font: inherit; padding: 6px 8px; }
 .bo-form-evento .bo-ancho { grid-column: 1 / -1; }
 .bo-acciones button + button { margin-left: 6px; }
+
+/* Backoffice: vistas y rutas (components/admin/VistasBo.tsx) */
+.bo-subtitulo { font-size: 1.05rem; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+.bo-subtitulo b { background: #c2410c; color: #fff; border-radius: 999px; padding: 1px 9px; font-size: .8rem; }
+.bo-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bo-orden { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; padding: 0; color: inherit; }
+.bo-orden.is-on { text-decoration: underline; }
+.bo-buscar { margin-left: auto; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 8px; font: inherit; min-width: 220px; }

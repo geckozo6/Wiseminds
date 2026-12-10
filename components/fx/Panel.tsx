@@ -6,6 +6,7 @@ import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/l
 import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
+import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
 import TuSitio from "./TuSitio";
 
@@ -141,12 +142,12 @@ function Membresia({ yo }: { yo: Yo }) {
 
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
-  const [tab, setTab] = useState<Tab>(!yo.panel ? "spots" : inicial ?? "resumen");
+  const [tab, setTab] = useState<Tab>(inicial === "rutas" || inicial === "spots" || inicial === "miperfil" ? inicial : !yo.panel ? "spots" : inicial ?? "resumen");
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"]]
-    : [["spots", "Mis spots"], ["miperfil", "Perfil y redes"]];
+    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"]]
+    : [["spots", "Mis spots"], ["rutas", "Mis rutas"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -166,6 +167,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
+      {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}
@@ -178,7 +180,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots";
+type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots" | "rutas";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {
