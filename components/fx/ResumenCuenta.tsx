@@ -1,6 +1,6 @@
 "use client";
-// Resumen de la cuenta (para todos). Arriba, quién eres aquí: tus fotos, tu nivel y lo que tu trabajo ya movió
-// (orgullo antes que tareas). Luego UN siguiente paso, el que más vale hoy, en vez de una lista de pendientes.
+// Resumen de la cuenta (para todos): «qué tengo y qué sigue». Arriba tu nivel en miniatura y UN siguiente paso;
+// lo de presumir (impacto, insignias, lugar en la comunidad) vive en «Mi nivel», para no repetirlo aquí.
 // Abajo, tus servicios y lo que le falta a tu perfil; si aún no tienes página, cómo se vería con lo que ya compartiste.
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -21,8 +21,7 @@ const estados: Record<string, string> = {
 
 type Pagina = { publico: boolean; listo: boolean; slug: string; faltan: number; portada: string; fotos: number };
 type Logros = {
-  puntos: number; faltan: number; nivel: { n: number; nombre: string; siguiente: string | null };
-  insignias: { ganada: boolean }[]; contadores: Record<string, number>; impacto: { vistasSpots: number; visitasLiga: number };
+  puntos: number; faltan: number; nivel: { n: number; nombre: string; desde: number; hasta: number | null; siguiente: string | null };
   sugerencias?: { nombre: string; slug: string; ancla: string; que: string }[];
   yo?: { nombre: string; avatar: string; fotos: string[]; lugar: { posicion: number; de: number } | null };
 };
@@ -91,8 +90,7 @@ export default function ResumenCuenta({ servicios, panel, venta, ir, pagina }: {
 
   return (
     <div className="fx-rc">
-      {lg && <Credencial lg={lg} ir={ir} />}
-      {lg && p && <SiguientePaso lg={lg} p={p} pagina={pagina} ir={ir} />}
+      {lg && p && <Hoy lg={lg} p={p} pagina={pagina} ir={ir} />}
       <div className="fx-rc-top">
         <section className="fx-rc-caja" aria-label="Tus servicios">
           <div className="fx-rc-cabeza"><h2 className="fx-h4">Tus servicios</h2><span className="fx-muted fx-small">{activas.length} activos</span></div>
@@ -144,81 +142,51 @@ export default function ResumenCuenta({ servicios, panel, venta, ir, pagina }: {
   );
 }
 
-// Quién eres aquí, con tus propias fotos de fondo: lo primero que ves es tu trabajo, no tus pendientes.
-function Credencial({ lg, ir }: { lg: Logros; ir: (t: TabCuenta) => void }) {
-  const yo = lg.yo, k = lg.contadores ?? {}, fotos = yo?.fotos ?? [];
-  const ganadas = lg.insignias.filter((i) => i.ganada).length;
-  // La frase de orgullo: el número más concreto y verdadero que tenga, en personas y lugares antes que en puntos.
-  const frase = lg.impacto.vistasSpots > 0
-    ? <>Este mes, los spots donde está tu foto se vieron <b>{plural(lg.impacto.vistasSpots, "vez", "veces")}</b>.</>
-    : (k.fotos ?? 0) > 0
-      ? <><b>{plural(k.fotos, "foto tuya ya está", "fotos tuyas ya están")}</b> en el mapa, con tu nombre.</>
-      : (k.spots ?? 0) > 0
-        ? <><b>{plural(k.spots, "lugar", "lugares")}</b> del mapa {k.spots === 1 ? "existe" : "existen"} gracias a ti.</>
-        : <>Tu primera foto en un spot pone <b>tu nombre en el mapa</b>.</>;
-  const datos: [number, string][] = [
-    [k.fotos ?? 0, (k.fotos ?? 0) === 1 ? "foto en el mapa" : "fotos en el mapa"],
-    [k.spots ?? 0, (k.spots ?? 0) === 1 ? "spot tuyo" : "spots tuyos"],
-    [k.estados ?? 0, (k.estados ?? 0) === 1 ? "estado" : "estados"],
-    [lg.impacto.visitasLiga, lg.impacto.visitasLiga === 1 ? "persona llegó por ti" : "personas llegaron por ti"],
-  ];
-  return (
-    <section className={`fx-rcr${fotos.length ? "" : " is-sin"}`} aria-label="Tu lugar en la comunidad">
-      {fotos.length > 0 && (
-        <div className="fx-rcr-fotos" aria-hidden="true">
-          {fotos.slice(0, 3).map((f) => <img key={f} src={f} alt="" />)}
-        </div>
-      )}
-      <div className="fx-rcr-in">
-        <div className="fx-rcr-quien">
-          {yo?.avatar ? <img className="fx-rcr-avatar" src={yo.avatar} alt="" /> : <span className="fx-rcr-avatar is-vacio" aria-hidden="true">{(yo?.nombre || "?").slice(0, 1)}</span>}
-          <div>
-            <p className="fx-rcr-eyebrow">Tu lugar en Hora Dorada</p>
-            <button type="button" className="fx-rcr-nivel" onClick={() => ir("nivel")}>
-              <span>Nivel {lg.nivel.n}</span><b>{lg.nivel.nombre}</b><i aria-hidden="true">→</i>
-            </button>
-          </div>
-        </div>
-        <p className="fx-rcr-frase">{frase}</p>
-        <ul className="fx-rcr-datos">
-          {datos.filter(([n]) => n > 0).map(([n, t]) => <li key={t}><b>{num(n)}</b><span>{t}</span></li>)}
-          <li><b>{ganadas}</b><span>de {lg.insignias.length} insignias</span></li>
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-// Un solo paso, el que más vale hoy. Elegir entre muchos cansa; uno claro se hace.
-function SiguientePaso({ lg, p, pagina, ir }: { lg: Logros; p: MiPerfil; pagina?: Pagina; ir: (t: TabCuenta) => void }) {
-  type Paso = { eyebrow: string; t: React.ReactNode; sub: string; btn: string; tab?: TabCuenta; href?: string; foto?: string };
+// «Hoy»: a la izquierda tu nivel en miniatura (el detalle y el orgullo viven en «Mi nivel»), a la derecha UN paso,
+// el que más vale hoy. Elegir entre muchos cansa; uno claro se hace.
+function Hoy({ lg, p, pagina, ir }: { lg: Logros; p: MiPerfil; pagina?: Pagina; ir: (t: TabCuenta) => void }) {
+  type Paso = { eyebrow: string; t: React.ReactNode; sub?: string; btn: string; tab?: TabCuenta; href?: string };
   let paso: Paso | null = null;
   if (pagina && !pagina.publico && !pagina.listo) {
     paso = pagina.faltan > 0
-      ? { eyebrow: "Tu página", t: <>Tu página ya existe. Le {pagina.faltan === 1 ? "falta" : "faltan"} <b>{pagina.faltan} {pagina.faltan === 1 ? "cosa" : "cosas"}</b> para poder publicarla.</>,
-        sub: pagina.fotos ? `Ya tiene ${plural(pagina.fotos, "foto tuya", "fotos tuyas")}.` : "Empieza por subir tus mejores fotos.", btn: "Terminarla", tab: "perfil", foto: pagina.portada }
-      : { eyebrow: "Tu página", t: <>Tu página está <b>lista para publicarse</b>.</>, sub: "Avísanos y la revisamos para ponerla en línea.", btn: "Publicarla", tab: "perfil", foto: pagina.portada };
+      ? { eyebrow: "Tu página", t: <>A tu página le {pagina.faltan === 1 ? "falta" : "faltan"} <b>{pagina.faltan} {pagina.faltan === 1 ? "cosa" : "cosas"}</b> para poder publicarla.</>, btn: "Terminarla", tab: "perfil" }
+      : { eyebrow: "Tu página", t: <>Tu página está <b>lista para publicarse</b>.</>, sub: "Avísanos y la revisamos para ponerla en línea.", btn: "Publicarla", tab: "perfil" };
   } else if (!p.avatar || !p.ciudad) {
-    paso = { eyebrow: "+3 puntos", t: <>Pon <b>tu foto y tu ciudad</b> para que sepan quién está detrás de tus fotos.</>,
-      sub: "Es lo primero que ve quien llega a tu perfil.", btn: "Ponerlas", tab: "miperfil" };
-  } else if (lg.nivel.siguiente) {
+    paso = { eyebrow: "+3 puntos", t: <>Pon <b>tu foto y tu ciudad</b> para que sepan quién está detrás de tus fotos.</>, btn: "Ponerlas", tab: "miperfil" };
+  } else {
     const s = lg.sugerencias?.[0];
-    paso = { eyebrow: `Hacia ${lg.nivel.siguiente}`, t: <>Estás a <b>{plural(lg.faltan, "punto", "puntos")}</b> de ser <b>{lg.nivel.siguiente}</b>.</>,
-      sub: s ? `${s.que.replace(/\s*·\s*\+\d+$/, "")}: ${s.nombre}.` : "Cada foto, spot o dato que aportas suma.",
-      btn: s ? "Ir a ese spot" : "Ver cómo sumar", ...(s ? { href: `/fotografos/spots/${s.slug}/#${s.ancla}` } : { tab: "nivel" as TabCuenta }) };
+    if (s) {
+      const m = s.que.match(/^(.*?)\s*·\s*(\+\d+)$/);
+      paso = { eyebrow: m ? `${m[2]} puntos` : "Para sumar", t: <>{m ? m[1] : s.que}: <b>{s.nombre}</b>.</>, btn: "Ir al spot", href: `/fotografos/spots/${s.slug}/#${s.ancla}` };
+    } else paso = { eyebrow: "Para sumar", t: <>Comparte un lugar bueno para fotografiar.</>, btn: "Proponer un spot", tab: "spots" };
   }
-  if (!paso) return null;
+  const yo = lg.yo, r = 30, c = 2 * Math.PI * r;
+  const av = lg.nivel.hasta === null ? 1 : Math.min(1, Math.max(0.04, (lg.puntos - lg.nivel.desde) / (lg.nivel.hasta - lg.nivel.desde)));
   return (
-    <section className="fx-rcp" aria-label="Tu siguiente paso">
-      {paso.foto && <img className="fx-rcp-foto" src={paso.foto} alt="" />}
-      <div className="fx-rcp-txt">
-        <p className="fx-rcp-eyebrow">Tu siguiente paso · {paso.eyebrow}</p>
-        <p className="fx-rcp-t">{paso.t}</p>
-        <p className="fx-rcp-sub">{paso.sub}</p>
-      </div>
-      {paso.href
-        ? <Link href={paso.href} className="fx-btn fx-btn-accent">{paso.btn} →</Link>
-        : <button type="button" className="fx-btn fx-btn-accent" onClick={() => ir(paso!.tab!)}>{paso.btn} →</button>}
+    <section className="fx-rch" aria-label="Hoy">
+      <button type="button" className="fx-rch-nivel" onClick={() => ir("nivel")} aria-label={`Nivel ${lg.nivel.n}: ${lg.nivel.nombre}. Ver mi nivel`}>
+        <span className="fx-rch-aro" aria-hidden="true">
+          <svg viewBox="0 0 68 68"><circle cx="34" cy="34" r={r} /><circle cx="34" cy="34" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - av)} /></svg>
+          {yo?.avatar ? <img src={yo.avatar} alt="" /> : <i>{(yo?.nombre || "?").slice(0, 1)}</i>}
+        </span>
+        <span className="fx-rch-n">
+          <small>Nivel {lg.nivel.n}</small>
+          <b>{lg.nivel.nombre}</b>
+          <em>{lg.nivel.siguiente ? `A ${plural(lg.faltan, "punto", "puntos")} de ${lg.nivel.siguiente}` : "Nivel máximo"} · Ver mi nivel →</em>
+        </span>
+      </button>
+      {paso && (
+        <div className="fx-rch-paso">
+          <div>
+            <p className="fx-rcp-eyebrow">Tu siguiente paso · {paso.eyebrow}</p>
+            <p className="fx-rcp-t">{paso.t}</p>
+            {paso.sub && <p className="fx-rcp-sub">{paso.sub}</p>}
+          </div>
+          {paso.href
+            ? <Link href={paso.href} className="fx-btn fx-btn-accent">{paso.btn} →</Link>
+            : <button type="button" className="fx-btn fx-btn-accent" onClick={() => ir(paso!.tab!)}>{paso.btn} →</button>}
+        </div>
+      )}
     </section>
   );
 }
