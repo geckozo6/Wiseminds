@@ -57,6 +57,7 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
   const { d, setD, subir, accion } = useSpotsBo();
   const [vista, setVista] = useState<"revisar" | "todos" | "nuevo" | "importar">("revisar");
   const [abierto, setAbierto] = useState<number | null>(null);
+  useEffect(() => { if (abierto === null) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(null); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [abierto]);
   // Desde la ficha del spot («Editar este spot en el back») llega ?s=<slug>: se abre solo ese spot.
   const [solo, setSolo] = useState<string | null>(() => (typeof location !== "undefined" ? new URLSearchParams(location.search).get("s") : null));
   const cerrarSolo = () => { setSolo(null); const u = new URL(location.href); u.searchParams.delete("s"); history.replaceState(null, "", u); };
@@ -223,7 +224,7 @@ function Todos({ spots, abierto, setAbierto, accion, subir, esAdmin }: { spots: 
       {sel && (
         <div className="bo-modal" onClick={(e) => { if (e.target === e.currentTarget) setAbierto(null); }}>
           <div className="bo-modal-caja" role="dialog" aria-label={`Editar ${sel.nombre}`}>
-            <div className="bo-acciones"><h2 style={{ margin: 0 }}>{sel.nombre}</h2><button className="sl-btn sl-btn-ghost" onClick={() => setAbierto(null)}>Cerrar ✕</button></div>
+            <div className="bo-modal-cab"><h2>{sel.nombre}</h2><button type="button" className="bo-modal-x" onClick={() => setAbierto(null)} aria-label="Cerrar">×</button></div>
             <Editor key={sel.id} s={sel} accion={accion} subir={subir} esAdmin={esAdmin} />
           </div>
         </div>

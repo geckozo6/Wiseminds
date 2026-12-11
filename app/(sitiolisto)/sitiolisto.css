@@ -379,6 +379,11 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-modal { position: fixed; inset: 0; z-index: 50; background: rgba(20,18,15,.55); display: grid; place-items: start center; padding: 24px; overflow: auto; }
 .bo-modal-caja { width: min(1100px, 100%); background: #fff; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
 .bo-modal-caja .bo-acciones { justify-content: space-between; align-items: center; }
+.bo-modal-cab { position: sticky; top: -24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -16px -16px 0; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--sl-line); border-radius: 14px 14px 0 0; }
+.bo-modal-cab h2 { margin: 0; font-size: 1.35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-modal-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--sl-line); border-radius: 99px; background: #fff; font-size: 1.5rem; line-height: 1; color: var(--sl-ink); cursor: pointer; }
+.bo-modal-x:hover { background: var(--sl-soft); }
+.bo-dos input, .bo-dos select { width: 100%; min-width: 0; box-sizing: border-box; }
 @media (max-width: 800px) { .bo-rf-cabeza, .bo-parada-cuerpo { grid-template-columns: 1fr; } }
 
 /* Aviso de guardado en el back (arriba a la derecha, se va solo). */

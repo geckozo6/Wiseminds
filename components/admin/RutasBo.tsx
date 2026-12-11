@@ -194,6 +194,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
   const tomar = (j: Respuesta) => { setFotos(j.fotos ?? {}); setSpotFotos(j.spotFotos ?? {}); };
   const [firmaFotos, setFirmaFotos] = useState<Autoria>({ autor: "", credito: "" });
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
+  useEffect(() => { if (!spotAbierto) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSpotAbierto(null); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [spotAbierto]);
   useEffect(() => { if (ruta) fetch(`/api/rutas.php?r=${ruta.slug}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => j.ok && tomar(j)).catch(() => {}); }, [ruta, spotAbierto]);
   const [f, setF] = useState({ titulo: ruta?.titulo ?? "", lugar: ruta?.lugar ?? "", modo: ruta?.modo ?? "a pie", resumen: ruta?.resumen ?? "", cuando: ruta?.cuando ?? "", ojo: ruta?.ojo ?? "", estado: ruta?.estado ?? "borrador" });
   const [paradas, setParadas] = useState<ParadaEd[]>(ruta?.paradas ?? []);
@@ -331,7 +332,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
       {spotAbierto && (
         <div className="bo-modal" role="dialog" aria-modal="true" aria-label="Editar spot" onClick={(e) => e.target === e.currentTarget && setSpotAbierto(null)}>
           <div className="bo-modal-caja">
-            <div className="bo-acciones"><b>Spot: {spotAbierto}</b><button className="sl-btn sl-btn-ghost" onClick={() => setSpotAbierto(null)}>Cerrar</button></div>
+            <div className="bo-modal-cab"><h2>Spot: {spotAbierto}</h2><button type="button" className="bo-modal-x" onClick={() => setSpotAbierto(null)} aria-label="Cerrar">×</button></div>
             <EditorSpot slug={spotAbierto} yo={yo} />
           </div>
         </div>
