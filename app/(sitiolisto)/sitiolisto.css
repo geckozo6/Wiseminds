@@ -358,7 +358,8 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 @media (max-width: 800px) { .bo-equipo-alta, .bo-firma { grid-template-columns: 1fr; } }
 .bo-agregar > .sl-btn, .bo-equipo .sl-card > .sl-btn { justify-self: start; }
 .bo-rf-cabeza { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
-.bo-rf { display: grid; gap: 6px; width: 220px; }
+.bo-rf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 220px; }
+.bo-rf > * { min-width: 0; }
 .bo-rf img, .bo-rf-vacia { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #efe9e1; display: block; }
 .bo-rf-cabeza .bo-rf { width: 100%; }
 .bo-rf-nota { width: 220px; margin: 0; font-size: .8rem; }
@@ -379,3 +380,20 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-aviso { position: fixed; top: 18px; right: 18px; z-index: 1000; padding: 12px 18px; border-radius: 12px; background: #1f6b4c; color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: bo-aviso-entra .2s ease-out; }
 @keyframes bo-aviso-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .bo-rf-ajustar { justify-self: start; font-size: .8rem; }
+/* Editor de rutas: miniaturas con acciones, grupos de portada y paradas que se arrastran */
+.bo-rf img.is-pendiente { opacity: .7; outline: 2px dashed #c8873a; outline-offset: -2px; }
+.bo-rf-pend { color: #a3581b; }
+.bo-rf-acciones { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bo-rf-acciones small { flex-basis: 100%; color: var(--sl-muted, #6b6259); font-size: .78rem; }
+.bo-rf-acciones button { font: inherit; font-size: .78rem; padding: 3px 8px; border: 1px solid var(--sl-line); border-radius: 6px; background: #fff; cursor: pointer; }
+.bo-rf-acciones button:hover { border-color: var(--sl-accent); }
+.bo-rf-firma { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--sl-line); border-radius: 8px; }
+.bo-rf-tira button.is-sel { border-color: var(--sl-accent); }
+.bo-rf-tira button.is-pendiente img { opacity: .55; }
+.bo-rf-tira button i { position: absolute; left: 0; right: 0; bottom: 0; font: 600 9px/1.4 inherit; font-style: normal; text-align: center; color: #fff; background: rgba(163, 88, 27, .9); border-radius: 0 0 4px 4px; }
+.bo-rf-grupos { display: grid; gap: 8px; max-height: 340px; overflow: auto; padding-right: 4px; }
+.bo-rf-grupos > div > span { display: block; font-size: .75rem; color: var(--sl-muted, #6b6259); margin-bottom: 2px; }
+.bo-asa { cursor: grab; user-select: none; color: var(--sl-muted, #8a8178); font-size: 1.1rem; padding: 0 2px; }
+.bo-asa:active { cursor: grabbing; }
+.bo-paradas li.is-arrastra { opacity: .45; }
+.bo-paradas li.is-sobre { border-color: var(--sl-accent); box-shadow: 0 -3px 0 var(--sl-accent); }

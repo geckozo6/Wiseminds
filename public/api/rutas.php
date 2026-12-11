@@ -6,7 +6,7 @@
 //                         El equipo ve también borradores y ocultas.
 //   GET  ?r=slug        → esa ruta, sus fotos y si quien ve es del equipo (puede editar fotos). ?v=1 cuenta la vista.
 //   POST (equipo)       → accion=subir (ruta, parada, foto | fotos[], autor|credito) | autor (ruta, parada, [foto_id], autor|credito)
-//                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin)
+//                         | principal (ruta, parada, foto_id) | aprobar (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin)
 //                         | encuadre (ruta, parada, [foto_id], encuadre) | elegir (portada = una foto publicada de un spot de la ruta, por referencia: foto_id).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
@@ -116,6 +116,12 @@ if (!empty($parada['spot'])) {
       if (!miniatura_spot((string)$q->fetchColumn(), $e)) responder(500, ['ok' => false, 'error' => 'guardar']);
       $pdo->prepare('UPDATE spot_fotos SET encuadre = ? WHERE id = ?')->execute([$e, $fid]);
       registrar_accion($pdo, $yo, 'Foto: ajustó encuadre', "foto $fid de $donde");
+      break;
+    case 'aprobar':
+      // Publica una foto pendiente, o regresa una que se acaba de ocultar (deshacer).
+      $deEste();
+      $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada' WHERE id = ?")->execute([$fid]);
+      registrar_accion($pdo, $yo, 'Foto: publicó', "foto $fid de $donde");
       break;
     case 'ocultar':
       $deEste();

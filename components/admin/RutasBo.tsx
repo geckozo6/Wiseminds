@@ -4,7 +4,7 @@
 // aquí o en la propia página de la ruta: en una parada de spot van al spot (varias, y se elige la ★ principal, que es la misma en
 // la ruta y en el spot). Borrar, solo el admin y solo si no está publicada.
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { coordsDeLiga } from "@/lib/coordsGoogle";
 import { enfoque, luces } from "@/lib/spots";
 import Encuadre from "@/components/fx/Encuadre";
@@ -17,7 +17,7 @@ import { reducir } from "@/components/fx/reducir";
 import { huella } from "@/lib/huella";
 
 type FotoR = { url: string; credito: string; spotFotoId?: number; encuadre?: string | null };
-type SFoto = { id: number; url: string; mini: string; estado: string; encuadre?: string | null; principal?: boolean; autor: { nombre: string } };
+type SFoto = { id: number; url: string; mini: string; estado: string; encuadre?: string | null; principal?: boolean; autor: { nombre: string }; clienteId?: number | null; credito?: string };
 type Respuesta = { fotos?: Record<string, FotoR>; spotFotos?: Record<string, SFoto[]> };
 const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos.", repetida: "Esa foto ya está en el spot: no se subió otra vez." };
 
@@ -67,7 +67,7 @@ export default function RutasBo({ yo }: { yo: Yo }) {
         <thead><tr><th>Orden</th><th>Ruta</th><th>Paradas</th><th>Fotos</th><th>Vistas 30 d</th><th>Firma</th><th>Estado</th><th /></tr></thead>
         <tbody>
           {rutas.map((r, i) => (
-            <tr key={r.id}>
+            <tr key={r.id} title="Clic para editar" onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, select, input")) setEditar(r); }}>
               <td className="bo-orden">
                 <button disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir">↑</button>
                 <button disabled={i === rutas.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar">↓</button>
@@ -114,8 +114,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
     return <FotosSpotBo ruta={ruta.slug} parada={p.clave} fotos={spotFotos[p.clave]} autoria={firmaFotos} alCambiar={tomar} />;
   };
   // Para la portada se puede elegir cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
-  const opcionesPortada = Object.values(spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada"))
-    .sort((a, b) => Number(!!b.principal) - Number(!!a.principal));
+  const opcionesPortada = paradas.map((p, i) => ({ nombre: `${i + 1}. ${p.nombre}`, fotos: (p.clave && spotFotos[p.clave] || []).filter((x) => x.estado === "publicada") })).filter((g) => g.fotos.length);
 
   const [buscar, setBuscar] = useState("");
   const [msg, setMsg] = useState("");
@@ -124,6 +123,17 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const cambiar = (i: number, x: Partial<ParadaEd>) => setParadas(paradas.map((p, j) => (j === i ? { ...p, ...x } : p)));
   const mover = (i: number, d: number) => { const n = [...paradas]; [n[i], n[i + d]] = [n[i + d], n[i]]; setParadas(n); };
+  // Reordenar arrastrando la parada por su asa (⠿). Los archivos que se sueltan en una parada no cuentan como reordenar.
+  // El índice va en una ref: cambiar el DOM dentro de dragstart cancela el arrastre en Chrome, así que el estilo se aplica un instante después.
+  const desde = useRef<number | null>(null);
+  const [arrastra, setArrastra] = useState<number | null>(null);
+  const [sobre, setSobre] = useState<number | null>(null);
+  const soltarEn = (i: number) => {
+    const a = desde.current;
+    if (a === null || a === i) return;
+    const n = [...paradas]; const [x] = n.splice(a, 1); n.splice(i, 0, x); setParadas(n);
+  };
+  const finArrastre = () => { desde.current = null; setArrastra(null); setSobre(null); };
   const t = buscar.trim().toLowerCase();
   const resultados = useMemo(() => (t.length < 2 ? [] : spots.filter((s) => `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(t)).slice(0, 8)), [spots, t]);
   const validas = paradas.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && (p.lat !== 0 || p.lng !== 0));
@@ -186,8 +196,13 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
       <h4 className="bo-sub">Paradas, en orden</h4>
       <ol className="bo-paradas">
         {paradas.map((p, i) => (
-          <li key={p.clave ?? `${i}-${p.spot ?? p.nombre}`}>
+          <li key={p.clave ?? `${i}-${p.spot ?? p.nombre}`} className={`${arrastra === i ? "is-arrastra" : ""}${sobre === i && arrastra !== null && arrastra !== i ? " is-sobre" : ""}`}
+            onDragOver={(e) => { if (desde.current !== null) { e.preventDefault(); if (sobre !== i) setSobre(i); } }}
+            onDrop={(e) => { if (desde.current !== null) { e.preventDefault(); e.stopPropagation(); soltarEn(i); finArrastre(); } }}>
             <div className="bo-parada-top">
+              <span className="bo-asa" draggable title="Arrastra para cambiar el orden" aria-hidden="true"
+                onDragStart={(e) => { desde.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const li = e.currentTarget.closest("li"); if (li) e.dataTransfer.setDragImage(li, 20, 20); setTimeout(() => setArrastra(i), 0); }}
+                onDragEnd={finArrastre}>⠿</span>
               <b>{i + 1}.</b>
               <input value={p.nombre} onChange={(e) => cambiar(i, { nombre: e.target.value })} aria-label="Nombre de la parada" />
               <select value={p.momento} onChange={(e) => cambiar(i, { momento: e.target.value as Momento })} aria-label="Mejor momento">
@@ -261,7 +276,7 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
 }
 
 // Portada de la ruta: una de las fotos de sus spots (por referencia, ★ la elegida) o una que se sube aparte.
-function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void; opciones?: SFoto[] }) {
+function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void; opciones?: { nombre: string; fotos: SFoto[] }[] }) {
   const [estado, setEstado] = useState("");
   const elegida = foto?.spotFotoId ?? null;
   const [ajustar, setAjustar] = useState(false);
@@ -294,11 +309,18 @@ function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { r
       {ajustar && ver && <Encuadre estilo="sl" src={ver} inicial={foto?.encuadre} titulo="Qué parte de la foto se ve" alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => encuadrar(encuadre)} />}
       {opciones.length > 0 && (<>
         <small className="sl-muted">Elige una de las fotos de la ruta:</small>
-        <div className="bo-rf-tira" role="group" aria-label="Elegir portada de las fotos de la ruta">
-          {opciones.map((x) => (
-            <button key={x.id} type="button" className={x.id === elegida ? "is-principal" : ""} title={`Usar de portada · ${x.autor.nombre}`} onClick={() => x.id !== elegida && elegir(x)}>
-              <img src={x.mini} alt="" />{x.id === elegida && <span>★</span>}
-            </button>
+        <div className="bo-rf-grupos" role="group" aria-label="Elegir portada de las fotos de la ruta">
+          {opciones.map((g, k) => (
+            <div key={k}>
+              <span>{g.nombre}</span>
+              <div className="bo-rf-tira">
+                {g.fotos.map((x) => (
+                  <button key={x.id} type="button" className={x.id === elegida ? "is-principal" : ""} title={`Usar de portada · ${x.autor.nombre}`} onClick={() => x.id !== elegida && elegir(x)}>
+                    <img src={x.mini} alt="" />{x.id === elegida && <span>★</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </>)}
@@ -340,10 +362,11 @@ async function subirFotos(ruta: string, parada: string, archivos: File[], autori
   return fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
 }
 
-// Fotos del spot de una parada: se suben varias (arrastrar o elegir) y se toca una miniatura para hacerla la ★ principal,
-// que es la que sale en la ruta y en el spot.
+// Fotos del spot de una parada: se suben varias (arrastrar o elegir). Se toca una miniatura para verla y ahí mismo se hace la ★ principal
+// (la que sale en la ruta y en el spot), se ajusta su encuadre, se cambia su firma, se aprueba si estaba pendiente o se oculta (con deshacer).
 function FotosSpotBo({ ruta, parada, fotos, autoria, alCambiar }: { ruta: string; parada: string; fotos: SFoto[]; autoria: Autoria; alCambiar: (j: Respuesta) => void }) {
   const [estado, setEstado] = useState("");
+  const [deshacer, setDeshacer] = useState<number | null>(null);
   const mandar = async (datos: Record<string, string>, archivos: File[] = []) => {
     const f = new FormData();
     Object.entries({ ruta, parada, ...datos }).forEach(([k, v]) => f.append(k, v));
@@ -351,29 +374,50 @@ function FotosSpotBo({ ruta, parada, fotos, autoria, alCambiar }: { ruta: string
     for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2400).catch(() => a), "foto.jpg");
     const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
     if (j?.ok) { alCambiar(j); setEstado(j.subidas ? `✓ ${j.subidas} subida${j.subidas > 1 ? "s" : ""}${j.repetidas ? `, ${j.repetidas} repetida${j.repetidas > 1 ? "s" : ""} omitida${j.repetidas > 1 ? "s" : ""}` : ""}` : "✓ Listo."); } else setEstado(ERR_FOTO[j?.error] ?? "No se pudo guardar.");
+    return !!j?.ok;
   };
   const principal = (fotos.find((x) => x.principal) ?? fotos.find((x) => x.estado === "publicada"))?.id;
-  const vista = fotos.find((x) => x.id === principal);
+  const [sel, setSel] = useState<number | null>(null);
+  const vista = fotos.find((x) => x.id === sel) ?? fotos.find((x) => x.id === principal) ?? fotos[0];
   const [ajustar, setAjustar] = useState(false);
+  const [firma, setFirma] = useState<Autoria | null>(null);
+  const [verFirma, setVerFirma] = useState(false);
+  const pendientes = fotos.filter((x) => x.estado === "pendiente").length;
   return (
     <div className="bo-rf">
-      {vista ? <img src={vista.mini} alt="" /> : <span className="bo-rf-vacia" />}
-      {vista && <button type="button" className="bo-link bo-rf-ajustar" onClick={() => setAjustar(true)}>Ajustar encuadre de la ★</button>}
+      {vista ? <img src={vista.mini} alt="" className={vista.estado === "pendiente" ? "is-pendiente" : ""} /> : <span className="bo-rf-vacia" />}
+      <small className="sl-muted">{fotos.length ? `${fotos.length} foto${fotos.length > 1 ? "s" : ""} del spot` : "El spot no tiene fotos"}
+        {pendientes > 0 && <b className="bo-rf-pend"> · {pendientes} por aprobar</b>}</small>
+      {vista && (
+        <div className="bo-rf-acciones">
+          <small>{vista.id === principal ? "★ Principal" : vista.estado === "pendiente" ? "Pendiente de aprobar" : "Publicada"} · de {vista.autor.nombre}</small>
+          {vista.estado === "pendiente" && <button type="button" onClick={() => mandar({ accion: "aprobar", foto_id: String(vista.id) })}>Aprobar</button>}
+          {vista.estado === "publicada" && vista.id !== principal && <button type="button" onClick={() => mandar({ accion: "principal", foto_id: String(vista.id) })}>Hacer ★</button>}
+          <button type="button" onClick={() => setAjustar(true)}>Encuadre</button>
+          <button type="button" onClick={() => setVerFirma(!verFirma)}>Firma</button>
+          <button type="button" onClick={async () => { const id = vista.id; if (await mandar({ accion: "ocultar", foto_id: String(id) })) { setDeshacer(id); setSel(null); } }}>Ocultar</button>
+        </div>
+      )}
+      {verFirma && vista && (
+        <div className="bo-rf-firma">
+          <SelectorAutor key={vista.id} etiqueta="Firma de esta foto" inicial={{ clienteId: vista.clienteId ?? null, nombre: vista.autor.nombre, credito: vista.credito }} onCambio={setFirma} />
+          <button type="button" className="sl-btn sl-btn-primary" disabled={!firma} onClick={async () => { if (firma && await mandar({ accion: "autor", foto_id: String(vista.id), ...firma })) setVerFirma(false); }}>Guardar firma</button>
+        </div>
+      )}
+      {estado && <small className="sl-muted" role="status">{estado}{deshacer !== null && <> · <button type="button" className="bo-link" onClick={async () => { if (await mandar({ accion: "aprobar", foto_id: String(deshacer) })) { setDeshacer(null); setEstado("✓ Foto de vuelta."); } }}>Deshacer</button></>}</small>}
       {ajustar && vista && <Encuadre estilo="sl" src={vista.url} inicial={vista.encuadre} titulo="Qué parte de la foto se ve" ayuda="Es el mismo encuadre en la ruta, en el mapa y en la ficha del spot."
         alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => { setAjustar(false); setEstado("Guardando…"); mandar({ accion: "encuadre", foto_id: String(vista.id), encuadre: encuadre ?? "" }); }} />}
-      <small className="sl-muted">{fotos.length ? `${fotos.length} foto${fotos.length > 1 ? "s" : ""} del spot${vista ? ` · principal de ${vista.autor.nombre}` : ""}` : "El spot no tiene fotos"}{estado && ` · ${estado}`}</small>
       {fotos.length > 1 && (
-        <div className="bo-rf-tira" role="group" aria-label="Elegir foto principal">
+        <div className="bo-rf-tira" role="group" aria-label="Fotos del spot: toca una para verla y editarla">
           {fotos.map((x) => (
-            <button key={x.id} type="button" className={x.id === principal ? "is-principal" : ""} disabled={x.estado !== "publicada"}
-              title={x.id === principal ? "Principal" : x.estado !== "publicada" ? "Pendiente de aprobar" : "Hacer principal"}
-              onClick={() => x.id !== principal && mandar({ accion: "principal", foto_id: String(x.id) })}>
-              <img src={x.mini} alt="" />{x.id === principal && <span>★</span>}
+            <button key={x.id} type="button" className={`${x.id === principal ? "is-principal" : ""}${x.id === vista?.id ? " is-sel" : ""}${x.estado === "pendiente" ? " is-pendiente" : ""}`}
+              title={x.id === principal ? "Principal" : x.estado === "pendiente" ? "Pendiente de aprobar" : "Ver y editar"} onClick={() => { setSel(x.id); setVerFirma(false); }}>
+              <img src={x.mini} alt="" />{x.id === principal && <span>★</span>}{x.estado === "pendiente" && <i>por aprobar</i>}
             </button>
           ))}
         </div>
       )}
-      <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple compacta titulo="Subir fotos al spot" ayuda="Varias a la vez" onArchivos={(a) => { setEstado("Subiendo…"); mandar({ accion: "subir", ...autoria }, a); }} />
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple compacta titulo="Subir fotos al spot" ayuda="Varias a la vez" onArchivos={(a) => { setEstado("Subiendo…"); setDeshacer(null); mandar({ accion: "subir", ...autoria }, a); }} />
     </div>
   );
 }
