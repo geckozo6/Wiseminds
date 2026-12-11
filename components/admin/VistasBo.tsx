@@ -1,6 +1,6 @@
 "use client";
 // Vistas de spots y rutas (públicos o no): qué jala, qué está escondido y qué conviene pautar.
-// Abajo, las rutas de la comunidad: las que piden ser oficiales primero, para aprobarlas o decir qué les falta.
+// Aprobar rutas de la comunidad vive en Contenido › Rutas; aquí solo se mide.
 import { useEffect, useMemo, useState } from "react";
 import { cargarRutasCuradas, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
 
@@ -37,33 +37,9 @@ export default function VistasBo() {
   const t = buscar.trim().toLowerCase();
   const lista = filas.filter((f) => (!tipo || f.tipo === tipo) && (!t || `${f.nombre} ${f.detalle}`.toLowerCase().includes(t))).sort((a, b) => b[orden] - a[orden]).slice(0, t ? 300 : 50);
   const suma = (k: keyof V) => filas.filter((f) => !tipo || f.tipo === tipo).reduce((a, f) => a + f[k], 0);
-  const pendientes = d.usuario.filter((r) => r.estado === "solicitada");
-
-  const decidir = async (r: RutaV, accion: string) => {
-    let motivo = "";
-    if (accion === "rechazar") { const m = prompt("¿Qué le falta? (le llega por correo)", r.motivo); if (m === null) return; motivo = m; }
-    if (accion === "quitar" && !confirm("¿Quitarla de las oficiales? Sigue visible por su link.")) return;
-    const j = await api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, codigo: r.codigo, motivo }) }).then((x) => x.json()).catch(() => null);
-    if (!j?.ok) alert("No se pudo."); else cargar();
-  };
-
   return (
     <div>
       <p className="sl-muted">Vistas de cada página: el tráfico de bots no cuenta, ni las visitas del admin ni de quien armó la ruta. Úsalo para ver qué jala, qué vale la pena pautar y qué spots necesitan fotos.</p>
-
-      <h2 className="bo-subtitulo">Rutas que piden ser oficiales {pendientes.length > 0 && <b>{pendientes.length}</b>}</h2>
-      {!pendientes.length ? <p className="sl-muted">Ninguna por ahora.</p> : (
-        <table className="bo-tabla">
-          <tbody>
-            {pendientes.map((r) => (
-              <tr key={r.codigo}>
-                <td><a href={`/fotografos/rutas/u/${r.codigo}/`} target="_blank" rel="noopener"><b>{r.titulo}</b></a><small>{r.paradas} paradas · {r.autor} ({r.correo}) · {r.actualizado}</small>{r.descripcion && <small>{r.descripcion}</small>}</td>
-                <td className="bo-acciones"><button className="sl-btn sl-btn-primary" onClick={() => decidir(r, "oficial")}>Hacer oficial</button><button className="sl-btn sl-btn-ghost" onClick={() => decidir(r, "rechazar")}>Todavía no</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
 
       <h2 className="bo-subtitulo">Vistas</h2>
       <div className="bo-filtros">
@@ -84,9 +60,6 @@ export default function VistasBo() {
               <td className="bo-num">{f.v7}</td><td className="bo-num">{f.v30}</td><td className="bo-num">{f.total}</td>
               <td className="bo-acciones">
                 {f.href && <a href={f.href} target="_blank" rel="noopener">Ver ↗</a>}
-                {f.tipo === "Ruta comunidad" && (() => { const r = d.usuario.find((x) => `/fotografos/rutas/u/${x.codigo}/` === f.href)!; return r.estado === "oficial"
-                  ? <button className="sl-btn sl-btn-ghost" onClick={() => decidir(r, "quitar")}>Quitar oficial</button>
-                  : <button className="sl-btn sl-btn-ghost" onClick={() => decidir(r, "oficial")}>Hacer oficial</button>; })()}
               </td>
             </tr>
           ))}

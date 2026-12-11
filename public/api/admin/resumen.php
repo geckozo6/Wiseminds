@@ -24,7 +24,7 @@ $add('contenido', 'spots', 'fotos', $n("SELECT COUNT(*) FROM spot_fotos f JOIN s
 $add('contenido', 'spots', 'correcciones', $n("SELECT COUNT(*) FROM spot_correcciones WHERE estado = 'pendiente'"), 'correcciones de ubicación');
 $add('contenido', 'spots', 'borrar', $n("SELECT COUNT(*) FROM spots WHERE borrar_pedido IS NOT NULL AND estado <> 'oculto'"), 'piden borrar su spot');
 $add('contenido', 'spots', 'reportes', $n("SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE campo = 'sigue' AND valor <> 'abierto'"), 'spots reportados (¿sigue abierto?)');
-$add('contenido', 'vistas', 'rutas', $n("SELECT COUNT(*) FROM rutas_usuario WHERE estado = 'solicitada'"), 'rutas piden ser oficiales');
+$add('contenido', 'rutas', 'rutas', $n("SELECT COUNT(*) FROM rutas_usuario WHERE estado = 'solicitada'"), 'rutas piden ser oficiales');
 // Lo que puede esperar: ideas y datos extra.
 if ($admin) {
   $add('contenido', 'guias', 'temas', $n("SELECT COUNT(*) FROM guia_sugerencias WHERE estado = 'nueva'"), 'temas sugeridos para guías');
@@ -51,7 +51,7 @@ $numeros[] = ['area' => 'trafico', 'clave' => 'rutas', 'texto' => 'Vistas de rut
 $numeros[] = ['area' => 'trafico', 'clave' => 'ligas', 'texto' => 'Visitas por ligas compartidas', 'tab' => 'vistas'] + [
   'ahora' => $n("SELECT COUNT(*) FROM visitas_ref WHERE dia >= CURDATE() - INTERVAL 6 DAY"),
   'antes' => $n("SELECT COUNT(*) FROM visitas_ref WHERE dia BETWEEN CURDATE() - INTERVAL 13 DAY AND CURDATE() - INTERVAL 7 DAY")];
-$numeros[] = ['area' => 'contenido', 'clave' => 'comunidad', 'texto' => 'Nuevos en la comunidad', 'tab' => 'vistas'] + $cuenta('clientes', "sector = 'comunidad'");
+$numeros[] = ['area' => 'contenido', 'clave' => 'comunidad', 'texto' => 'Nuevos en la comunidad', 'tab' => 'clientes'] + $cuenta('clientes', "sector = 'comunidad'");
 $numeros[] = ['area' => 'contenido', 'clave' => 'fotos', 'texto' => 'Fotos subidas a spots', 'tab' => 'spots'] + $cuenta('spot_fotos');
 
 // Clientes: en qué paso va cada uno (sin la comunidad, que no compra nada).
@@ -90,7 +90,7 @@ $totales = [
   ['texto' => 'Fotos publicadas', 'n' => $n("SELECT COUNT(*) FROM spot_fotos WHERE estado = 'publicada'"), 'tab' => 'spots'],
   ['texto' => 'Spots sin foto', 'n' => $n("SELECT COUNT(*) FROM spots s WHERE estado = 'publicado' AND NOT EXISTS (SELECT 1 FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada')"), 'tab' => 'completar'],
   ['texto' => 'Rutas', 'n' => $n("SELECT COUNT(*) FROM rutas_curadas WHERE estado = 'publicada'") + $n("SELECT COUNT(*) FROM rutas_usuario WHERE estado = 'oficial'"), 'tab' => 'rutas'],
-  ['texto' => 'Miembros de la comunidad', 'n' => $n("SELECT COUNT(*) FROM clientes WHERE sector = 'comunidad'"), 'tab' => 'vistas'],
+  ['texto' => 'Miembros de la comunidad', 'n' => $n("SELECT COUNT(*) FROM clientes WHERE sector = 'comunidad'"), 'tab' => 'clientes'],
 ];
 
 responder(200, ['ok' => true, 'pendientes' => $p, 'numeros' => $numeros, 'embudo' => $embudo, 'serie' => $serie, 'top' => $top, 'topRutas' => $topRutas, 'totales' => $totales]);
