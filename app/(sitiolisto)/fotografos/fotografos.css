@@ -1692,7 +1692,15 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-rc-editar .sa-fila select { min-width: 0; width: 100%; text-overflow: ellipsis; }
 /* Modo edición en las paradas: los controles van debajo de la foto (sobre ella no caben). */
 .fx-rc-foto.is-edita:not(.is-grande) { aspect-ratio: auto; height: auto; align-self: start; overflow: visible; background: none; }
-.fx-rc-foto.is-edita:not(.is-grande) > img, .fx-rc-foto.is-edita:not(.is-grande) > .fx-rc-sinfoto { position: relative; inset: auto; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 14px; }
+/* Zona de arrastre del equipo: borde punteado y pista visibles; con la foto encima, la pista va abajo. */
+.fx-rc-zona { position: absolute; inset: 0; display: block; cursor: pointer; border-radius: inherit; overflow: hidden; }
+.fx-rc-foto.is-edita:not(.is-grande) .fx-rc-zona { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; background: #15110e; }
+.fx-rc-zona::after { content: ""; position: absolute; inset: 8px; border: 2px dashed rgba(232,163,92,.55); border-radius: 10px; pointer-events: none; transition: border-color .15s; }
+.fx-rc-zona:hover::after, .fx-rc-foto.is-encima .fx-rc-zona::after { border-color: #e8a35c; }
+.fx-rc-zona .fx-rc-sinfoto::after { display: none; }
+.fx-rc-pista { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,.62); color: #f4ede3; font-size: .78rem; white-space: nowrap; pointer-events: none; }
+.fx-rc-foto.is-vacia .fx-rc-pista { top: 50%; bottom: auto; transform: translate(-50%, -50%); background: none; color: #e8a35c; font-size: .9rem; white-space: normal; text-align: center; width: 80%; }
+.fx-rc-foto.is-vacia .fx-rc-pista::before { content: "⇪"; display: block; font-size: 1.6rem; margin-bottom: 4px; }
 .fx-rc-foto.is-edita:not(.is-grande) .fx-rc-editar { position: static; margin-top: 8px; }
 .fx-rc-foto.is-edita figcaption { display: none; }
 .fx-rc-tira { display: flex; flex-wrap: wrap; gap: 4px; }
