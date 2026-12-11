@@ -74,6 +74,20 @@ if ($accion === 'crear') {
   responder(200, ['ok' => true] + $mios());
 }
 
+if ($accion === 'editar') {
+  // Mientras siga en revisión, quien lo propuso corrige sus datos directo (aún no está en el mapa). Ya publicado,
+  // los cambios van por spot-propuesta.php y se revisan.
+  $q = $pdo->prepare("SELECT * FROM spots WHERE id = ? AND cliente_id = ? AND estado = 'pendiente'");
+  $q->execute([(int)($_POST['spot'] ?? 0), $id]);
+  $actual = $q->fetch();
+  if (!$actual) responder(404, ['ok' => false, 'error' => 'spot']);
+  [$s, $err] = leer_spot($_POST + ['lat' => $actual['lat'], 'lng' => $actual['lng']]);
+  if ($err) responder(400, ['ok' => false, 'error' => $err]);
+  $pdo->prepare('UPDATE spots SET nombre = ?, ciudad = ?, entidad = ?, categoria = ?, luz = ?, acceso = ?, costo = ?, descripcion = ? WHERE id = ?')
+    ->execute([$s['nombre'], $s['ciudad'], $s['entidad'], $s['categoria'], $s['luz'], $s['acceso'], $s['costo'], $s['descripcion'], (int)$actual['id']]);
+  responder(200, ['ok' => true] + $mios());
+}
+
 if ($accion === 'foto') {
   if (!limite_ip('spot_fotos', 20)) responder(429, ['ok' => false, 'error' => 'limite']);
   if (($_POST['derechos'] ?? '') !== '1') responder(400, ['ok' => false, 'error' => 'derechos']);

@@ -7,6 +7,7 @@ import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 import VistasBo from "./VistasBo";
 import CompletarBo from "./CompletarBo";
+import VentaBo from "./VentaBo";
 import RutasBo from "./RutasBo";
 import EquipoBo from "./EquipoBo";
 import Avisos from "./Avisos";
@@ -64,7 +65,7 @@ const PESTANAS = [
   { id: "clientes", nombre: "Clientes", mod: false }, { id: "reservas", nombre: "Reservas", mod: false },
   { id: "spots", nombre: "Spots", mod: true }, { id: "rutas", nombre: "Rutas", mod: true },
   { id: "portada", nombre: "Portada", mod: false }, { id: "guias", nombre: "Guías", mod: false }, { id: "calendario", nombre: "Calendario", mod: false },
-  { id: "vistas", nombre: "Vistas y comunidad", mod: true }, { id: "completar", nombre: "Completar spots", mod: false },
+  { id: "vistas", nombre: "Vistas y comunidad", mod: true }, { id: "completar", nombre: "Completar spots", mod: false }, { id: "venta", nombre: "Fotos para vender", mod: false },
   { id: "equipo", nombre: "Equipo", mod: true },
 ] as const;
 type Vista = (typeof PESTANAS)[number]["id"];
@@ -88,7 +89,7 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
         <button className="sl-btn sl-btn-ghost" onClick={salir}>Salir</button>
       </div>
       {vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
-        : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+        : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
     </div>
   );
 }

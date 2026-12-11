@@ -12,7 +12,7 @@ type MiPerfil = {
   avatar: string; nombre: string; bio: string; ciudad: string; entidad: string; sesiones: string[]; disponible: boolean;
   portada: number; mirada: number[]; misFotos: unknown[]; ligas: Liga[]; slug: string; interes: string[];
 };
-export type TabCuenta = "miperfil" | "spots" | "rutas" | "nivel" | "perfil" | "fotos" | "diseno" | "impresiones" | "reservas";
+export type TabCuenta = "miperfil" | "spots" | "rutas" | "nivel" | "perfil" | "fotos" | "diseno" | "impresiones" | "vender" | "reservas";
 
 const estados: Record<string, string> = {
   nuevo: "En revisión", contactado: "En revisión", pago: "Configurando", configurando: "Configurando",
@@ -30,14 +30,16 @@ const plural = (n: number, uno: string, varios: string) => `${num(n)} ${n === 1 
 
 type Tarjeta = { t: string; que: string; on: boolean; estado: string; accion?: { txt: string; href?: string; tab?: TabCuenta; fn?: () => void }; pronto?: boolean };
 
-export default function ResumenCuenta({ servicios, panel, venta, ir, pagina }: {
-  servicios: { fotografos?: Servicio; locaciones?: Servicio }; panel: boolean; venta: boolean; ir: (t: TabCuenta) => void; pagina?: Pagina;
+export default function ResumenCuenta({ servicios, panel, ir, pagina }: {
+  servicios: { fotografos?: Servicio; locaciones?: Servicio }; panel: boolean; ir: (t: TabCuenta) => void; pagina?: Pagina;
 }) {
   const [p, setP] = useState<MiPerfil | null>(null);
   const [lg, setLg] = useState<Logros | null>(null);
+  const [vt, setVt] = useState<{ declaracion: unknown; fotos: { estado: string }[] } | null>(null);
   useEffect(() => {
     fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.ok && setP(j)).catch(() => {});
     fetch("/api/logros.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.ok && setLg(j)).catch(() => {});
+    fetch("/api/venta.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.ok && setVt(j)).catch(() => {});
   }, []);
   const interes = async (servicio: string, valor: boolean) => {
     const f = new FormData(); f.append("accion", "interes"); f.append("servicio", servicio); f.append("valor", valor ? "1" : "0");
@@ -61,9 +63,14 @@ export default function ResumenCuenta({ servicios, panel, venta, ir, pagina }: {
     vivo(l)
       ? { t: "Rentar mi espacio", que: "Las solicitudes de reserva te llegan por correo.", on: true, estado: `${estados[l!.estado] ?? l!.estado}${l!.nombre ? ` · ${l!.nombre}` : ""}` }
       : { t: "Rentar mi espacio", que: "Renta tu estudio o casa por hora.", on: false, estado: "Sin activar", accion: { txt: "Publicar mi espacio →", href: "/fotografos/publicar-locacion/" } },
-    panel
-      ? { t: "Vender mis fotos", que: "Impresiones con tu margen, desde tu página.", on: venta, estado: venta ? "Activado · aún sin pedidos en línea" : "Sin activar", accion: { txt: venta ? "Ajustar" : "Activar →", tab: "impresiones" } }
-      : { t: "Vender mis fotos", que: "Impresiones con tu margen (va con Mi página).", on: false, estado: quiere("venta") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("venta") ? "Quitar" : "Me interesa", fn: () => interes("venta", !quiere("venta")) } },
+    (() => {
+      // Vender fotos: sección propia. Solo cuenta como activo cuando ya hay fotos en el catálogo (y aún sin pedidos).
+      const ok = vt?.fotos.filter((x) => x.estado === "aprobada").length ?? 0, rev = vt?.fotos.filter((x) => x.estado === "revision").length ?? 0;
+      return ok > 0
+        ? { t: "Vender mis fotos", que: "Tu catálogo de impresiones.", on: true, estado: `${ok} en catálogo · pedidos aún cerrados`, accion: { txt: "Ver", tab: "vender" as TabCuenta } }
+        : { t: "Vender mis fotos", que: rev ? `${rev} foto${rev === 1 ? "" : "s"} en revisión. Aún no abrimos pedidos.` : "Arma tu catálogo de impresiones. Aún no abrimos pedidos.", on: false,
+          estado: "Sin activar", accion: { txt: rev ? "Ver" : vt?.declaracion ? "Subir fotos →" : "Empezar →", tab: "vender" as TabCuenta } };
+    })(),
     { t: "Ofrecer un taller", que: "Salidas y talleres con cupo y cobro.", on: false, estado: quiere("talleres") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("talleres") ? "Quitar" : "Me interesa", fn: () => interes("talleres", !quiere("talleres")) } },
   ];
   const activos = tarjetas.filter((x) => x.on).length;

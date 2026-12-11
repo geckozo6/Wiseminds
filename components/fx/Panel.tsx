@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/lib/fotografos";
+import { plantilla, plantillas } from "@/lib/fotografos";
 import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
@@ -10,6 +10,7 @@ import MiNivel from "./MiNivel";
 import { IR_NOVEDADES, Novedades } from "./Avisos";
 import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
+import VenderFotos from "./VenderFotos";
 import ResumenCuenta from "./ResumenCuenta";
 
 type Perfil = Record<string, string>;
@@ -19,7 +20,6 @@ type Servicio = { estado: string; nombre: string; slug: string };
 type Yo = { correo: string; estado: string; sector: string; panel: boolean; publico: boolean; perfil: Perfil; fotos: Foto[]; albumes: Album[];
   servicios: { fotografos?: Servicio; locaciones?: Servicio } };
 
-const mxn = (v: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(v);
 
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/${ruta}`, { credentials: "same-origin", ...init });
 const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -88,7 +88,7 @@ function Entrar({ aviso }: { aviso: string }) {
         </div>
         <div className="fx-acceso-op fx-para-foto">
           <span className="fx-sello">Tu página</span>
-          <p>Si contrataste tu sitio: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y activas impresiones.</p>
+          <p>Si contrataste tu sitio: editas tu página, subes fotos y álbumes, eliges diseño, respondes reservas y armas tu catálogo para vender fotos.</p>
         </div>
         <div className="fx-acceso-op fx-para-dueno">
           <span className="fx-sello">Tu espacio</span>
@@ -104,9 +104,10 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
   // La campanita lleva a #novedades: abre la pestaña de nivel, donde está la lista completa.
   const porHash = typeof location !== "undefined" && location.hash === "#novedades" ? "nivel" : null;
-  const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel"];
-  // Fotos, Diseño e Impresiones viven dentro de «Mi página»: sus ligas viejas (?tab=fotos…) abren esa sección.
-  const ini: Tab = porHash ?? (inicial && (yo.panel || libres.includes(inicial)) ? inicial : "resumen");
+  const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel", "vender"];
+  // Fotos y Diseño viven dentro de «Mi página»: sus ligas viejas (?tab=fotos…) abren esa sección. Impresiones pasó a «Vender fotos».
+  const pedida = (inicial === "impresiones" ? "vender" : inicial) as Tab | null;
+  const ini: Tab = porHash ?? (pedida && (yo.panel || libres.includes(pedida)) ? pedida : "resumen");
   const [tab, setTabE] = useState<Tab>(SECCIONES[ini] ? "perfil" : ini);
   const [seccion, setSeccion] = useState<Seccion | null>(SECCIONES[ini] && ini !== "perfil" ? SECCIONES[ini] : null);
   // La pestaña queda en la URL (?tab=) para volver a ella al recargar o con «atrás».
@@ -115,7 +116,8 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
     addEventListener(IR_NOVEDADES, ir);
     return () => removeEventListener(IR_NOVEDADES, ir);
   }, []);
-  const setTab = (t: Tab) => {
+  const setTab = (t0: Tab) => {
+    const t: Tab = t0 === "impresiones" ? "vender" : t0;
     const sec = t !== "perfil" ? SECCIONES[t] : undefined;
     const destino: Tab = SECCIONES[t] ? "perfil" : t;
     setSeccion(sec ?? null); setTabE(destino);
@@ -124,8 +126,8 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["perfil", "Mi página"], ["reservas", "Reservas"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
-    : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["miperfil", "Perfil y redes"]];
+    ? [["resumen", "Resumen"], ["perfil", "Mi página"], ["reservas", "Reservas"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
+    : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -148,18 +150,19 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "nivel" && <MiNivel />}
       {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
-      {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} venta={yo.perfil.venta === "si"} ir={setTab} pagina={yo.panel ? {
+      {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} ir={setTab} pagina={yo.panel ? {
         publico: yo.publico, listo: !!yo.perfil.listo, slug: yo.perfil.slug, faltan: pasosPagina(yo).filter(([ok], i) => !ok && i !== 5).length,
         portada: (yo.fotos.find((f) => f.portada) ?? yo.fotos[0])?.mini ?? "", fotos: yo.fotos.length,
       } : undefined} />}
       {tab === "reservas" && <Reservas />}
       {tab === "miperfil" && <MiPerfil />}
+      {tab === "vender" && <VenderFotos />}
       {yo.panel && tab === "perfil" && <MiPagina key={seccion ?? ""} yo={yo} setYo={setYo} abrir={seccion} />}
     </div>
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots" | "rutas" | "nivel";
+type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "vender" | "spots" | "rutas" | "nivel";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {
@@ -180,8 +183,8 @@ function Vista({ slug, tpl, alto = 640, rev = 0 }: { slug: string; tpl?: string;
   );
 }
 
-type Seccion = "datos" | "fotos" | "diseno" | "impresiones";
-const SECCIONES: Record<string, Seccion> = { perfil: "datos", fotos: "fotos", diseno: "diseno", impresiones: "impresiones" };
+type Seccion = "datos" | "fotos" | "diseno";
+const SECCIONES: Record<string, Seccion> = { perfil: "datos", fotos: "fotos", diseno: "diseno" };
 
 // Lo que le falta a su página para poder publicarla; cada paso abre la sección donde se llena.
 function pasosPagina(yo: Yo): [boolean, string, Seccion][] {
@@ -230,7 +233,6 @@ function MiPagina({ yo, setYo, abrir }: { yo: Yo; setYo: (y: Yo) => void; abrir:
     ["datos", "Datos", [p.nombre, p.especialidad, p.ciudad].filter(Boolean).join(" · ") || "Nombre, estilo, precios y contacto", <EditarPerfil key="d" yo={yo} setYo={setYo} />],
     ["fotos", "Fotos y álbumes", `${yo.fotos.length} de 40${yo.albumes.length ? ` · ${yo.albumes.length} álbum${yo.albumes.length === 1 ? "" : "es"}${enAlbum < yo.fotos.length ? ` · ${yo.fotos.length - enAlbum} sin álbum` : ""}` : ""}`, <Fotos key="f" yo={yo} setYo={setYo} />],
     ["diseno", "Diseño", `${plantilla(p.plantilla).nombre}${tpl && tpl !== plantilla(p.plantilla).id ? ` · probando ${plantilla(tpl).nombre}` : ""}`, <Diseno key="t" yo={yo} setYo={setYo} alProbar={setTpl} />],
-    ["impresiones", "Vender impresiones", p.venta === "si" ? `Activado · tu ganancia ${p.margen || 50} %` : "Sin activar", <Impresiones key="i" yo={yo} setYo={setYo} />],
   ];
   const pendientesDe = (k: Seccion) => faltan.filter(([, , s]) => s === k).length;
   const siguiente = faltan[0];
@@ -302,40 +304,6 @@ function Diseno({ yo, setYo, alProbar }: { yo: Yo; setYo: (y: Yo) => void; alPro
           <button className="fx-btn fx-btn-accent" disabled={elegida === actual} onClick={async () => { setEstado("Guardando…"); setEstado(await guardarPerfil(yo, setYo, { plantilla: elegida })); }}>Usar este diseño</button>
           <span className="fx-muted" role="status">{estado}</span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function Impresiones({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
-  const [venta, setVenta] = useState(yo.perfil.venta === "si");
-  const [margen, setMargen] = useState(Number(yo.perfil.margen || 50));
-  const [estado, setEstado] = useState("");
-  return (
-    <div className="fx-impresiones">
-      <div className="q-note"><b>Maqueta.</b> Así funcionará la venta de impresiones; los precios son de ejemplo y todavía no se aceptan pedidos ni pagos.</div>
-      <label className="fx-switch">
-        <input type="checkbox" checked={venta} onChange={(e) => setVenta(e.target.checked)} />
-        <span><b>Vender impresiones de mis fotos</b><small className="fx-muted">Aparece una sección de impresiones y, al abrir cualquier foto, la opción de pedirla impresa o enmarcada.</small></span>
-      </label>
-      <label className="fx-margen">Tu ganancia sobre el costo de la imprenta
-        <select value={margen} onChange={(e) => setMargen(Number(e.target.value))}>
-          {margenes.map((m) => <option key={m} value={m}>{m} %</option>)}
-        </select>
-      </label>
-      <table className="fx-table fx-precios" data-ejemplo>
-        <thead><tr><th>Formato</th><th>Costo imprenta</th><th>Tu ganancia</th><th>Precio al público</th></tr></thead>
-        <tbody>
-          {impresiones.map((m) => {
-            const pub = precioPublico(m.base, margen);
-            return <tr key={m.id}><td>{m.formato}<small>{m.medida}</small></td><td>{mxn(m.base)}</td><td>{mxn(pub - m.base)}</td><td><b>{mxn(pub)}</b></td></tr>;
-          })}
-        </tbody>
-      </table>
-      <p className="fx-muted fx-small">La imprenta imprime, empaca y envía directo a tu cliente. Tú no tocas el pedido: solo recibes tu ganancia.</p>
-      <div className="fx-form-actions">
-        <button className="fx-btn fx-btn-accent" onClick={async () => { setEstado("Guardando…"); setEstado(await guardarPerfil(yo, setYo, { venta: venta ? "si" : "", margen: String(margen) })); }}>Guardar</button>
-        <span className="fx-muted" role="status">{estado}</span>
       </div>
     </div>
   );

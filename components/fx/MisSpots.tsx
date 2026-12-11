@@ -3,7 +3,7 @@
 import Link from "next/link";
 import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
-import type { Spot, SpotFoto } from "@/lib/spots";
+import { accesos, categorias, entidades, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
 import CompletarSpot from "./CompletarSpot";
 import ZonaArchivos from "./ZonaArchivos";
@@ -151,7 +151,10 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
                         <CompletarSpot spot={s.id} sesion enPanel />
                       </section>
                     ) : s.estado === "pendiente" ? (
-                      <p className="fx-muted fx-small">Lo estamos revisando. En cuanto esté en el mapa podrás editar sus datos aquí.</p>
+                      <section>
+                        <h3 className="fx-ms-h">Datos del spot <small>Aún está en revisión: lo que cambies se guarda directo.</small></h3>
+                        <EditarPendiente s={s} alGuardar={setDatos} />
+                      </section>
                     ) : null}
                     {g && (
                       <section>
@@ -326,5 +329,35 @@ function Guardados() {
       {lista("Quiero ir", g.quiero, "Marca «Quiero ir» en cualquier spot del mapa para tenerlo aquí.")}
       {lista("Ya fui", g.fui, "Marca «Ya fui» en los spots donde ya fotografiaste.")}
     </section>
+  );
+}
+
+// Spot en revisión: se corrige directo (todavía no está en el mapa), con los mismos datos que al proponerlo.
+function EditarPendiente({ s, alGuardar }: { s: Spot; alGuardar: (d: Datos) => void }) {
+  const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, acceso: s.acceso, luz: s.luz, costo: s.costo, descripcion: s.descripcion });
+  const [msg, setMsg] = useState("");
+  const cambia = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setMsg(""); };
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg("Guardando…");
+    const { ok, j } = await mandar({ accion: "editar", spot: String(s.id), ...f });
+    if (ok && j) { alGuardar(j); setMsg("Guardado ✓"); } else setMsg(errSpot[j?.error ?? ""] ?? "No se pudo guardar.");
+  };
+  const opciones = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => <option key={k} value={k}>{v}</option>);
+  return (
+    <form className="fx-spot-form fx-completar-form" onSubmit={guardar}>
+      <label>Nombre<input value={f.nombre} maxLength={120} onChange={cambia("nombre")} /></label>
+      <div className="fx-completar-fila">
+        <label>Ciudad<input value={f.ciudad} maxLength={80} onChange={cambia("ciudad")} /></label>
+        <label>Estado<select value={f.entidad} onChange={cambia("entidad")}><option value="">Elige</option>{entidades.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label>Tipo de lugar<select value={f.categoria} onChange={cambia("categoria")}><option value="">Elige</option>{opciones(categorias)}</select></label>
+      </div>
+      <label>Tips para fotografiar <span className="fx-muted">(mínimo 40 caracteres)</span><textarea rows={4} maxLength={2000} value={f.descripcion} onChange={cambia("descripcion")} /></label>
+      <div className="fx-completar-fila">
+        <label>Acceso<select value={f.acceso} onChange={cambia("acceso")}><option value="">Elige</option>{opciones(accesos)}</select></label>
+        <label>Costo <span className="fx-muted">(si cobran)</span><input value={f.costo} maxLength={120} onChange={cambia("costo")} /></label>
+        <label>Mejor luz<select value={f.luz} onChange={cambia("luz")}><option value="">No sé</option>{opciones(luces)}</select></label>
+      </div>
+      <div className="fx-ru-botones"><button className="fx-btn fx-btn-light">Guardar cambios</button><span className="fx-small fx-muted" role="status">{msg}</span></div>
+    </form>
   );
 }

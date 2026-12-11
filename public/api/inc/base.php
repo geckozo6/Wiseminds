@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '33';
+  $VERSION = '34';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -452,6 +452,13 @@ function migrar(PDO $pdo): void {
   try { $pdo->exec('ALTER TABLE spots ADD COLUMN pin_aprox TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable) {}
   $pdo->exec("UPDATE spots s SET s.pin_aprox = 1 WHERE s.google REGEXP '!1s0x' AND s.google NOT LIKE '%!3d%' AND s.google NOT LIKE '%@%'
     AND NOT EXISTS (SELECT 1 FROM spot_correcciones k WHERE k.spot_id = s.id AND k.estado = 'aplicada' AND k.lat IS NOT NULL)");
+  // v34: «Vender mis fotos». Originales en alta (nunca públicos), con lo que se revisó para saber si son de quien las sube:
+  // huella del archivo, datos de la cámara (EXIF) y alertas automáticas. Nada sale a la venta sin revisión del equipo.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS venta_fotos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL,
+    archivo VARCHAR(40) NOT NULL, vista VARCHAR(40) NOT NULL, titulo VARCHAR(120) NOT NULL DEFAULT '', ancho INT NOT NULL, alto INT NOT NULL,
+    bytes INT UNSIGNED NOT NULL, huella CHAR(64) NOT NULL, exif TEXT NULL, alertas VARCHAR(300) NOT NULL DEFAULT '',
+    estado VARCHAR(12) NOT NULL DEFAULT 'revision', motivo VARCHAR(300) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revisado DATETIME NULL, KEY (cliente_id), KEY (estado), KEY (huella)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1653,7 +1660,7 @@ function miniatura_spot(string $archivo, ?string $encuadre): bool {
 }
 
 // Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
-const CARPETAS_IMG = ['avatares', 'hero', 'rutas'];
+const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas'];
 function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
   if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
@@ -1742,4 +1749,37 @@ function enviar_enlace(PDO $pdo, int $id, string $correo, string $intro = 'Entra
   enviar_correo($correo, 'Tu enlace para entrar a Hora Dorada',
     "Hola:\n\n$intro Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nPara volver después: wiseminds.mx/panel\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
   evento($pdo, $id, 'acceso_solicitado');
+}
+
+// ── Vender mis fotos ──
+// Reglas del original: JPG de cámara, lado largo de 3000 px o más y 6 MP o más (alcanza para imprimir bien a 200 ppp).
+const VENTA_MIN_LARGO = 3000;
+const VENTA_MIN_MP = 6;
+const VENTA_MAX_MB = 40;
+const VENTA_PPP = 200;
+const VENTA_DECLARACION = '1';
+
+// Medida máxima que se puede imprimir con buena calidad (cm, a 200 ppp).
+function venta_max_cm(int $w, int $h): array {
+  return [(int)floor($w / VENTA_PPP * 2.54), (int)floor($h / VENTA_PPP * 2.54)];
+}
+
+// Lo que dice el archivo sobre quién y con qué lo tomó. Solo lectura: no prueba la autoría, pero ayuda a revisarla.
+function venta_exif(string $ruta): array {
+  $e = function_exists('exif_read_data') ? (@exif_read_data($ruta, 'IFD0,EXIF', true) ?: []) : [];
+  $v = fn(string $sec, string $k) => trim((string)($e[$sec][$k] ?? ''));
+  return array_filter([
+    'camara' => trim($v('IFD0', 'Make') . ' ' . $v('IFD0', 'Model')),
+    'fecha' => $v('EXIF', 'DateTimeOriginal'),
+    'autor' => $v('IFD0', 'Artist'),
+    'copyright' => $v('IFD0', 'Copyright'),
+    'programa' => $v('IFD0', 'Software'),
+    'serie' => $v('EXIF', 'BodySerialNumber'),
+  ], fn($x) => $x !== '');
+}
+
+// ¿El nombre del EXIF se parece al de quien sube? (sin acentos, por palabras)
+function venta_mismo_nombre(string $a, string $b): bool {
+  $n = fn($x) => array_filter(preg_split('/[^a-z0-9]+/', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $x) ?: $x)) ?: [], fn($w) => strlen($w) > 2);
+  return (bool)array_intersect($n($a), $n($b));
 }
