@@ -160,11 +160,12 @@ if ($accion === 'editar') {
   registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0));
 } elseif ($accion === 'principal') {
   // La foto que sale primero en el mapa, en la ficha del spot y en las rutas que lo usan.
-  $q = $pdo->prepare('SELECT f.id, f.spot_id, s.nombre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ?');
+  $q = $pdo->prepare('SELECT f.id, f.spot_id, f.principal, s.nombre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ?');
   $q->execute([(int)($d['id'] ?? 0)]);
   $f = $q->fetch();
   if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
   hacer_principal($pdo, (int)$f['spot_id'], (int)$f['id']);
+  if (!(int)$f['principal']) avisar_destacada($pdo, (int)$f['id'], $yo);
   registrar_accion($pdo, $yo, 'Spot: eligió foto principal', "foto {$f['id']} de «{$f['nombre']}»");
 } elseif ($accion === 'encuadre') {
   // El admin ajusta la miniatura de cualquier foto (sobre todo las que sube con crédito, que no tienen dueño en el panel).

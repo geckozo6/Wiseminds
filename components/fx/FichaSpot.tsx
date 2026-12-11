@@ -195,7 +195,7 @@ function enviarConAvance(url: string, datos: FormData, avance: (p: number) => vo
   });
 }
 
-function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot; sesion: boolean; pendientes: MiFoto[]; revision: string; alSubir: (j: RespMio) => void }) {
+function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot & { personas: number }; sesion: boolean; pendientes: MiFoto[]; revision: string; alSubir: (j: RespMio) => void }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState({ url: "", encuadre: null as string | null, vista: "" });
   const [ajustando, setAjustando] = useState(false);
@@ -241,7 +241,7 @@ function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot
     <form className="fx-subir-spot" onSubmit={subir}>
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
       <MisPendientes fotos={pendientes} alCambiar={alSubir} />
-      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => elegir(f[0])} />
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda={spot.personas > 1 ? `${spot.personas} fotógrafos ya subieron fotos aquí. La tuya sale con tu nombre, junto a las suyas.` : spot.personas === 1 ? "Ya hay fotos de otra persona aquí. La tuya sale con tu nombre, junto a las suyas." : "Nadie ha subido fotos de este spot todavía: la tuya sería la primera, con tu nombre."} onArchivos={(f) => elegir(f[0])} />
       {previa.url && (
         <ul className="fx-previas">
           <li>

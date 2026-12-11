@@ -455,6 +455,22 @@ function foto_publicada(PDO $pdo, int $foto, ?int $quien = null): void {
     . url_base() . "/fotografos/spots/{$f['slug']}/\n\nCompártela: cada visita que llegue por tu liga cuenta para tu siguiente insignia.\n\nHora Dorada", 'contacto@wiseminds.mx');
 }
 
+// Rory: el reconocimiento que más mueve es saber que eligieron tu foto. Si alguien del equipo hace ★ principal la foto de
+// otra persona, o la pone de portada de una ruta, le avisamos por correo (no si ya lo era, ni si es foto de quien la eligió).
+function avisar_destacada(PDO $pdo, int $foto, array $yo, ?array $ruta = null): void {
+  $q = $pdo->prepare("SELECT f.cliente_id, s.nombre, s.slug, c.correo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+    JOIN clientes c ON c.id = f.cliente_id WHERE f.id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'");
+  $q->execute([$foto]);
+  $f = $q->fetch();
+  if (!$f || !$f['correo'] || (int)$f['cliente_id'] === (int)($yo['cliente_id'] ?? 0)) return;
+  [$asunto, $que, $liga] = $ruta
+    ? ['Tu foto es la portada de una ruta', "Elegimos tu foto de «{$f['nombre']}» como portada de la ruta «{$ruta['titulo']}».", "/fotografos/rutas/{$ruta['slug']}/"]
+    : ['Tu foto es la principal de un spot', "Elegimos tu foto como la principal de «{$f['nombre']}»: es la que sale primero en el mapa, en la ficha y en las rutas que pasan por ahí.", "/fotografos/spots/{$f['slug']}/"];
+  evento($pdo, (int)$f['cliente_id'], $ruta ? 'foto_portada_ruta' : 'foto_principal', (string)($ruta['titulo'] ?? $f['nombre']));
+  enviar_correo((string)$f['correo'], $asunto, "Hola:\n\n$que\n\n" . url_base() . "$liga\n\n"
+    . "Vale 3 puntos para tu nivel y cuenta para la insignia Ojo de portada. Compártela: cada visita que llegue por tu liga también suma.\n\nHora Dorada", 'contacto@wiseminds.mx');
+}
+
 // Cuánto tarda la revisión de una foto, con las últimas 30 revisadas (si hay menos de 5, una promesa prudente).
 function tiempo_revision(PDO $pdo): string {
   $h = $pdo->query("SELECT TIMESTAMPDIFF(MINUTE, creado, revisada) / 60 FROM spot_fotos WHERE revisada IS NOT NULL AND revisada >= creado ORDER BY revisada DESC LIMIT 30")->fetchAll(PDO::FETCH_COLUMN);
@@ -1429,7 +1445,9 @@ function guardar_foto_spot(array $f): array|string {
 
 // Encuadre válido «x,y,z» (x, y entre 0 y 1; zoom entre 1 y 4) normalizado, o null.
 function leer_encuadre(string $e): ?string {
-  if (!preg_match('/^(0(?:\.\d+)?|1(?:\.0+)?),(0(?:\.\d+)?|1(?:\.0+)?),(\d(?:\.\d+)?)$/', trim($e), $m)) return null;
+  // «x,y,z» = centro del recorte y zoom; con «,d», «,b» o «,n» al final: foto completa con relleno (difuminado, blanco o negro).
+  if (!preg_match('/^(0(?:\.\d+)?|1(?:\.0+)?),(0(?:\.\d+)?|1(?:\.0+)?),(\d(?:\.\d+)?)(?:,([dbn]))?$/', trim($e), $m)) return null;
+  if (!empty($m[4])) return '0.5,0.5,1,' . $m[4];
   $z = max(1, min(4, (float)$m[3]));
   return round((float)$m[1], 4) . ',' . round((float)$m[2], 4) . ',' . round($z, 3);
 }
@@ -1437,13 +1455,38 @@ function leer_encuadre(string $e): ?string {
 // Recorte con proporción $razon (ancho/alto) centrado en el encuadre «x,y,z»; sin encuadre, al centro. Máximo $maxW de ancho.
 function recortar_gd(GdImage $img, float $razon, ?string $encuadre, int $maxW): GdImage {
   $W = imagesx($img); $H = imagesy($img);
-  [$x, $y, $z] = ($e = leer_encuadre((string)$encuadre)) ? array_map('floatval', explode(',', $e)) : [0.5, 0.5, 1.0];
+  $p = ($e = leer_encuadre((string)$encuadre)) ? explode(',', $e) : [0.5, 0.5, 1.0];
+  if (isset($p[3])) return relleno_gd($img, $razon, $p[3], $maxW);
+  [$x, $y, $z] = array_map('floatval', $p);
   [$w, $h] = $W / $H > $razon ? [$H * $razon, $H] : [$W, $W / $razon];
   $w /= $z; $h /= $z;
   $sx = max(0, min($W - $w, $x * $W - $w / 2)); $sy = max(0, min($H - $h, $y * $H - $h / 2));
   $tw = (int)min($maxW, round($w)); $th = (int)round($tw / $razon);
   $t = imagecreatetruecolor($tw, $th);
   imagecopyresampled($t, $img, 0, 0, (int)round($sx), (int)round($sy), $tw, $th, (int)round($w), (int)round($h));
+  return $t;
+}
+
+// Foto completa dentro del marco; lo que sobra se rellena con la misma foto difuminada y oscurecida (d), blanco (b) o negro (n).
+function relleno_gd(GdImage $img, float $razon, string $modo, int $maxW): GdImage {
+  $W = imagesx($img); $H = imagesy($img);
+  $tw = (int)min($maxW, max($W, round($H * $razon))); $th = (int)round($tw / $razon);
+  $t = imagecreatetruecolor($tw, $th);
+  if ($modo === 'd') {
+    // Difuminado barato y parejo: se encoge mucho, se suaviza y se vuelve a estirar a cover.
+    [$cw, $ch] = $W / $H > $razon ? [$H * $razon, $H] : [$W, $W / $razon];
+    $chica = imagecreatetruecolor(24, (int)max(1, round(24 / $razon)));
+    imagecopyresampled($chica, $img, 0, 0, (int)round(($W - $cw) / 2), (int)round(($H - $ch) / 2), imagesx($chica), imagesy($chica), (int)round($cw), (int)round($ch));
+    // Se agranda en dos pasos con más suavizado en medio, para que no queden cuadros.
+    $media = imagecreatetruecolor(160, (int)max(1, round(160 / $razon)));
+    imagecopyresampled($media, $chica, 0, 0, 0, 0, imagesx($media), imagesy($media), imagesx($chica), imagesy($chica));
+    for ($i = 0; $i < 12; $i++) imagefilter($media, IMG_FILTER_GAUSSIAN_BLUR);
+    imagefilter($media, IMG_FILTER_BRIGHTNESS, -40);
+    imagecopyresampled($t, $media, 0, 0, 0, 0, $tw, $th, imagesx($media), imagesy($media));
+  } else imagefill($t, 0, 0, $modo === 'b' ? imagecolorallocate($t, 255, 255, 255) : imagecolorallocate($t, 14, 11, 9));
+  $k = min($tw / $W, $th / $H);
+  $dw = (int)round($W * $k); $dh = (int)round($H * $k);
+  imagecopyresampled($t, $img, (int)(($tw - $dw) / 2), (int)(($th - $dh) / 2), 0, 0, $dw, $dh, $W, $H);
   return $t;
 }
 

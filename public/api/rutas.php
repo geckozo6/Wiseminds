@@ -98,7 +98,11 @@ if (!empty($parada['spot'])) {
       break;
     case 'principal':
       $deEste();
+      $ya = $pdo->prepare('SELECT principal FROM spot_fotos WHERE id = ?');
+      $ya->execute([$fid]);
+      $eraPrincipal = (int)$ya->fetchColumn();
       hacer_principal($pdo, $sid, $fid);
+      if (!$eraPrincipal) avisar_destacada($pdo, $fid, $yo);
       registrar_accion($pdo, $yo, 'Spot: eligió foto principal', "foto $fid de $donde");
       break;
     case 'autor':
@@ -160,10 +164,14 @@ switch ((string)($d['accion'] ?? '')) {
     $q->execute([(int)($d['foto_id'] ?? 0), ...$spots]);
     $sf = $q->fetch();
     if (!$sf) responder(400, ['ok' => false, 'error' => 'datos']);
+    $antes = $pdo->prepare("SELECT spot_foto_id FROM ruta_fotos WHERE ruta = ? AND parada = ''");
+    $antes->execute([$r]);
+    $eraPortada = (int)$antes->fetchColumn() === (int)$sf['id'];
     $pdo->prepare("INSERT INTO ruta_fotos (ruta, parada, archivo, spot_foto_id, ancho, alto, credito, cliente_id) VALUES (?, '', '', ?, ?, ?, '', NULL)
       ON DUPLICATE KEY UPDATE archivo = '', spot_foto_id = VALUES(spot_foto_id), encuadre = NULL, ancho = VALUES(ancho), alto = VALUES(alto), credito = '', cliente_id = NULL, creado = NOW()")
       ->execute([$r, $sf['id'], $sf['ancho'], $sf['alto']]);
     if ($viejo) $borrar($viejo);
+    if (!$eraPortada) avisar_destacada($pdo, (int)$sf['id'], $yo, ruta_curada($pdo, $r, true) ?: null);
     registrar_accion($pdo, $yo, 'Ruta: eligió portada', "$donde · foto {$sf['id']} de spot");
     break;
   case 'encuadre':

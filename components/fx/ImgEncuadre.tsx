@@ -4,10 +4,12 @@
 // (object-position en % no sirve: «50% 27%» no es «centro en el 27%», y en una foto vertical recortaba cabezas.)
 // La imagen debe llenar su marco con object-fit: cover; con zoom, el contenedor debe tener overflow: hidden.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes } from "react";
-import { leer } from "./Encuadre";
+import { leer, relleno } from "./Encuadre";
 
 export function estiloEncuadre(img: HTMLImageElement, e?: string | null): CSSProperties | undefined {
   if (!e) return undefined;
+  // Foto completa: entera en el marco; el relleno lo pone el componente detrás (el img se posiciona para quedar encima).
+  if (relleno(e)) return { objectFit: "contain", ...(getComputedStyle(img).position === "static" ? { position: "relative" } : {}) };
   const [x, y, z] = leer(e);
   const W = img.naturalWidth, H = img.naturalHeight, bw = img.clientWidth, bh = img.clientHeight;
   if (!W || !H || !bw || !bh) return undefined;
@@ -34,6 +36,15 @@ export default function ImgEncuadre({ encuadre, style, onLoad, ...resto }: Props
     ro.observe(img);
     return () => ro.disconnect();
   }, [medir, resto.src]);
+  const r = relleno(encuadre);
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-  return <img ref={ref} {...resto} style={{ ...style, ...pos }} onLoad={(ev) => { medir(); onLoad?.(ev); }} />;
+  const img = <img ref={ref} {...resto} style={{ ...style, ...(r ? { objectFit: "contain" } : {}), ...pos }} onLoad={(ev) => { medir(); onLoad?.(ev); }} />;
+  if (!r) return img;
+  return <>
+    <span className="img-relleno" aria-hidden="true" style={{ background: r === "b" ? "#fff" : "#0e0b09" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {r === "d" && <img src={resto.src} alt="" loading="lazy" />}
+    </span>
+    {img}
+  </>;
 }
