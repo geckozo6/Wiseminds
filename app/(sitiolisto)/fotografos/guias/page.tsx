@@ -2,6 +2,7 @@ import CompartirPagina from "@/components/fx/CompartirPagina";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SugerirGuia from "@/components/fx/SugerirGuia";
+import { AvisoEdicionGuias, TarjetasGuia, type Tarjeta } from "@/components/fx/GuiasEditable";
 import { Encabezado, Pie } from "@/components/fx/Marco";
 import { fx } from "@/lib/fotografos";
 import { ciudadesLugares, sesiones } from "@/lib/guias";
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
 
 // Portada de Guías: las fotos mandan. Todas son de spots de la comunidad (Alberto Hernández).
 const img = (f: string) => `/img/guias/${f}.webp`;
-type Tarjeta = { href?: string; titulo: string; texto: string; foto: string; lugar: string; pronto?: boolean };
+// Con foto completa (la que usan las tarjetas administrables).
+const conImg = (l: Tarjeta[]) => l.map((t) => ({ ...t, foto: img(t.foto) }));
 
 const rutas: Tarjeta[] = [
   { titulo: "Barragán y Goeritz", texto: "Las Torres de Satélite, Casa Gilardi, la Cuadra San Cristóbal y la Casa Estudio: qué se puede fotografiar en cada una, a qué hora y con qué permiso.", foto: "torres-satelite", lugar: "Torres de Satélite, Naucalpan", pronto: true },
@@ -53,21 +55,6 @@ const pronto: Tarjeta[] = [
   { titulo: "Maestros de la fotografía mexicana", texto: "Manuel y Lola Álvarez Bravo, Graciela Iturbide, Héctor García, Metinides: su estilo, qué aprender y dónde ver su obra.", foto: "edificio-esmeralda", lugar: "Museo del Estanquillo, CDMX", pronto: true },
 ];
 
-function Foto({ t }: { t: Tarjeta }) {
-  const cuerpo = (
-    <>
-      <img src={img(t.foto)} alt={t.lugar} loading="lazy" />
-      <div className="fx-gl-capa">
-        {t.pronto && <span className="fx-gl-pronto">En preparación</span>}
-        <strong>{t.titulo}</strong>
-        <span>{t.texto}</span>
-      </div>
-      <small className="fx-gl-lugar">{t.lugar}</small>
-    </>
-  );
-  return t.href && !t.pronto ? <Link href={t.href} className="fx-gl-foto">{cuerpo}</Link> : <div className="fx-gl-foto" aria-disabled>{cuerpo}</div>;
-}
-
 export default function Page() {
   const conFoto = ciudadesLugares.filter((c) => fotoCiudad[c.slug]);
   const sinFoto = ciudadesLugares.filter((c) => !fotoCiudad[c.slug]);
@@ -91,41 +78,39 @@ export default function Page() {
         </section>
 
         <div className="fx-wrap">
+          <AvisoEdicionGuias />
           <section id="rutas" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Rutas</p><h2 className="fx-h2">Un día, <em>una idea</em>, varios spots</h2><p className="fx-muted">Recorridos por arquitecto, época o estilo, con cada parada en el mapa y la mejor hora para cada una.</p></header>
-            <div className="fx-gl-rutas">{rutas.map((t) => <Foto key={t.titulo} t={t} />)}</div>
+            <TarjetasGuia seccion="rutas" clase="fx-gl-rutas" inicial={conImg(rutas)} />
             <p className="fx-gl-masrutas"><Link href="/fotografos/rutas/" className="fx-gl-todas">Ver todas las rutas: CDMX, Guanajuato, Morelia, Puebla y Hidalgo →</Link></p>
           </section>
 
           <section id="lugares" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Lugares</p><h2 className="fx-h2">Dónde tomar fotos <em>en cada ciudad</em></h2><p className="fx-muted">Los spots que comparte la comunidad, ciudad por ciudad, con fotos reales, luz, acceso y cómo llegar.</p></header>
-            <div className="fx-gl-ciudades">
-              {conFoto.map((c) => <Foto key={c.slug} t={{ href: `/fotografos/lugares-para-fotos/${c.slug}/`, titulo: c.nombre, texto: "Ver los spots", foto: fotoCiudad[c.slug][0], lugar: fotoCiudad[c.slug][1] }} />)}
+            <TarjetasGuia seccion="ciudades" clase="fx-gl-ciudades" inicial={conImg(conFoto.map((c) => ({ href: `/fotografos/lugares-para-fotos/${c.slug}/`, titulo: c.nombre, texto: "Ver los spots", foto: fotoCiudad[c.slug][0], lugar: fotoCiudad[c.slug][1] })))} extra={
               <div className="fx-gl-otras">
                 <strong>Y más ciudades</strong>
                 <p>{sinFoto.map((c, i) => <span key={c.slug}>{i > 0 && " · "}<Link href={`/fotografos/lugares-para-fotos/${c.slug}/`}>{c.nombre}</Link></span>)}</p>
                 <Link href="/fotografos/lugares-para-fotos/" className="fx-gl-todas">Ver todas las ciudades →</Link>
               </div>
-            </div>
+            } />
             <h3 className="fx-h3 fx-gl-sub">Por tipo de sesión</h3>
-            <div className="fx-gl-sesiones">
-              {sesiones.map((x) => fotoSesion[x.slug] && <Foto key={x.slug} t={{ href: `/fotografos/lugares-para-sesion-de-fotos/${x.slug}/`, titulo: x.nombre, texto: "Lugares para la sesión", foto: fotoSesion[x.slug][0], lugar: fotoSesion[x.slug][1] }} />)}
-            </div>
+            <TarjetasGuia seccion="sesiones" clase="fx-gl-sesiones" inicial={conImg(sesiones.filter((x) => fotoSesion[x.slug]).map((x) => ({ href: `/fotografos/lugares-para-sesion-de-fotos/${x.slug}/`, titulo: x.nombre, texto: "Lugares para la sesión", foto: fotoSesion[x.slug][0], lugar: fotoSesion[x.slug][1] })))} />
           </section>
 
           <section id="luz" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Luz y cielo</p><h2 className="fx-h2">Llega <em>cuando pega la luz</em></h2><p className="fx-muted">Herramientas con los datos de tu ciudad, calculados al momento.</p></header>
-            <div className="fx-gl-tres">{luz.map((t) => <Foto key={t.titulo} t={t} />)}</div>
+            <TarjetasGuia seccion="luz" clase="fx-gl-tres" inicial={conImg(luz)} />
           </section>
 
           <section id="antes" className="fx-gl-sec">
             <header><p className="fx-eyebrow">Antes de salir</p><h2 className="fx-h2">Que nadie <em>te pare la sesión</em></h2></header>
-            <div className="fx-gl-tres">{antes.map((t) => <Foto key={t.titulo} t={t} />)}</div>
+            <TarjetasGuia seccion="antes" clase="fx-gl-tres" inicial={conImg(antes)} />
           </section>
 
           <section id="pronto" className="fx-gl-sec">
             <header><p className="fx-eyebrow">En preparación</p><h2 className="fx-h2">Técnicas <em>y maestros</em></h2><p className="fx-muted">Lo siguiente que vamos a publicar. Si quieres que empecemos por algo, dinos abajo.</p></header>
-            <div className="fx-gl-dos">{pronto.map((t) => <Foto key={t.titulo} t={t} />)}</div>
+            <TarjetasGuia seccion="pronto" clase="fx-gl-dos" inicial={conImg(pronto)} />
           </section>
 
           <section className="fx-gl-sec" id="sugerir">

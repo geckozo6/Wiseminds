@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '34';
+  $VERSION = '35';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -459,6 +459,56 @@ function migrar(PDO $pdo): void {
     bytes INT UNSIGNED NOT NULL, huella CHAR(64) NOT NULL, exif TEXT NULL, alertas VARCHAR(300) NOT NULL DEFAULT '',
     estado VARCHAR(12) NOT NULL DEFAULT 'revision', motivo VARCHAR(300) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     revisado DATETIME NULL, KEY (cliente_id), KEY (estado), KEY (huella)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v35: la página de Guías administrable (tarjetas por sección: texto, foto, liga, visible y orden) y textos sueltos
+  // de las guías (por ejemplo, la intro y los consejos de cada tipo de sesión). Arranca con lo que estaba fijo en el sitio.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS guia_tarjetas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, seccion VARCHAR(20) NOT NULL, titulo VARCHAR(120) NOT NULL,
+    texto VARCHAR(400) NOT NULL DEFAULT '', href VARCHAR(200) NOT NULL DEFAULT '', foto VARCHAR(120) NOT NULL DEFAULT '', lugar VARCHAR(120) NOT NULL DEFAULT '',
+    pronto TINYINT(1) NOT NULL DEFAULT 0, visible TINYINT(1) NOT NULL DEFAULT 1, orden INT NOT NULL DEFAULT 0, actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY (seccion, orden)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS guia_textos (clave VARCHAR(120) NOT NULL PRIMARY KEY, valor TEXT NOT NULL, actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)
+    ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  if (!(int)$pdo->query('SELECT COUNT(*) FROM guia_tarjetas')->fetchColumn()) {
+    $q = $pdo->prepare('INSERT INTO guia_tarjetas (seccion, titulo, texto, href, foto, lugar, pronto, orden) VALUES (?,?,?,?,?,?,?,?)');
+    $g = fn($f) => "/img/guias/$f.webp";
+    $semilla = [
+      'rutas' => [
+        ['Barragán y Goeritz', 'Las Torres de Satélite, Casa Gilardi, la Cuadra San Cristóbal y la Casa Estudio: qué se puede fotografiar en cada una, a qué hora y con qué permiso.', '', 'torres-satelite', 'Torres de Satélite, Naucalpan', 1],
+        ['Arquitectura contemporánea en CDMX', 'Concreto, cristal y luz cenital: la Biblioteca Vasconcelos, el Anahuacalli, la Torre Insignia y más, en un día.', '', 'vasconcelos-2', 'Biblioteca Vasconcelos, CDMX', 1],
+        ['Palacios del Centro Histórico', 'Escaleras, patios y bóvedas del MUNAL, Bellas Artes y los palacios virreinales, con la ruta a pie y los horarios.', '/fotografos/rutas/centro-historico-cdmx/', 'munal-escalera', 'Museo Nacional de Arte, CDMX', 0],
+      ],
+      'ciudades' => [
+        ['Ciudad de México', 'Ver los spots', '/fotografos/lugares-para-fotos/ciudad-de-mexico/', 'bellas-artes-1', 'Palacio de Bellas Artes', 0],
+        ['Puerto Vallarta', 'Ver los spots', '/fotografos/lugares-para-fotos/puerto-vallarta/', 'muelle-los-muertos', 'Muelle de Playa Los Muertos', 0],
+        ['Guanajuato', 'Ver los spots', '/fotografos/lugares-para-fotos/guanajuato/', 'basilica-guanajuato', 'Basílica de Guanajuato', 0],
+        ['Zacatlán', 'Ver los spots', '/fotografos/lugares-para-fotos/zacatlan/', 'reloj-floral-zacatlan', 'Reloj floral', 0],
+        ['Toluca', 'Ver los spots', '/fotografos/lugares-para-fotos/toluca/', 'kiosco-toluca', 'Plaza González Arratia', 0],
+        ['Guadalajara', 'Ver los spots', '/fotografos/lugares-para-fotos/guadalajara/', 'puente-matute-remus', 'Puente Matute Remus', 0],
+        ['Oaxaca', 'Ver los spots', '/fotografos/lugares-para-fotos/oaxaca/', 'teatro-macedonio', 'Teatro Macedonio Alcalá', 0],
+      ],
+      'sesiones' => [
+        ['XV años', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/xv-anos/', 'castillo-chapultepec', 'Castillo de Chapultepec', 0],
+        ['Preboda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/preboda/', 'santa-maria-regla', 'Ex Hacienda de Santa María Regla', 0],
+        ['Boda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/boda/', 'ex-convento-churubusco', 'Ex Convento de Churubusco', 0],
+        ['Familia', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/familia/', 'anahuacalli-1', 'Museo Anahuacalli', 0],
+        ['Retrato y moda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/retrato/', 'casa-wabi-1', 'Casa Wabi, Oaxaca', 0],
+      ],
+      'luz' => [
+        ['Hora dorada hoy', 'A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días.', '/fotografos/hora-dorada/', 'carcamo-dolores', 'Cárcamo de Dolores, CDMX', 0],
+        ['Fase lunar', 'Cómo está la luna, a qué hora sale y las próximas llenas y nuevas.', '/fotografos/fase-lunar/', 'reloj-floral-zacatlan', 'Reloj floral, Zacatlán', 0],
+        ['Vía Láctea', 'Qué noches del mes se ve el núcleo sin luna, y a qué hora.', '/fotografos/via-lactea/', 'laguna-chignahuapan', 'Laguna de Chignahuapan, Puebla', 0],
+      ],
+      'antes' => [
+        ['Permisos para fotografiar', 'INAH, museos, parques y calles: cuándo se pide permiso, a quién y cuánto cuesta.', '/fotografos/guias/permisos-para-fotografiar/', 'munal-patio', 'Patio del MUNAL, CDMX', 0],
+        ['Volar dron en México', 'La NOM-107, dónde sí y dónde no, y cómo transportarlo.', '/fotografos/guias/drones-en-mexico/', 'tuliman-2', 'Cascadas de Tulimán, Puebla', 0],
+        ['Qué fotografiar cada mes', 'Fiestas, temporadas y cielo, mes por mes. Está en Escena.', '/fotografos/calendario-fotografico/', 'calvario-metepec', 'El Calvario de Metepec', 0],
+      ],
+      'pronto' => [
+        ['Técnicas', 'Líneas verticales en arquitectura, larga exposición, composición, retrato con luz natural: explicadas con fotos hechas en México.', '', 'vasconcelos-3', 'Biblioteca Vasconcelos, CDMX', 1],
+        ['Maestros de la fotografía mexicana', 'Manuel y Lola Álvarez Bravo, Graciela Iturbide, Héctor García, Metinides: su estilo, qué aprender y dónde ver su obra.', '', 'edificio-esmeralda', 'Museo del Estanquillo, CDMX', 1],
+      ],
+    ];
+    foreach ($semilla as $sec => $ts) foreach ($ts as $i => $t) $q->execute([$sec, $t[0], $t[1], $t[2], $g($t[3]), $t[4], $t[5], $i]);
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -820,7 +870,7 @@ function dir_fotos(int $cliente): string {
 // Datos públicos del perfil a partir del registro del cliente.
 function perfil(array $c): array {
   $d = json_decode((string)($c['datos'] ?? ''), true) ?: [];
-  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla', 'venta', 'margen', 'listo'];
+  $campos = ['nombre', 'especialidad', 'ciudad', 'frase', 'descripcion', 'precio', 'anticipo', 'instagram', 'whatsapp', 'plantilla', 'venta', 'margen', 'listo', 'ocultos'];
   $p = [];
   foreach ($campos as $k) $p[$k] = (string)($d[$k] ?? '');
   $p['nombre'] = $p['nombre'] ?: (string)($c['nombre'] ?? '');
@@ -1660,7 +1710,7 @@ function miniatura_spot(string $archivo, ?string $encuadre): bool {
 }
 
 // Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
-const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas'];
+const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas', 'guias'];
 function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
   if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
@@ -1691,6 +1741,14 @@ function hero_publica(array $h): array {
   return ['url' => str_starts_with((string)$h['archivo'], '/') ? (string)$h['archivo'] : url_imagen('hero', (string)$h['archivo']),
     'lugar' => (string)$h['lugar'], 'hora' => (string)$h['hora'], 'alt' => (string)$h['alt'], 'enfoque' => (string)$h['enfoque'],
     'spot' => (string)($h['spot'] ?? '')];
+}
+// Tarjeta de la página de Guías tal como la ve el sitio. Las del sitio traen su ruta; las subidas, solo el nombre del archivo.
+const SECCIONES_GUIA = ['rutas', 'ciudades', 'sesiones', 'luz', 'antes', 'pronto'];
+function guia_tarjeta(array $t, bool $equipo = false): array {
+  $f = (string)$t['foto'];
+  return ['id' => (int)$t['id'], 'seccion' => $t['seccion'], 'titulo' => $t['titulo'], 'texto' => $t['texto'], 'href' => $t['href'],
+    'foto' => $f === '' ? '' : (str_starts_with($f, '/') ? $f : url_imagen('guias', $f)), 'lugar' => $t['lugar'], 'pronto' => (bool)$t['pronto']]
+    + ($equipo ? ['visible' => (bool)$t['visible']] : []);
 }
 function url_imagen(string $carpeta, string $nombre): string {
   return '/api/img.php?c=' . $carpeta . '&f=' . $nombre;

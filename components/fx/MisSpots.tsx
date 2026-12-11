@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import TusDerechos from "./TusDerechos";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { accesos, categorias, entidades, errSpot, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
 import CompletarSpot from "./CompletarSpot";
@@ -28,20 +28,25 @@ async function mandar(campos: Record<string, string | Blob>): Promise<{ ok: bool
 // Pestaña del panel: los spots que propuso la persona y sus fotos. Cada quien ordena, sube y borra solo lo suyo.
 export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean }) {
   const [datos, setDatos] = useState<Datos | null>(null);
-  const [form, setForm] = useState(abrirForm);
+  // Izquierda: el formulario (spot nuevo, o el que elijas de la lista para editarlo). Derecha: tu lista con filtros.
+  const [sel, setSel] = useState<number | null>(null);
+  const [nuevo, setNuevo] = useState(0);
+  const izq = useRef<HTMLDivElement>(null);
   const [aviso, setAviso] = useState("");
   // Con muchos spots: buscar por nombre o lugar y filtrar por estado (aplica a la lista y a tus fotos).
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<"todos" | "publicado" | "revision" | "sinfotos">("todos");
-  // Las fotos de cada spot se editan dentro de su renglón (se despliega); la lista va por páginas.
-  const [abiertos, setAbiertos] = useState<Set<number>>(new Set());
   const [pag, setPag] = useState(1);
   const [porPag, setPorPag] = useState(12);
   const [pagOtros, setPagOtros] = useState(1);
   const [porPagOtros, setPorPagOtros] = useState(12);
   const celular = useCelular();
   useEffect(() => setPag(1), [q, filtro]);
-  const alternar = (id: number) => setAbiertos((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const elegir = (id: number | null) => {
+    setSel(id); if (id === null) setNuevo((n) => n + 1);
+    requestAnimationFrame(() => { const el = izq.current; const t = el?.getBoundingClientRect().top ?? 0; if (el && (t < 60 || t > innerHeight * .6)) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  };
+  useEffect(() => { if (abrirForm) setSel(null); }, [abrirForm]);
   const cargar = async () => {
     const r = await fetch("/api/mis-spots.php", { credentials: "same-origin" }).catch(() => null);
     setDatos(r?.ok ? await r.json() : { spots: [], fotos: [] });
@@ -58,13 +63,6 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
     if (ok && j) setDatos(j); else alert("No se pudo cambiar.");
   };
   if (!datos) return <p className="fx-muted">Cargando…</p>;
-
-  if (form) return (
-    <div className="fx-mis-spots">
-      <div className="fx-fila-entre"><h2 className="fx-h3">Proponer un spot</h2><button className="fx-btn fx-btn-ghost" onClick={() => setForm(false)}>Cancelar</button></div>
-      <AgregarSpot alTerminar={() => { setForm(false); setAviso("¡Gracias! Lo revisamos y te avisamos por correo cuando esté en el mapa."); cargar(); }} />
-    </div>
-  );
 
   // Fotos agrupadas por spot; los spots propios salen aunque aún no tengan fotos tuyas.
   const grupos = new Map<number, { nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[] }>();
@@ -93,7 +91,10 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   const otros = [...grupos.entries()].filter(([id, g]) => !propios.has(id) && busca(g.nombre));
   const paginaOtros = celular ? otros.slice(0, pagOtros * porPagOtros) : otros.slice((pagOtros - 1) * porPagOtros, pagOtros * porPagOtros);
   const pendientes = datos.fotos.filter((f) => f.estado === "pendiente");
-  const muchos = datos.spots.length > 5;
+
+  const elegido = sel !== null ? datos.spots.find((x) => x.id === sel) ?? null : null;
+  const gSel = elegido ? grupos.get(elegido.id) : undefined;
+  const pubSel = elegido?.estado === "publicado";
 
   return (
     <div className="fx-mis-spots">
@@ -102,83 +103,93 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
           <h2 className="fx-h3">Tus spots</h2>
           <p className="fx-muted">Comparte lugares buenos para fotografiar. Salen en el <Link href="/fotografos/spots/">mapa de spots</Link> con tu nombre (o como anónimo, si lo prefieres) y tus fotos.</p>
         </div>
-        <button className="fx-btn fx-btn-accent" onClick={() => setForm(true)}>+ Proponer un spot</button>
       </div>
       {aviso && <p className="fx-ok" role="status">{aviso}</p>}
-      {muchos && (
-        <div className="fx-mis-filtros">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o ciudad" aria-label="Buscar en tus spots" />
-          <div className="fx-chips" role="group" aria-label="Filtrar por estado">
-            {([["todos", "Todos"], ["publicado", "Publicados"], ["revision", "En revisión"], ["sinfotos", "Sin fotos"]] as const).map(([k, t]) => (
-              <button key={k} type="button" className={filtro === k ? "is-on" : ""} onClick={() => setFiltro(k)}>{t} <span>{conteo(k)}</span></button>
-            ))}
-          </div>
-        </div>
-      )}
       {pendientes.length > 0 && <p className="fx-pendientes">Tienes <b>{pendientes.length} foto(s) en revisión</b>: normalmente se revisan en {datos.revision ?? "menos de 48 horas"} y te avisamos por correo cuando se publiquen. Mientras, puedes ajustar su miniatura o borrarlas.</p>}
       {rechazadas.length > 0 && <FotosNoPublicadas fotos={rechazadas} alCambiar={setDatos} />}
-      {datos.spots.length === 0 ? (
-        <p className="fx-empty">Todavía no propones ninguno.</p>
-      ) : (
-        <ul className="fx-spot-lista">
-          {visibles.length === 0 && <li className="fx-muted">Ninguno coincide. <button type="button" className="fx-link-btn" onClick={() => { setQ(""); setFiltro("todos"); }}>Ver todos</button></li>}
-          {pagina.map((s) => {
-            const fotos = (s.fotos as SpotFoto[]) ?? [];
-            const g = grupos.get(s.id), abierto = abiertos.has(s.id);
-            const enRevision = g ? g.fotos.filter((f) => f.estado === "pendiente").length : 0;
-            // Todo el renglón abre su editor: datos, fotos, pin y opciones, en un solo lugar.
-            const pub = s.estado === "publicado";
-            const sub = [[s.ciudad, s.entidad].filter(Boolean).join(", "), g ? `${g.fotos.length} foto${g.fotos.length === 1 ? "" : "s"} tuya${g.fotos.length === 1 ? "" : "s"}` : `${fotos.length} foto(s)`, enRevision ? `${enRevision} en revisión` : ""].filter(Boolean).join(" · ");
-            return (
-              <li key={s.id} className={`fx-ms-item${abierto ? " is-abierto" : ""}`}>
-                <button type="button" className="fx-ms-fila" aria-expanded={abierto} aria-controls={`spot-${s.id}`} onClick={() => alternar(s.id)}>
-                  {fotos[0] ? <img src={fotos[0].mini} alt="" width={96} height={72} /> : <span className="fx-spot-sinfoto" />}
-                  <span className="fx-ms-txt">
-                    <b>{s.nombre}</b>
-                    <span className="fx-muted fx-small">{sub}</span>
-                    {s.estado === "rechazado" && s.motivo && <span className="fx-small">Motivo: {s.motivo}</span>}
-                  </span>
-                  <span className="fx-ms-der">
-                    <span className={`fx-estado fx-estado-${s.estado}`}>{s.borrarPedido ? "Pediste borrarlo" : etiqueta[s.estado] ?? s.estado}</span>
-                    <span className="fx-ms-editar">{abierto ? "Cerrar" : "Editar"}<i aria-hidden="true" /></span>
-                  </span>
-                </button>
-                {abierto && (
-                  <div className="fx-ms-editor" id={`spot-${s.id}`}>
-                    {pub ? (
-                      <section>
-                        <h3 className="fx-ms-h">Datos del spot <small>Tus cambios se revisan antes de publicarse.</small></h3>
-                        <CompletarSpot spot={s.id} sesion enPanel />
-                      </section>
-                    ) : s.estado === "pendiente" ? (
-                      <section>
-                        <h3 className="fx-ms-h">Datos del spot <small>Aún está en revisión: lo que cambies se guarda directo.</small></h3>
-                        <EditarPendiente s={s} alGuardar={setDatos} />
-                      </section>
-                    ) : null}
-                    {g && (
-                      <section>
-                        <h3 className="fx-ms-h">Tus fotos <small>{g.fotos.length} de {MAX}</small></h3>
-                        <GrupoFotos spotId={s.id} {...g} sinTitulo alCambiar={setDatos} />
-                      </section>
-                    )}
-                    {pub && s.pinAprox && (
-                      <p className="fx-ms-pin">El pin de este lugar es aproximado. <Link href={`/fotografos/spots/${s.slug}/#corregir`}>Ponerlo en el lugar exacto →</Link></p>
-                    )}
-                    <div className="fx-ms-pie">
-                      <label className="fx-check fx-small"><input type="checkbox" checked={!!s.anonimo} onChange={(e) => anonimo(s, e.target.checked)} /> Mostrar como anónimo</label>
-                      {pub && <Link href={`/fotografos/spots/${s.slug}/`} target="_blank" className="fx-small">Verlo en el mapa ↗</Link>}
-                      {s.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
-                        : ["publicado", "pendiente"].includes(s.estado) && <button className="fx-link fx-ms-borrar" onClick={() => pedirBorrar(s)}>Pedir que se borre</button>}
-                    </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <Paginacion total={visibles.length} pagina={pag} porPagina={porPag} alCambiar={setPag} alCambiarTam={(n) => { setPorPag(n); setPag(1); }} cosa="spots" acumula={celular} />
+
+      <div className="fx-ms-dos">
+        <div className="fx-ms-izq" ref={izq}>
+          {elegido ? (
+            <div className="fx-ms-editor" key={elegido.id}>
+              <div className="fx-ms-editor-cabeza">
+                {((elegido.fotos as SpotFoto[]) ?? [])[0] ? <img src={((elegido.fotos as SpotFoto[]) ?? [])[0].mini} alt="" /> : <span className="fx-spot-sinfoto" />}
+                <div><p className="fx-pr-eyebrow">Editando</p><h3>{elegido.nombre}</h3><span className={`fx-estado fx-estado-${elegido.estado}`}>{elegido.borrarPedido ? "Pediste borrarlo" : etiqueta[elegido.estado] ?? elegido.estado}</span></div>
+                <button type="button" className="fx-btn fx-btn-ghost fx-btn-chico" onClick={() => elegir(null)}>＋ Nuevo spot</button>
+              </div>
+              {pubSel ? (
+                <section>
+                  <h3 className="fx-ms-h">Datos del spot <small>Tus cambios se revisan antes de publicarse.</small></h3>
+                  <CompletarSpot spot={elegido.id} sesion enPanel />
+                </section>
+              ) : elegido.estado === "pendiente" ? (
+                <section>
+                  <h3 className="fx-ms-h">Datos del spot <small>Aún está en revisión: lo que cambies se guarda directo.</small></h3>
+                  <EditarPendiente s={elegido} alGuardar={setDatos} />
+                </section>
+              ) : elegido.motivo ? <p className="fx-small">Motivo: {elegido.motivo}</p> : null}
+              {gSel && (
+                <section>
+                  <h3 className="fx-ms-h">Tus fotos <small>{gSel.fotos.length} de {MAX}</small></h3>
+                  <GrupoFotos spotId={elegido.id} {...gSel} sinTitulo alCambiar={setDatos} />
+                </section>
+              )}
+              {pubSel && elegido.pinAprox && (
+                <p className="fx-ms-pin">El pin de este lugar es aproximado. <Link href={`/fotografos/spots/${elegido.slug}/#corregir`}>Ponerlo en el lugar exacto →</Link></p>
+              )}
+              <div className="fx-ms-pie">
+                <label className="fx-check fx-small"><input type="checkbox" checked={!!elegido.anonimo} onChange={(e) => anonimo(elegido, e.target.checked)} /> Mostrar como anónimo</label>
+                {pubSel && <Link href={`/fotografos/spots/${elegido.slug}/`} target="_blank" className="fx-small">Verlo en el mapa ↗</Link>}
+                {elegido.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
+                  : ["publicado", "pendiente"].includes(elegido.estado) && <button className="fx-link fx-ms-borrar" onClick={() => pedirBorrar(elegido)}>Pedir que se borre</button>}
+              </div>
+            </div>
+          ) : (
+            <div className="fx-ms-editor fx-ms-nuevo">
+              <div className="fx-ms-editor-cabeza"><div><p className="fx-pr-eyebrow">Nuevo spot</p><h3>Comparte un lugar para fotografiar</h3><small className="fx-muted">{datos.spots.length ? "Para editar uno tuyo, elígelo en la lista." : "Con una foto tuya, la ubicación y un par de tips basta."}</small></div></div>
+              <AgregarSpot key={nuevo} alTerminar={() => { setNuevo((n) => n + 1); setAviso("¡Gracias! Lo revisamos y te avisamos por correo cuando esté en el mapa."); cargar(); }} />
+            </div>
+          )}
+        </div>
+
+        <aside className="fx-ms-der-col" aria-label="Tu lista de spots">
+          <div className="fx-fila-entre"><b>Tu lista <span className="fx-muted">({datos.spots.length})</span></b>{elegido && <button type="button" className="fx-link" onClick={() => elegir(null)}>＋ Nuevo</button>}</div>
+          {datos.spots.length > 1 && (
+            <div className="fx-mis-filtros">
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o ciudad" aria-label="Buscar en tus spots" />
+              <div className="fx-chips" role="group" aria-label="Filtrar por estado">
+                {([["todos", "Todos"], ["publicado", "Publicados"], ["revision", "En revisión"], ["sinfotos", "Sin fotos"]] as const).map(([k, t]) => (
+                  <button key={k} type="button" className={filtro === k ? "is-on" : ""} onClick={() => setFiltro(k)}>{t} <span>{conteo(k)}</span></button>
+                ))}
+              </div>
+            </div>
+          )}
+          {datos.spots.length === 0 ? (
+            <p className="fx-empty">Todavía no compartes ninguno. Tu primer spot empieza a la izquierda.</p>
+          ) : (
+            <ul className="fx-ms-lista">
+              {visibles.length === 0 && <li className="fx-muted">Ninguno coincide. <button type="button" className="fx-link-btn" onClick={() => { setQ(""); setFiltro("todos"); }}>Ver todos</button></li>}
+              {pagina.map((s) => {
+                const fotos = (s.fotos as SpotFoto[]) ?? [];
+                const g = grupos.get(s.id);
+                const enRevision = g ? g.fotos.filter((f) => f.estado === "pendiente").length : 0;
+                const sub = [[s.ciudad, s.entidad].filter(Boolean).join(", "), g ? `${g.fotos.length} foto${g.fotos.length === 1 ? "" : "s"}` : `${fotos.length} foto(s)`, enRevision ? `${enRevision} en revisión` : ""].filter(Boolean).join(" · ");
+                return (
+                  <li key={s.id}>
+                    <button type="button" className={`fx-ms-fila${sel === s.id ? " is-sel" : ""}`} aria-pressed={sel === s.id} onClick={() => elegir(s.id)}>
+                      {fotos[0] ? <img src={fotos[0].mini} alt="" width={72} height={54} /> : <span className="fx-spot-sinfoto" />}
+                      <span className="fx-ms-txt"><b>{s.nombre}</b><span className="fx-muted fx-small">{sub}</span></span>
+                      <span className={`fx-estado fx-estado-${s.estado}`}>{s.borrarPedido ? "Borrar" : etiqueta[s.estado] ?? s.estado}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Paginacion total={visibles.length} pagina={pag} porPagina={porPag} alCambiar={setPag} alCambiarTam={(n) => { setPorPag(n); setPag(1); }} cosa="spots" acumula={celular} />
+        </aside>
+      </div>
+
       <Guardados />
       {otros.length > 0 && (
         <details className="fx-fotos-otros">

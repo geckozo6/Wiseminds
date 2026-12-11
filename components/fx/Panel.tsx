@@ -225,7 +225,20 @@ function MiPagina({ yo, setYo, abrir }: { yo: Yo; setYo: (y: Yo) => void; abrir:
   const [aviso, setAviso] = useState("");
   const [cel, setCel] = useState(false);
   const primera = useRef(true);
-  useEffect(() => { if (primera.current) { primera.current = false; return; } setRev((r) => r + 1); }, [yo]);
+  // Si el cambio vino de la propia vista previa (editando ahí mismo), no se recarga: ya se ve.
+  const desdeVista = useRef(false);
+  useEffect(() => { if (primera.current) { primera.current = false; return; } if (desdeVista.current) { desdeVista.current = false; return; } setRev((r) => r + 1); }, [yo]);
+  const [editar, setEditar] = useState(true);
+  useEffect(() => {
+    const oir = async (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.data?.tipo !== "wm-pagina") return;
+      const r = await api("yo.php").catch(() => null);
+      const j = r?.ok ? await r.json().catch(() => null) : null;
+      if (j?.perfil) { desdeVista.current = true; setYo({ ...yo, ...j }); }
+    };
+    addEventListener("message", oir);
+    return () => removeEventListener("message", oir);
+  }, [yo, setYo]);
   useEffect(() => { if (abrir) document.getElementById(`mp-${abrir}`)?.scrollIntoView({ block: "start" }); }, [abrir]);
   const pasos = pasosPagina(yo);
   const hechos = pasos.filter(([ok]) => ok).length;
@@ -259,15 +272,16 @@ function MiPagina({ yo, setYo, abrir }: { yo: Yo; setYo: (y: Yo) => void; abrir:
         <div className="fx-mp-barra">
           <em className={`fx-mp-pill${yo.publico ? " is-on" : p.listo ? " is-rev" : ""}`}>{estado}</em>
           <span className="fx-mp-url">wiseminds.mx/f/{p.slug || "tu-nombre"}/</span>
+          <button type="button" className={`fx-mp-editar${editar ? " is-on" : ""}`} aria-pressed={editar} onClick={() => setEditar(!editar)} title="Cambia textos, fotos y secciones directo en tu página">✎ {editar ? "Editando aquí" : "Editar aquí"}</button>
           <span className="fx-mp-device" role="group" aria-label="Ver como">
             <button type="button" aria-pressed={!cel} onClick={() => setCel(false)}>Compu</button>
             <button type="button" aria-pressed={cel} onClick={() => setCel(true)}>Cel</button>
           </span>
-          {p.slug && <a className="fx-mp-abrir" href={yo.publico ? `/f/${p.slug}/` : `/fotografos/perfil/?u=${p.slug}`} target="_blank">Abrir ↗</a>}
+          {p.slug && <a className="fx-mp-abrir" href={`${yo.publico ? `/f/${p.slug}/` : `/fotografos/perfil/?u=${p.slug}`}${yo.publico ? "?" : "&"}editar=1`} target="_blank">Abrir ↗</a>}
         </div>
         <div className={`fx-mp-pantalla${cel ? " is-cel" : ""}`}>
           {p.slug
-            ? <iframe key={`${tpl}-${rev}`} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${p.slug}${tpl ? `&tpl=${tpl}` : ""}`} />
+            ? <iframe key={`${tpl}-${rev}-${editar}`} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${p.slug}${tpl ? `&tpl=${tpl}` : ""}${editar ? "&editar=1" : ""}`} />
             : <p className="fx-empty">Elige la dirección de tu página en <b>Datos</b> para verla aquí.</p>}
         </div>
       </section>

@@ -21,8 +21,35 @@ const LINKS: [string, string][] = [
   ["/fotografos/#renta-tu-espacio", "Renta tu espacio"],
 ];
 
+// A qué sección del menú pertenece cada ruta (para marcar dónde estás).
+const SECCION: [RegExp, string][] = [
+  [/^\/fotografos\/comunidad\//, "/fotografos/comunidad/"],
+  [/^\/fotografos\/(spots|lugares-para-fotos|locaciones)\//, "/fotografos/spots/"],
+  [/^\/fotografos\/rutas\//, "/fotografos/rutas/"],
+  [/^\/fotografos\/(guias|hora-dorada|via-lactea|fase-lunar|lugares-para-sesion-de-fotos)\//, "/fotografos/guias/"],
+  [/^\/fotografos\/(calendario-fotografico|convocatorias|ganadores)\//, "/fotografos/calendario-fotografico/"],
+  [/^\/fotografos\/(empezar|ejemplo|perfil)\//, "/fotografos/#para-fotografos"],
+  [/^\/fotografos\/publicar-locacion\//, "/fotografos/#renta-tu-espacio"],
+  [/^\/fotografos\/cuenta\//, "/fotografos/cuenta/"],
+];
+function useSeccion() {
+  const [s, setS] = useState("");
+  useEffect(() => {
+    const ver = () => {
+      const p = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
+      setS(SECCION.find(([r]) => r.test(p))?.[1] ?? (p === "/fotografos/" && location.hash ? `/fotografos/${location.hash}` : ""));
+    };
+    ver();
+    addEventListener("hashchange", ver); addEventListener("popstate", ver);
+    return () => { removeEventListener("hashchange", ver); removeEventListener("popstate", ver); };
+  }, []);
+  return s;
+}
+
 export function Encabezado({ sobre = false }: { sobre?: boolean }) {
   const abajo = useScroll();
+  const seccion = useSeccion();
+  const activo = (h: string) => (seccion === h ? { "aria-current": "page" as const, className: "is-activo" } : {});
   const [abierto, setAbierto] = useState(false);
   useEffect(() => {
     if (!abierto) return;
@@ -49,10 +76,10 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
       <div className="fx-wrap fx-nav-bar">
         <Link href="/fotografos/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
-          {LINKS.map(([h, t]) => <Link key={h} href={h}>{t}</Link>)}
+          {LINKS.map(([h, t]) => <Link key={h} href={h} {...activo(h)}>{t}</Link>)}
         </nav>
         <Campanita alAbrir={cerrar} />
-        <Link href="/fotografos/cuenta/" className="fx-entrar">Mi panel</Link>
+        <Link href="/fotografos/cuenta/" className={`fx-entrar${seccion === "/fotografos/cuenta/" ? " is-activo" : ""}`} aria-current={seccion === "/fotografos/cuenta/" ? "page" : undefined}>Mi panel</Link>
         <Link href="/fotografos/#unete" className="fx-btn fx-btn-light" onClick={cerrar}>Únete</Link>
         <button type="button" className="fx-menu-btn" aria-expanded={abierto} aria-controls="fx-menu" onClick={() => setAbierto(!abierto)}>
           <span className="fx-menu-ico" aria-hidden="true"><i /><i /><i /></span>
@@ -62,7 +89,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
       {abierto && (
         <nav id="fx-menu" className="fx-menu" aria-label="Menú">
           <div className="fx-wrap">
-            {LINKS.map(([h, t]) => <Link key={h} href={h} onClick={cerrar}>{t}</Link>)}
+            {LINKS.map(([h, t]) => <Link key={h} href={h} onClick={cerrar} {...activo(h)}>{t}</Link>)}
             <Link href="/fotografos/cuenta/" className="fx-menu-panel" onClick={cerrar}>Mi panel →</Link>
           </div>
         </nav>

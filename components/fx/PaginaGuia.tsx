@@ -23,7 +23,7 @@ export const calendario = [
 
 // compartir={false} en páginas que ya traen su propio botón (las rutas curadas).
 export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, compartir = true, fotos, children }: {
-  ruta: { href?: string; nombre: string }[]; eyebrow: string; titulo: ReactNode; lead: string; actual?: string; compartir?: boolean; fotos?: string[]; children: ReactNode;
+  ruta: { href?: string; nombre: string }[]; eyebrow: string; titulo: ReactNode; lead: ReactNode; actual?: string; compartir?: boolean; fotos?: string[]; children: ReactNode;
 }) {
   return (
     <div className="sl sl-fotografos fx">
@@ -35,7 +35,7 @@ export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, compar
             <div>
               <p className="fx-eyebrow">{eyebrow}</p>
               <h1 className="fx-h1">{titulo}</h1>
-              <p className="fx-lead fx-lead-dark">{lead}</p>
+              {typeof lead === "string" ? <p className="fx-lead fx-lead-dark">{lead}</p> : lead}
             </div>
             {compartir && <div className="fx-detail-actions"><CompartirPagina frase={eyebrow.split(" · ")[0]} fotos={fotos} /></div>}
           </div>

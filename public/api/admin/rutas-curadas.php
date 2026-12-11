@@ -6,6 +6,7 @@
 //        accion=estado {id, estado} | orden {ids: [...]} | borrar {id} (admin)
 //        accion=orden {ids: [12, "u:codigo", …]}: un solo orden para las de Hora Dorada (id) y las oficiales de la comunidad (u:codigo)
 //        accion=orden_sitio {valor}: cómo se ordenan en el sitio (ORDEN_RUTAS)
+//        accion=orden_paradas {slug, claves: [...]}: reordena las paradas (desde la página de la ruta, arrastrando)
 // La lista trae también «comunidad»: las oficiales de usuarios y las que piden serlo (se aprueban con api/admin/rutas.php).
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
@@ -120,6 +121,23 @@ if ($accion === 'guardar') {
   paradas_a_spots($pdo, autor_elegido($pdo, $yo, ''));
   fotos_ruta_a_spots($pdo);
   responder(200, ['ok' => true, 'id' => $id, 'slug' => $slug] + $lista());
+}
+
+// Reordenar las paradas desde la propia página de la ruta (arrastrando): mismas paradas, otro orden.
+if ($accion === 'orden_paradas') {
+  $q = $pdo->prepare('SELECT * FROM rutas_curadas WHERE slug = ?');
+  $q->execute([(string)($d['slug'] ?? '')]);
+  $r = $q->fetch();
+  if (!$r) responder(404, ['ok' => false, 'error' => 'ruta']);
+  $paradas = json_decode((string)$r['paradas'], true) ?: [];
+  $porClave = [];
+  foreach ($paradas as $p) $porClave[(string)($p['clave'] ?? clave_parada($p))] = $p;
+  $claves = array_values(array_filter(is_array($d['claves'] ?? null) ? $d['claves'] : [], 'is_string'));
+  if (count($claves) !== count($porClave) || count(array_unique($claves)) !== count($claves) || array_diff($claves, array_keys($porClave))) responder(400, ['ok' => false, 'error' => 'paradas']);
+  $nuevas = array_map(fn($c) => $porClave[$c] + ['clave' => $c], $claves);
+  $pdo->prepare('UPDATE rutas_curadas SET paradas = ?, actualizado = NOW() WHERE id = ?')->execute([json_encode($nuevas, JSON_UNESCAPED_UNICODE), $r['id']]);
+  registrar_accion($pdo, $yo, 'Ruta curada: reordenó paradas', "«{$r['titulo']}» · " . $url($r['slug']));
+  responder(200, ['ok' => true, 'paradas' => $nuevas]);
 }
 
 if ($accion === 'estado') {

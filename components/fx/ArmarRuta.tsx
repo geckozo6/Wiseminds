@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Migas from "./Migas";
+import { useOrdenArrastre } from "./useOrdenArrastre";
 import { km } from "@/lib/horaDorada";
 import { MAX_PARADAS, medirParadas, urlRutaU, type ParadaU } from "@/lib/rutasUsuario";
 import { cargarRutasCuradas } from "@/lib/rutasCuradas";
@@ -95,6 +96,7 @@ export default function ArmarRuta() {
   }, [spots, buscar, paradas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mover = (i: number, d: number) => setParadas((p) => { const n = [...p]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); return n; });
+  const { arrastrando, asa } = useOrdenArrastre((de, a) => setParadas((p) => { const n = [...p]; const [x] = n.splice(de, 1); n.splice(a, 0, x); return n; }));
   const quitar = (i: number) => setParadas((p) => p.filter((_, k) => k !== i));
   const agregar = (s: S) => { if (paradas.length >= MAX_PARADAS) return setMsg(errores.muchas); setParadas((p) => [...p, { id: s.id, nota: "" }]); setBuscar(""); setMsg(""); };
   const nota = (i: number, v: string) => setParadas((p) => p.map((x, k) => (k === i ? { ...x, nota: v } : x)));
@@ -134,10 +136,11 @@ export default function ArmarRuta() {
             <h2 className="fx-h3">Paradas <small className="fx-muted">{paradas.length} de {MAX_PARADAS}</small></h2>
             {faltan.length > 0 && <p className="fx-ar-aviso">Estas paradas de la ruta original todavía no están en el mapa: <b>{faltan.join(", ")}</b>. Si tienes fotos, <Link href="/fotografos/spots/agregar/" target="_blank">dalas de alta</Link> y luego agrégalas aquí.</p>}
             {!elegidas.length && <p className="fx-muted">Todavía no hay paradas. Busca un spot abajo para empezar.</p>}
+            {elegidas.length > 1 && <p className="fx-muted fx-small">Arrastra cada parada desde su número para cambiar el orden.</p>}
             <ol className="fx-ar-lista">
               {elegidas.map((s, i) => (
-                <li key={s.id}>
-                  <span className="fx-rc-num">{i + 1}</span>
+                <li key={s.id} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""}>
+                  <span className="fx-rc-num fx-asa" {...asa(i)} title="Arrastra para cambiar el orden" aria-label={`Arrastra para mover ${s.nombre}`}>{i + 1}</span>
                   {s.mini ? <img src={s.mini} alt="" /> : <span className="fx-ar-sinfoto" />}
                   <div className="fx-ar-info">
                     <b>{s.nombre}</b>{s.estado !== "publicado" && <small className="fx-muted"> · en revisión</small>}

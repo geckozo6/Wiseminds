@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Migas from "./Migas";
 import CompartirRutaU from "./CompartirRutaU";
+import { useOrdenArrastre } from "./useOrdenArrastre";
 import { estadosRuta, ligaMapsParadas, medirParadas, type RutaU } from "@/lib/rutasUsuario";
 import { cargarRutasCuradas, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
@@ -29,6 +30,8 @@ export default function RutaUsuario() {
   const [curadas, setCuradas] = useState<RutaCurada[]>(rutasSemilla);
   useEffect(() => { cargarRutasCuradas().then((d) => setCuradas(d.rutas)); }, []);
   const [msg, setMsg] = useState("");
+  const [orden, setOrden] = useState<RutaU["paradas"] | null>(null);
+  const { arrastrando, asa } = useOrdenArrastre((de, a) => setOrden((o) => { if (!o) return o; const n = [...o]; const [x] = n.splice(de, 1); n.splice(a, 0, x); return n; }));
   const cargar = (c: string, contar = false) =>
     fetch(`/api/rutas-usuario.php?c=${c}${contar ? "&v=1" : ""}`, { credentials: "same-origin" }).then((x) => x.json()).then((j) => setR(j.ok ? j.ruta : null)).catch(() => setR(null));
   useEffect(() => { const c = codigoDeUrl(); if (c) cargar(c, true); else setR(null); }, []);
@@ -39,7 +42,16 @@ export default function RutaUsuario() {
     <div className="fx-empty"><p>No encontramos esta ruta. Puede que su autor la haya borrado.</p><Link href="/fotografos/rutas/" className="fx-btn fx-btn-ghost">Ver todas las rutas</Link></div>
   );
 
-  const p = r.paradas ?? [];
+  const p = orden ?? r.paradas ?? [];
+  const editando = orden !== null;
+  const cambio = editando && orden!.some((x, i) => x.id !== r.paradas?.[i]?.id);
+  const guardarOrden = async () => {
+    setMsg("Guardando…");
+    const j = await fetch("/api/rutas-usuario.php", { method: "POST", credentials: "same-origin", body: new URLSearchParams({ accion: "guardar", codigo: r.codigo, titulo: r.titulo, descripcion: r.descripcion ?? "", base: r.base ?? "", paradas: JSON.stringify(p.map((x) => ({ id: x.id, nota: x.nota ?? "" }))) }) }).then((x) => x.json()).catch(() => null);
+    if (!j?.ok) return setMsg(errores[j?.error] ?? "No se pudo guardar el orden.");
+    setOrden(null); setMsg("Listo ✓ Orden guardado."); cargar(r.codigo);
+  };
+  const mover = (de: number, a: number) => setOrden((o) => { const n = [...(o ?? p)]; const [x] = n.splice(de, 1); n.splice(a, 0, x); return n; });
   const { km, horas, tramos, modo } = medirParadas(p);
   const base = curadas.find((x) => x.slug === r.base);
   const enRevision = p.filter((x) => x.estado !== "publicado").length;
@@ -73,10 +85,18 @@ export default function RutaUsuario() {
           {enRevision > 0 && <p className="fx-small">{enRevision === 1 ? "1 parada está" : `${enRevision} paradas están`} en revisión: solo tú las ves hasta que se aprueben.</p>}
           <div className="fx-ru-botones">
             <Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-btn fx-btn-ghost">Editar</Link>
+            {p.length > 2 && !editando && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { setOrden([...(r.paradas ?? [])]); setMsg(""); }}>⇅ Reordenar paradas</button>}
             {r.estado === "link" && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => accion("oficializar")}>Pedir que sea oficial</button>}
             <button type="button" className="fx-btn fx-btn-ghost" onClick={() => accion("borrar", "¿Borrar esta ruta? Su link deja de funcionar.")}>Borrar</button>
           </div>
           {msg && <p className="fx-small" role="status">{msg}</p>}
+        </div>
+      )}
+      {editando && (
+        <div className="fx-orden-barra is-on" role="status">
+          <span><b>Arrastra las paradas</b> desde su número (o usa ↑ ↓). El mapa se actualiza en vivo.</span>
+          <button type="button" className="fx-link" onClick={() => { setOrden(null); setMsg(""); }}>Cancelar</button>
+          <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" disabled={!cambio} onClick={guardarOrden}>Guardar orden</button>
         </div>
       )}
 
@@ -93,10 +113,11 @@ export default function RutaUsuario() {
       </div>
 
       <div className="fx-rc-cuerpo">
-        <ol className="fx-rc-paradas">
+        <ol className={`fx-rc-paradas${editando ? " is-ordenando" : ""}`}>
           {p.map((x, i) => (
-            <li key={x.id} id={`parada-${i + 1}`}>
-              <span className="fx-rc-num">{i + 1}</span>
+            <li key={x.id} id={`parada-${i + 1}`} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""}>
+              {editando ? <span className="fx-rc-num fx-asa" {...asa(i)} aria-label={`Arrastra para mover ${x.nombre}`}>{i + 1}</span> : <span className="fx-rc-num">{i + 1}</span>}
+              {editando && <span className="fx-orden-flechas"><button type="button" disabled={i === 0} onClick={() => mover(i, i - 1)} aria-label="Subir">↑</button><button type="button" disabled={i === p.length - 1} onClick={() => mover(i, i + 1)} aria-label="Bajar">↓</button></span>}
               <figure className="fx-rc-foto">{x.mini ? <img src={x.mini} alt={x.nombre} loading="lazy" /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}</figure>
               <div className="fx-rc-txt">
                 {x.luz && <p className="fx-rc-momento">{luces[x.luz]}</p>}

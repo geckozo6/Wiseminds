@@ -22,6 +22,9 @@ const errores: Record<string, string> = {
   tipo: "Usa JPG, PNG o WebP.", repetida: "Esa foto ya está en el spot: no se subió otra vez.", sesion: "Tu sesión de admin se venció: vuelve a entrar.", origen: "No se pudo guardar desde aquí.",
 };
 
+// ¿Quien ve es del equipo? (para editar ahí mismo).
+export const useEquipoRuta = () => !!useContext(Ctx)?.admin;
+
 export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; conSpots?: boolean; children: React.ReactNode }) {
   const [fotos, setFotos] = useState<Record<string, Foto>>({});
   const [spotFotos, setSpotFotos] = useState<Record<string, SFoto[]>>({});
