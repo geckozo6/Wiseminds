@@ -132,6 +132,8 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
   const [ajustar, setAjustar] = useState<SpotFoto | null>(null);
   const [firma, setFirma] = useState<{ foto: FotoSpotBo; a: Autoria | null } | null>(null);
   const [autorSpot, setAutorSpot] = useState<Autoria | null | false>(false);
+  // La principal es la marcada o, si no hay, la primera publicada (es la que ya sale primero).
+  const principal = (s.fotos.find((x) => x.principal) ?? s.fotos.find((x) => x.estado === "publicada"))?.id;
   const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, luz: s.luz, acceso: s.acceso, costo: s.costo, descripcion: s.descripcion });
   const [pin, setPin] = useState<[number, number] | null>(s.lat !== null ? [s.lat, s.lng!] : null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -180,14 +182,15 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
               <button className="sl-btn sl-btn-primary" disabled={!autorSpot} onClick={async () => { if (autorSpot && await accion({ accion: "autor_spot", id: s.id, autor: autorSpot.autor || "" })) setAutorSpot(false); }}>Guardar autor</button>
             </div>
           )}
-          <h4 className="bo-sub">Fotos ({s.fotos.length}) · cada una conserva a quien la subió</h4>
+          <h4 className="bo-sub">Fotos ({s.fotos.length}) · la ★ principal sale primero en el mapa, la ficha y las rutas</h4>
           {s.fotos.length > 0 && (
             <div className="bo-spot-mini">
               {s.fotos.map((x) => (
                 <figure key={x.id}>
                   <a href={x.url} target="_blank"><img src={x.mini} alt="" /></a>
-                  <figcaption>{x.autor.nombre}{x.estado === "pendiente" && <b> · pendiente</b>}</figcaption>
+                  <figcaption>{x.id === principal && <b>★ Principal · </b>}{x.autor.nombre}{x.estado === "pendiente" && <b> · pendiente</b>}</figcaption>
                   <div>
+                    {x.id !== principal && x.estado === "publicada" && <button onClick={() => accion({ accion: "principal", id: x.id })}>★ Principal</button>}
                     {x.estado === "pendiente" && <button onClick={() => accion({ accion: "foto", id: x.id, estado: "publicada" })}>Aprobar</button>}
                     <button onClick={() => setAjustar(x)}>Miniatura</button>
                     <button onClick={() => setFirma(firma?.foto.id === x.id ? null : { foto: x, a: null })}>Firma</button>

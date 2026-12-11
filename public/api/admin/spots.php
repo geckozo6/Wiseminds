@@ -150,8 +150,16 @@ if ($accion === 'editar') {
   registrar_accion($pdo, $yo, $ocultar ? 'Spot: ocultó (lo pidió su autor)' : 'Spot: negó solicitud de borrado', "«{$s['nombre']}»");
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
-  $pdo->prepare('UPDATE spot_fotos SET estado = ? WHERE id = ?')->execute([$estado, (int)($d['id'] ?? 0)]);
+  $pdo->prepare("UPDATE spot_fotos SET estado = ?, principal = IF(? = 'rechazada', 0, principal) WHERE id = ?")->execute([$estado, $estado, (int)($d['id'] ?? 0)]);
   registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0));
+} elseif ($accion === 'principal') {
+  // La foto que sale primero en el mapa, en la ficha del spot y en las rutas que lo usan.
+  $q = $pdo->prepare('SELECT f.id, f.spot_id, s.nombre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ?');
+  $q->execute([(int)($d['id'] ?? 0)]);
+  $f = $q->fetch();
+  if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
+  hacer_principal($pdo, (int)$f['spot_id'], (int)$f['id']);
+  registrar_accion($pdo, $yo, 'Spot: eligió foto principal', "foto {$f['id']} de «{$f['nombre']}»");
 } elseif ($accion === 'encuadre') {
   // El admin ajusta la miniatura de cualquier foto (sobre todo las que sube con crédito, que no tienen dueño en el panel).
   $q = $pdo->prepare('SELECT id, archivo FROM spot_fotos WHERE id = ?');

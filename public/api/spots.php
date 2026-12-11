@@ -26,7 +26,7 @@ if ($slug !== '') {
   }
   responder(200, ['ok' => true, 'vistaPrevia' => (bool)$admin, 'spot' => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s), 'fotos' => $fotos, 'personas' => $personas, 'aporte' => $aporte]]);
 }
-$filas = $pdo->query("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada,
+$filas = $pdo->query("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada,
   (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos,
   (SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'fui') AS nfui,
   (SELECT COUNT(*) FROM spot_marcas m WHERE m.spot_id = s.id AND m.tipo = 'quiero') AS nquiero,

@@ -1,10 +1,12 @@
 <?php
 // Rutas armadas a mano (curadas). Viven en la tabla rutas_curadas; las edita el equipo desde el back (admin/rutas-curadas.php).
-// Aquí se sirven al público y se suben sus fotos (una por parada; parada '' es la portada).
+// Aquí se sirven al público y se suben sus fotos. Portada (parada '') y paradas libres: una foto propia de la ruta.
+// Paradas ligadas a un spot: las fotos son las del spot (se suben varias y se elige la principal, que es la misma en la ruta y en el spot).
 //   GET  (sin r)        → rutas publicadas (completas) y la portada de cada una, para el índice y para remezclar.
 //                         El equipo ve también borradores y ocultas.
 //   GET  ?r=slug        → esa ruta, sus fotos y si quien ve es del equipo (puede editar fotos). ?v=1 cuenta la vista.
-//   POST (equipo)       → accion=subir (ruta, parada, foto, autor|credito) | autor (ruta, parada, autor|credito) | quitar (solo admin).
+//   POST (equipo)       → accion=subir (ruta, parada, foto | fotos[], autor|credito) | autor (ruta, parada, [foto_id], autor|credito)
+//                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
@@ -26,7 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $ruta = ruta_curada($pdo, $r, $equipo);
   if (!$ruta) responder(404, ['ok' => false, 'error' => 'no_existe']);
   if (!$equipo && ($_GET['v'] ?? '') === '1') contar_vista_ruta($pdo, $r);
-  responder(200, ['ok' => true, 'admin' => $equipo, 'rol' => $rol, 'ruta' => ruta_curada_publica($ruta, $equipo), 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? [])]);
+  responder(200, ['ok' => true, 'admin' => $equipo, 'rol' => $rol, 'ruta' => ruta_curada_publica($ruta, $equipo), 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? [])]
+    + ['spotFotos' => (object)fotos_spots_de_ruta($pdo, $ruta, $equipo)]);
 }
 
 exigir_post();
@@ -41,6 +44,67 @@ if (!isset($validas[$r]) || ($p !== '' && !in_array($p, $validas[$r], true))) re
 // Autoría: crédito escrito (alguien sin perfil) o un perfil de la comunidad; si no se elige, el de quien sube.
 $credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
 $autor = $credito !== '' ? null : autor_elegido($pdo, $yo, $d['autor'] ?? '');
+$parada = $p === '' ? null : parada_de_ruta($pdo, $r, $p);
+$listo = fn() => responder(200, ['ok' => true, 'admin' => true, 'rol' => $yo['rol'], 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? []),
+  'spotFotos' => (object)fotos_spots_de_ruta($pdo, ruta_curada($pdo, $r, true))]);
+
+// Parada ligada a un spot: todo va a las fotos del spot.
+if (!empty($parada['spot'])) {
+  $q = $pdo->prepare('SELECT id, nombre FROM spots WHERE slug = ?');
+  $q->execute([(string)$parada['spot']]);
+  $s = $q->fetch();
+  if (!$s) responder(400, ['ok' => false, 'error' => 'spot']);
+  $sid = (int)$s['id'];
+  $fid = (int)($d['foto_id'] ?? 0);
+  $deEste = function () use ($pdo, $fid, $sid) {
+    $q = $pdo->prepare('SELECT COUNT(*) FROM spot_fotos WHERE id = ? AND spot_id = ?');
+    $q->execute([$fid, $sid]);
+    if (!(int)$q->fetchColumn()) responder(400, ['ok' => false, 'error' => 'datos']);
+  };
+  $donde = "«{$s['nombre']}» (ruta $r)";
+  switch ((string)($d['accion'] ?? '')) {
+    case 'subir':
+      $a = $_FILES['fotos'] ?? null;
+      $archivos = is_array($a['name'] ?? null)
+        ? array_map(fn($i) => ['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]], array_keys(array_slice($a['name'], 0, 12)))
+        : (isset($_FILES['foto']) ? [$_FILES['foto']] : []);
+      $o = $pdo->prepare('SELECT COALESCE(MAX(orden), -1) + 1 FROM spot_fotos WHERE spot_id = ?');
+      $o->execute([$sid]);
+      $orden = (int)$o->fetchColumn();
+      $ok = 0; $chica = false;
+      foreach ($archivos as $f) {
+        $g = guardar_foto_spot($f);
+        if (!is_array($g)) continue;
+        if ($g[1] < 1000 && $g[2] < 1000) { $chica = true; @unlink(dir_datos() . "/spots/{$g[0]}"); @unlink(dir_datos() . "/spots/{$g[0]}-t"); continue; }
+        $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?)")
+          ->execute([$sid, $autor, $credito ?: null, $g[0], $g[1], $g[2], $orden + $ok]);
+        $ok++;
+      }
+      if (!$ok) responder(400, ['ok' => false, 'error' => $chica ? 'chica' : 'tipo']);
+      registrar_accion($pdo, $yo, 'Spot: subió fotos', "$ok foto(s) a $donde");
+      break;
+    case 'principal':
+      $deEste();
+      hacer_principal($pdo, $sid, $fid);
+      registrar_accion($pdo, $yo, 'Spot: eligió foto principal', "foto $fid de $donde");
+      break;
+    case 'autor':
+    case 'credito':
+      $deEste();
+      $pdo->prepare('UPDATE spot_fotos SET cliente_id = ?, credito = ? WHERE id = ?')->execute([$autor, $credito ?: null, $fid]);
+      registrar_accion($pdo, $yo, 'Foto: cambió autor', "foto $fid de $donde");
+      break;
+    case 'ocultar':
+      $deEste();
+      $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0 WHERE id = ?")->execute([$fid]);
+      registrar_accion($pdo, $yo, 'Foto: ocultó', "foto $fid de $donde");
+      break;
+    default:
+      responder(400, ['ok' => false, 'error' => 'accion']);
+  }
+  $listo();
+}
+
 $actual = $pdo->prepare('SELECT archivo FROM ruta_fotos WHERE ruta = ? AND parada = ?');
 $actual->execute([$r, $p]);
 $viejo = (string)$actual->fetchColumn();
@@ -72,4 +136,4 @@ switch ((string)($d['accion'] ?? '')) {
   default:
     responder(400, ['ok' => false, 'error' => 'accion']);
 }
-responder(200, ['ok' => true, 'admin' => true, 'rol' => $yo['rol'], 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? [])]);
+$listo();

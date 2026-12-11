@@ -100,6 +100,7 @@ if ($accion === 'guardar') {
     $id = (int)$pdo->lastInsertId();
     registrar_accion($pdo, $yo, 'Ruta curada: alta', "«{$r['titulo']}» ($estado) · " . $url($slug));
   }
+  fotos_ruta_a_spots($pdo); // si una parada con foto propia quedó ligada a un spot, su foto pasa al spot
   responder(200, ['ok' => true, 'id' => $id, 'slug' => $slug] + $lista());
 }
 

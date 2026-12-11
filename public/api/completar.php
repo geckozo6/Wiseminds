@@ -7,7 +7,7 @@ $pdo = exigir_db();
 header('Cache-Control: private, no-store');
 
 $sql = "SELECT s.*, (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS nfotos,
-  (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada,
+  (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada,
   (SELECT COUNT(*) FROM spot_propuestas p WHERE p.spot_id = s.id AND p.estado = 'pendiente') AS enrevision,
   (SELECT COALESCE(SUM(v.n),0) FROM spot_vistas v WHERE v.spot_id = s.id AND v.dia >= CURDATE() - INTERVAL 30 DAY) AS nvistas
   FROM spots s WHERE s.estado = 'publicado'";

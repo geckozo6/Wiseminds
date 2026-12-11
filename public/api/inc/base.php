@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '24';
+  $VERSION = '25';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -368,6 +368,12 @@ function migrar(PDO $pdo): void {
       $ins->execute([$r['slug'], $r['titulo'], $r['lugar'], $r['modo'], $r['resumen'], $r['cuando'] ?? '', $r['ojo'] ?? '', json_encode($paradas, JSON_UNESCAPED_UNICODE), $i]);
     }
   }
+  // v25: foto principal del spot (la que sale primero en el mapa, en su ficha y en las rutas). Las fotos que se habían subido a una
+  // parada de ruta ligada a un spot pasan a ser fotos de ese spot (y quedan como su principal): ruta y spot muestran la misma.
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'principal'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN principal TINYINT(1) NOT NULL DEFAULT 0");
+  }
+  fotos_ruta_a_spots($pdo);
   @file_put_contents($marca, $VERSION);
 }
 
@@ -758,11 +764,11 @@ function slug_libre(PDO $pdo, string $nombre): string {
   }
 }
 
-const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, f.encuadre, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, ' . SQL_PAGINA . ' AS pagina_slug,
+const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.estado, f.cliente_id, f.credito, f.orden, f.principal, f.encuadre, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, ' . SQL_PAGINA . ' AS pagina_slug,
   sp.anonimo AS spot_anonimo, sp.cliente_id AS spot_autor
   FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id LEFT JOIN spots sp ON sp.id = f.spot_id';
-// Las fotos se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
-const ORDEN_FOTOS_SPOT = ' ORDER BY (SELECT MIN(f2.id) FROM spot_fotos f2 WHERE f2.spot_id = f.spot_id AND f2.cliente_id <=> f.cliente_id AND f2.credito <=> f.credito), f.orden, f.id';
+// La principal va primero; las demás se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
+const ORDEN_FOTOS_SPOT = ' ORDER BY f.principal DESC, (SELECT MIN(f2.id) FROM spot_fotos f2 WHERE f2.spot_id = f.spot_id AND f2.cliente_id <=> f.cliente_id AND f2.credito <=> f.credito), f.orden, f.id';
 const ANONIMO = 'Un miembro de la comunidad';
 
 // $real: el admin (y la propia persona) ven el nombre real aunque sea anónimo.
@@ -777,6 +783,7 @@ function foto_spot(array $f, bool $real = false): array {
   return [
     'id' => (int)$f['id'], 'url' => '/api/spot-foto.php?f=' . $f['archivo'] . $v, 'mini' => mini_spot($f['archivo'], $f['encuadre'] ?? null, $v),
     'encuadre' => $f['encuadre'] ?? null, 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'estado' => $f['estado'], 'autor' => autor_de($f, $real),
+    'principal' => !empty($f['principal']),
   ];
 }
 
@@ -915,6 +922,65 @@ function fotos_de_rutas(PDO $pdo, ?string $ruta = null, bool $soloPortadas = fal
       'cliente_id' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'texto' => (string)$f['credito'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto']];
   }
   return $r;
+}
+
+// La parada de una ruta curada por su clave (para saber si está ligada a un spot).
+function parada_de_ruta(PDO $pdo, string $ruta, string $clave): ?array {
+  $r = ruta_curada($pdo, $ruta, true);
+  foreach (json_decode((string)($r['paradas'] ?? ''), true) ?: [] as $p) if (clave_parada($p) === $clave) return $p;
+  return null;
+}
+
+// Marca una foto como la principal de su spot (y desmarca las demás).
+function hacer_principal(PDO $pdo, int $spot, int $foto): void {
+  $pdo->prepare('UPDATE spot_fotos SET principal = (id = ?) WHERE spot_id = ?')->execute([$foto, $spot]);
+}
+
+// Fotos de los spots de una ruta curada, para que el equipo elija la principal: clave de parada => [fotos], la principal primero.
+// Al público solo le llega la principal (publicada) de cada spot, con el autor como sale en el sitio.
+function fotos_spots_de_ruta(PDO $pdo, array $ruta, bool $equipo = true): array {
+  $out = [];
+  $q = $pdo->prepare(SQL_FOTO_SPOT . " WHERE sp.slug = ? AND " . ($equipo ? "f.estado <> 'rechazada'" : "f.estado = 'publicada' AND sp.estado = 'publicado'") . ORDEN_FOTOS_SPOT . ($equipo ? '' : ' LIMIT 1'));
+  foreach (json_decode((string)$ruta['paradas'], true) ?: [] as $p) {
+    if (empty($p['spot'])) continue;
+    $q->execute([(string)$p['spot']]);
+    if (!$equipo) { $f = $q->fetch(); if ($f) $out[clave_parada($p)] = [foto_spot($f)]; continue; }
+    $out[clave_parada($p)] = array_map(fn($f) => foto_spot($f, true) + ['spotId' => (int)$f['spot_id'], 'clienteId' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'credito' => (string)$f['credito']], $q->fetchAll());
+  }
+  return $out;
+}
+
+// Pasa a su spot las fotos que se subieron a paradas de ruta ligadas a un spot (y las deja como su principal), para que ruta y
+// spot muestren la misma. Corre al migrar y cada vez que se guarda una ruta (una parada libre pudo ligarse a un spot).
+function fotos_ruta_a_spots(PDO $pdo): int {
+  $dir = dir_datos();
+  if (!is_dir("$dir/spots")) @mkdir("$dir/spots", 0700, true);
+  $spot = $pdo->prepare('SELECT id FROM spots WHERE slug = ?');
+  $foto = $pdo->prepare('SELECT * FROM ruta_fotos WHERE ruta = ? AND parada = ?');
+  $n = 0;
+  foreach ($pdo->query('SELECT slug, paradas FROM rutas_curadas')->fetchAll() as $r) {
+    foreach (json_decode((string)$r['paradas'], true) ?: [] as $p) {
+      if (empty($p['spot'])) continue;
+      $foto->execute([$r['slug'], clave_parada($p)]);
+      $f = $foto->fetch();
+      if (!$f) continue;
+      $spot->execute([(string)$p['spot']]);
+      $sid = (int)$spot->fetchColumn();
+      $img = $sid ? @imagecreatefromstring((string)@file_get_contents("$dir/rutas/{$f['archivo']}")) : false;
+      if (!$img) continue;
+      $W = imagesx($img); $H = imagesy($img); $k = min(1, 2000 / max($W, $H));
+      if ($k < 1) { $m = imagecreatetruecolor((int)round($W * $k), (int)round($H * $k)); imagecopyresampled($m, $img, 0, 0, 0, 0, imagesx($m), imagesy($m), $W, $H); $img = $m; }
+      $nombre = bin2hex(random_bytes(12));
+      if (!guardar_webp($img, "$dir/spots/$nombre") || !miniatura_spot($nombre, null)) continue;
+      $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden) VALUES (?, ?, ?, ?, ?, ?, 'publicada', 0)")
+        ->execute([$sid, $f['cliente_id'], $f['credito'] !== '' ? $f['credito'] : null, $nombre, imagesx($img), imagesy($img)]);
+      hacer_principal($pdo, $sid, (int)$pdo->lastInsertId());
+      $pdo->prepare('DELETE FROM ruta_fotos WHERE id = ?')->execute([$f['id']]);
+      if (preg_match('/^[a-f0-9]{24}$/', (string)$f['archivo'])) @unlink("$dir/rutas/{$f['archivo']}");
+      $n++;
+    }
+  }
+  return $n;
 }
 
 // ── Puente hacia los fotógrafos: ligas verificadas, firma en sus fotos y perfil de comunidad ──
@@ -1217,7 +1283,7 @@ function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = nul
 }
 // Spots favoritos de alguien, en el orden en que los eligió.
 function favoritos_de(PDO $pdo, int $cliente): array {
-  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
+  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada
     FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND m.tipo = 'favorito' AND s.estado = 'publicado' ORDER BY m.creado LIMIT " . MAX_FAVORITOS);
   $q->execute([$cliente]);
   return array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])], $q->fetchAll());

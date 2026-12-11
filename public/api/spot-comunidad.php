@@ -35,7 +35,7 @@ $estado = function (int $spot) use ($pdo, $yo): array {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['guardados'])) {
     if (!$yo) responder(401, ['ok' => false, 'error' => 'sesion']);
-    $q = $pdo->prepare("SELECT s.*, m.tipo, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.orden, f.id LIMIT 1) AS portada
+    $q = $pdo->prepare("SELECT s.*, m.tipo, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada
       FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND m.tipo IN ('quiero', 'fui') AND s.estado = 'publicado' ORDER BY m.creado DESC");
     $q->execute([$yo]);
     $r = ['quiero' => [], 'fui' => []];

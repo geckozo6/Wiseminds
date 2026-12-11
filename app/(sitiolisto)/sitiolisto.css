@@ -362,6 +362,12 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-rf img, .bo-rf-vacia { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #efe9e1; display: block; }
 .bo-rf-cabeza .bo-rf { width: 100%; }
 .bo-rf-nota { width: 220px; margin: 0; font-size: .8rem; }
+.bo-rf-tira { display: flex; flex-wrap: wrap; gap: 4px; }
+.bo-rf-tira button { position: relative; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; width: 50px; }
+.bo-rf-tira button:disabled { opacity: .45; cursor: default; }
+.bo-rf-tira button.is-principal { border-color: #c8873a; cursor: default; }
+.bo-rf .bo-rf-tira img { aspect-ratio: 1; border-radius: 4px; }
+.bo-rf-tira span { position: absolute; top: 1px; right: 3px; color: #fff; font-size: .8rem; text-shadow: 0 0 3px #000; }
 .bo-parada-cuerpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: start; }
 .bo-parada-cuerpo textarea { width: 100%; margin-top: 6px; }
 .bo-modal { position: fixed; inset: 0; z-index: 50; background: rgba(20,18,15,.55); display: grid; place-items: start center; padding: 24px; overflow: auto; }

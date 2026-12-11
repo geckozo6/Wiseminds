@@ -8,7 +8,7 @@ export type Spot = {
 export type Semana = { id: number; criterio: string; texto: string };
 export type Red = { id: number; url: string; etiqueta: string; tipo: string };
 export type Autor = { nombre: string; url: string; red?: Red | null };
-export type SpotFoto = { id: number; url: string; mini: string; encuadre?: string | null; ancho: number; alto: number; estado: string; autor: Autor };
+export type SpotFoto = { id: number; url: string; mini: string; encuadre?: string | null; ancho: number; alto: number; estado: string; autor: Autor; principal?: boolean };
 export type Liga = Red & { red: string; verificada: boolean; codigo?: string; revisar?: boolean; clics?: number };
 export const tiposLiga: Record<string, string> = { instagram: "Instagram", web: "Sitio web", tiktok: "TikTok", behance: "Behance", facebook: "Facebook", youtube: "YouTube" };
 

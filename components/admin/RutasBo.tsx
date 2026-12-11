@@ -1,7 +1,8 @@
 "use client";
 // Rutas curadas en el back: lista, orden, estado (publicada / borrador / oculta) y editor de textos y paradas.
-// Cada parada es un spot del mapa (toma su ubicación) o un lugar libre con su ubicación. Las fotos se suben en la propia
-// página de la ruta (con sesión del equipo aparece el modo edición). Borrar, solo el admin y solo si no está publicada.
+// Cada parada es un spot del mapa (toma su ubicación) o un lugar que aún no es spot (se puede convertir en uno). Las fotos se suben
+// aquí o en la propia página de la ruta: en una parada de spot van al spot (varias, y se elige la ★ principal, que es la misma en
+// la ruta y en el spot). Borrar, solo el admin y solo si no está publicada.
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { coordsDeLiga } from "@/lib/coordsGoogle";
@@ -14,6 +15,8 @@ import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
 
 type FotoR = { url: string; credito: string };
+type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string } };
+type Respuesta = { fotos?: Record<string, FotoR>; spotFotos?: Record<string, SFoto[]> };
 const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos." };
 
 const MapaRutaCurada = dynamic(() => import("@/components/fx/MapaRutaCurada"), { ssr: false });
@@ -86,18 +89,42 @@ export default function RutasBo({ yo }: { yo: Yo }) {
 
 function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar: (rutas?: RutaBo[]) => void }) {
   const [fotos, setFotos] = useState<Record<string, FotoR>>({});
+  const [spotFotos, setSpotFotos] = useState<Record<string, SFoto[]>>({});
+  const tomar = (j: Respuesta) => { setFotos(j.fotos ?? {}); setSpotFotos(j.spotFotos ?? {}); };
   const [firmaFotos, setFirmaFotos] = useState<Autoria>({ autor: "", credito: "" });
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
-  useEffect(() => { if (ruta) fetch(`/api/rutas.php?r=${ruta.slug}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => j.ok && setFotos(j.fotos ?? {})).catch(() => {}); }, [ruta]);
+  useEffect(() => { if (ruta) fetch(`/api/rutas.php?r=${ruta.slug}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => j.ok && tomar(j)).catch(() => {}); }, [ruta, spotAbierto]);
   const [f, setF] = useState({ titulo: ruta?.titulo ?? "", lugar: ruta?.lugar ?? "", modo: ruta?.modo ?? "a pie", resumen: ruta?.resumen ?? "", cuando: ruta?.cuando ?? "", ojo: ruta?.ojo ?? "", estado: ruta?.estado ?? "borrador" });
   const [paradas, setParadas] = useState<ParadaCurada[]>(ruta?.paradas ?? []);
   const [autoria, setAutoria] = useState<Autoria>({ autor: ruta ? (ruta.clienteId ? String(ruta.clienteId) : "ninguno") : "", credito: "" });
   const [spots, setSpots] = useState<SpotMini[]>([]);
-  const minis = useMemo(() => Object.fromEntries(spots.filter((s) => s.mini).map((s) => [s.slug, s.mini!])), [spots]);
   // Las fotos van amarradas a la clave de cada parada, que nace al guardar la ruta.
-  const foto = (clave: string | undefined, spot?: string) => ruta && clave !== undefined
-    ? <FotoRutaBo ruta={ruta.slug} parada={clave} foto={fotos[clave]} mini={spot ? minis[spot] : undefined} autoria={firmaFotos} alSubir={setFotos} />
-    : <p className="sl-muted bo-rf-nota">Guarda la ruta para subirle foto.</p>;
+  // En una parada de spot (ya guardada como tal) las fotos son las del spot.
+  const foto = (clave: string | undefined, spot?: string) => !ruta || clave === undefined || (spot && !spotFotos[clave])
+    ? <p className="sl-muted bo-rf-nota">Guarda la ruta para subirle fotos.</p>
+    : spot ? <FotosSpotBo ruta={ruta.slug} parada={clave} fotos={spotFotos[clave]} autoria={firmaFotos} alCambiar={tomar} />
+    : <FotoRutaBo ruta={ruta.slug} parada={clave} foto={fotos[clave]} autoria={firmaFotos} alSubir={setFotos} />;
+  const [convirtiendo, setConvirtiendo] = useState<number | null>(null);
+  // Un lugar que aún no es spot se da de alta como spot (con su nombre, ubicación y nota) y la parada queda ligada a él.
+  // Si ya hay un spot en ese punto, ofrece ligarla a ese. Su foto pasa al spot al guardar la ruta.
+  const convertir = async (i: number) => {
+    const p = paradas[i];
+    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return setMsg("Ponle ubicación a la parada antes de convertirla en spot.");
+    setConvirtiendo(i); setMsg("");
+    const mandar = (forzar: boolean) => fetch("/api/admin/spots.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accion: "crear", nombre: p.nombre, lat: p.lat, lng: p.lng, luz: p.momento === "todo" ? "" : p.momento, descripcion: p.nota, autor: "", credito: "", forzar }) }).then((r) => r.json()).catch(() => null);
+    let j = await mandar(false);
+    let slug: string | undefined;
+    if (j?.error === "duplicado") {
+      if (confirm(`Ya hay un spot en ese punto: «${j.spot.nombre}».\n\nAceptar = ligar esta parada a ese spot.\nCancelar = crear uno nuevo de todos modos.`)) slug = j.spot.slug;
+      else j = await mandar(true);
+    }
+    if (!slug && j?.ok) slug = (j.spots ?? []).find((x: { id: number; slug: string }) => x.id === j.creado)?.slug;
+    setConvirtiendo(null);
+    if (!slug) return setMsg(j?.error === "nombre" ? "Ponle nombre a la parada (3 letras o más)." : "No se pudo crear el spot.");
+    cambiar(i, { spot: slug, clave: p.clave });
+    setMsg("Listo: la parada ya es un spot del mapa. Guarda la ruta para que su foto pase al spot.");
+  };
   const [buscar, setBuscar] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -148,7 +175,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
         <div><span className="bo-etq">Portada de la ruta</span>{foto(ruta ? "" : undefined)}</div>
         <div>
           <SelectorAutor etiqueta="Firma de las fotos que subas aquí" onCambio={setFirmaFotos} />
-          <p className="sl-muted">Arrastra una foto sobre la portada o sobre cualquier parada, o haz clic para elegirla. Si una parada no tiene foto propia, se ve la del spot.</p>
+          <p className="sl-muted">Arrastra fotos sobre la portada o sobre cualquier parada, o haz clic para elegirlas. En las paradas que son spot, las fotos se suman al spot y la ★ principal es la que sale en la ruta y en el spot.</p>
         </div>
       </div>
 
@@ -170,7 +197,8 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
               {foto(p.clave, p.spot)}
               <div>
                 <small className="sl-muted">{p.spot ? <>Spot del mapa: <a href={`/fotografos/spots/${p.spot}/`} target="_blank" rel="noopener">{p.spot}</a>
-                  {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />}</small>
+                  {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <><UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />
+                  {" · "}<button type="button" className="bo-link" disabled={convirtiendo === i} onClick={() => convertir(i)}>{convirtiendo === i ? "Creando spot…" : "Convertir en spot del mapa"}</button></>}</small>
                 <textarea rows={3} maxLength={400} value={p.nota} onChange={(e) => cambiar(i, { nota: e.target.value })} placeholder="Qué fotografiar aquí y por qué a esa hora." />
               </div>
             </div>
@@ -187,7 +215,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
             ))}
           </ul>
         )}
-        <button className="sl-btn sl-btn-ghost" onClick={() => setParadas([...paradas, { nombre: "", lat: NaN, lng: NaN, momento: "todo", nota: "" }])}>+ Lugar que no está en el mapa</button>
+        <button className="sl-btn sl-btn-ghost" onClick={() => setParadas([...paradas, { nombre: "", lat: NaN, lng: NaN, momento: "todo", nota: "" }])}>+ Lugar que aún no es spot</button>
       </div>
       {spotAbierto && (
         <div className="bo-modal" role="dialog" aria-modal="true" aria-label="Editar spot" onClick={(e) => e.target === e.currentTarget && setSpotAbierto(null)}>
@@ -222,15 +250,15 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
     if (c) { onCambio(c[0], c[1]); setT(`${c[0]}, ${c[1]}`); }
   };
   return (
-    <span className="bo-libre">Lugar libre · ubicación:{" "}
+    <span className="bo-libre">Aún no es spot del mapa · ubicación:{" "}
       <input value={t} onChange={(e) => setT(e.target.value)} onBlur={(e) => leer(e.target.value)} placeholder="Liga de Google Maps o 19.4326, -99.1332" />
       {error && <b> no reconozco esa ubicación</b>}
     </span>
   );
 }
 
-// Foto de una parada (o de la portada) desde el back: arrastrar o elegir; se ve la propia o, si no hay, la del spot.
-function FotoRutaBo({ ruta, parada, foto, mini, autoria, alSubir }: { ruta: string; parada: string; foto?: FotoR; mini?: string; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void }) {
+// Foto propia de la portada o de una parada que aún no es spot: arrastrar o elegir.
+function FotoRutaBo({ ruta, parada, foto, autoria, alSubir }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void }) {
   const [estado, setEstado] = useState("");
   const subir = async (archivos: File[]) => {
     const a = archivos[0];
@@ -242,12 +270,45 @@ function FotoRutaBo({ ruta, parada, foto, mini, autoria, alSubir }: { ruta: stri
     const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
     if (j?.ok) { alSubir(j.fotos ?? {}); setEstado("Lista."); } else setEstado(ERR_FOTO[j?.error] ?? "No se pudo subir.");
   };
-  const ver = foto?.url ?? mini;
+  const ver = foto?.url;
   return (
     <div className="bo-rf">
       {ver ? <img src={ver} alt="" /> : <span className="bo-rf-vacia" />}
-      <small className="sl-muted">{foto ? `Foto: ${foto.credito}` : mini ? "Se ve la del spot" : "Sin foto"}{estado && ` · ${estado}`}</small>
+      <small className="sl-muted">{foto ? `Foto: ${foto.credito}` : "Sin foto"}{estado && ` · ${estado}`}</small>
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={foto ? "Cambiar foto" : "Subir foto"} onArchivos={subir} />
+    </div>
+  );
+}
+
+// Fotos del spot de una parada: se suben varias (arrastrar o elegir) y se toca una miniatura para hacerla la ★ principal,
+// que es la que sale en la ruta y en el spot.
+function FotosSpotBo({ ruta, parada, fotos, autoria, alCambiar }: { ruta: string; parada: string; fotos: SFoto[]; autoria: Autoria; alCambiar: (j: Respuesta) => void }) {
+  const [estado, setEstado] = useState("");
+  const mandar = async (datos: Record<string, string>, archivos: File[] = []) => {
+    const f = new FormData();
+    Object.entries({ ruta, parada, ...datos }).forEach(([k, v]) => f.append(k, v));
+    for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2400).catch(() => a), "foto.jpg");
+    const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
+    if (j?.ok) { alCambiar(j); setEstado("Listo."); } else setEstado(ERR_FOTO[j?.error] ?? "No se pudo guardar.");
+  };
+  const principal = (fotos.find((x) => x.principal) ?? fotos.find((x) => x.estado === "publicada"))?.id;
+  const vista = fotos.find((x) => x.id === principal);
+  return (
+    <div className="bo-rf">
+      {vista ? <img src={vista.mini} alt="" /> : <span className="bo-rf-vacia" />}
+      <small className="sl-muted">{fotos.length ? `${fotos.length} foto${fotos.length > 1 ? "s" : ""} del spot${vista ? ` · principal de ${vista.autor.nombre}` : ""}` : "El spot no tiene fotos"}{estado && ` · ${estado}`}</small>
+      {fotos.length > 1 && (
+        <div className="bo-rf-tira" role="group" aria-label="Elegir foto principal">
+          {fotos.map((x) => (
+            <button key={x.id} type="button" className={x.id === principal ? "is-principal" : ""} disabled={x.estado !== "publicada"}
+              title={x.id === principal ? "Principal" : x.estado !== "publicada" ? "Pendiente de aprobar" : "Hacer principal"}
+              onClick={() => x.id !== principal && mandar({ accion: "principal", foto_id: String(x.id) })}>
+              <img src={x.mini} alt="" />{x.id === principal && <span>★</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple compacta titulo="Subir fotos al spot" ayuda="Varias a la vez" onArchivos={(a) => { setEstado("Subiendo…"); mandar({ accion: "subir", ...autoria }, a); }} />
     </div>
   );
 }
