@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { entidades, tiposLiga, tiposSesion, type Liga, type Spot } from "@/lib/spots";
 import Encuadre from "./Encuadre";
 import { reducir } from "./reducir";
+import Paginacion, { useCelular } from "./Paginacion";
 
 type Perfil = {
   slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string;
@@ -104,9 +105,7 @@ export default function MiPerfil() {
           {p.misFotos.length > 0 && (
             <fieldset className="fx-portada-editar">
               <legend>Foto de portada de tu perfil</legend>
-              <div className="fx-portada-opciones">
-                {p.misFotos.map((f) => <button type="button" key={f.id} className={form.portada === f.id ? "is-on" : ""} aria-pressed={form.portada === f.id} onClick={() => setForm({ ...form, portada: form.portada === f.id ? 0 : f.id })}><img src={f.mini} alt="" loading="lazy" /></button>)}
-              </div>
+              <RejillaFotos fotos={p.misFotos} activa={(id) => form.portada === id} alTocar={(id) => setForm({ ...form, portada: form.portada === id ? 0 : id })} />
               <p className="fx-muted fx-small">{form.portada ? "Esta va hasta arriba de tu perfil." : "Si no eliges, usamos tu foto más reciente."}</p>
             </fieldset>
           )}
@@ -221,9 +220,23 @@ function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini:
         </ol>
       )}
       <p className="fx-small">{elegidas.length < MAX ? `Toca para agregar (${elegidas.length} de ${MAX}):` : `Ya elegiste ${MAX}; quita una para cambiarla.`}</p>
-      <div className="fx-portada-opciones">
-        {fotos.map((f) => <button type="button" key={f.id} className={elegidas.includes(f.id) ? "is-on" : ""} aria-pressed={elegidas.includes(f.id)} disabled={!elegidas.includes(f.id) && elegidas.length >= MAX} onClick={() => alternar(f.id)}><img src={f.mini} alt="" loading="lazy" /></button>)}
-      </div>
+      <RejillaFotos fotos={fotos} activa={(id) => elegidas.includes(id)} bloqueada={(id) => !elegidas.includes(id) && elegidas.length >= MAX} alTocar={alternar} />
     </fieldset>
+  );
+}
+
+// Tus fotos para elegir (portada, «Su mirada»), por páginas: con cientos de fotos no se vuelve un scroll eterno.
+function RejillaFotos({ fotos, activa, bloqueada, alTocar }: { fotos: { id: number; mini: string }[]; activa: (id: number) => boolean; bloqueada?: (id: number) => boolean; alTocar: (id: number) => void }) {
+  const celular = useCelular();
+  const [pag, setPag] = useState(1);
+  const [porPag, setPorPag] = useState(24);
+  const ver = celular ? fotos.slice(0, pag * porPag) : fotos.slice((pag - 1) * porPag, pag * porPag);
+  return (
+    <>
+      <div className="fx-portada-opciones">
+        {ver.map((f) => <button type="button" key={f.id} className={activa(f.id) ? "is-on" : ""} aria-pressed={activa(f.id)} disabled={bloqueada?.(f.id)} onClick={() => alTocar(f.id)}><img src={f.mini} alt="" loading="lazy" /></button>)}
+      </div>
+      <Paginacion total={fotos.length} pagina={pag} porPagina={porPag} alCambiar={setPag} alCambiarTam={(n) => { setPorPag(n); setPag(1); }} cosa="fotos" acumula={celular} />
+    </>
   );
 }

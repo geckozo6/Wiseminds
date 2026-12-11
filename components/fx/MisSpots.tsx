@@ -8,6 +8,7 @@ import AgregarSpot from "./AgregarSpot";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";
 import Encuadre from "./Encuadre";
+import Paginacion, { useCelular } from "./Paginacion";
 
 const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado: "Publicado", rechazado: "No publicado", oculto: "Oculto", publicada: "Publicada", rechazada: "No publicada" };
 const MAX = 6; // fotos por persona en cada spot (igual que el servidor)
@@ -31,6 +32,15 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   // Con muchos spots: buscar por nombre o lugar y filtrar por estado (aplica a la lista y a tus fotos).
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<"todos" | "publicado" | "revision" | "sinfotos">("todos");
+  // Las fotos de cada spot se editan dentro de su renglón (se despliega); la lista va por páginas.
+  const [abiertos, setAbiertos] = useState<Set<number>>(new Set());
+  const [pag, setPag] = useState(1);
+  const [porPag, setPorPag] = useState(12);
+  const [pagOtros, setPagOtros] = useState(1);
+  const [porPagOtros, setPorPagOtros] = useState(12);
+  const celular = useCelular();
+  useEffect(() => setPag(1), [q, filtro]);
+  const alternar = (id: number) => setAbiertos((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const cargar = async () => {
     const r = await fetch("/api/mis-spots.php", { credentials: "same-origin" }).catch(() => null);
     setDatos(r?.ok ? await r.json() : { spots: [], fotos: [] });
@@ -76,9 +86,12 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   } as const;
   const conteo = (k: keyof typeof FILTROS) => datos.spots.filter(FILTROS[k]).length;
   const visibles = datos.spots.filter((x) => FILTROS[filtro](x) && busca(`${x.nombre} ${x.ciudad} ${x.entidad}`));
-  const idsVisibles = new Set(visibles.map((x) => x.id));
-  const filtrando = q.trim() !== "" || filtro !== "todos";
-  const gruposVisibles = [...grupos.entries()].filter(([id, g]) => !filtrando || idsVisibles.has(id) || (filtro === "todos" && busca(g.nombre)));
+  const pagina = celular ? visibles.slice(0, pag * porPag) : visibles.slice((pag - 1) * porPag, pag * porPag);
+  // Fotos que subiste a spots de otras personas: van aparte, plegadas.
+  const propios = new Set(datos.spots.map((x) => x.id));
+  const otros = [...grupos.entries()].filter(([id, g]) => !propios.has(id) && busca(g.nombre));
+  const paginaOtros = celular ? otros.slice(0, pagOtros * porPagOtros) : otros.slice((pagOtros - 1) * porPagOtros, pagOtros * porPagOtros);
+  const pendientes = datos.fotos.filter((f) => f.estado === "pendiente");
   const muchos = datos.spots.length > 5;
 
   return (
@@ -101,15 +114,19 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
           </div>
         </div>
       )}
+      {pendientes.length > 0 && <p className="fx-pendientes">Tienes <b>{pendientes.length} foto(s) en revisión</b>: normalmente se revisan en {datos.revision ?? "menos de 48 horas"} y te avisamos por correo cuando se publiquen. Mientras, puedes ajustar su miniatura o borrarlas.</p>}
+      {rechazadas.length > 0 && <FotosNoPublicadas fotos={rechazadas} alCambiar={setDatos} />}
       {datos.spots.length === 0 ? (
         <p className="fx-empty">Todavía no propones ninguno.</p>
       ) : (
         <ul className="fx-spot-lista">
           {visibles.length === 0 && <li className="fx-muted">Ninguno coincide. <button type="button" className="fx-link-btn" onClick={() => { setQ(""); setFiltro("todos"); }}>Ver todos</button></li>}
-          {visibles.map((s) => {
+          {pagina.map((s) => {
             const fotos = (s.fotos as SpotFoto[]) ?? [];
+            const g = grupos.get(s.id), abierto = abiertos.has(s.id);
+            const enRevision = g ? g.fotos.filter((f) => f.estado === "pendiente").length : 0;
             return (
-              <li key={s.id}>
+              <li key={s.id} className={abierto ? "is-abierto" : ""}>
                 {fotos[0] ? <img src={fotos[0].mini} alt="" width={96} height={72} /> : <span className="fx-spot-sinfoto" />}
                 <div>
                   <b>{s.estado === "publicado" ? <Link href={`/fotografos/spots/${s.slug}/`}>{s.nombre}</Link> : s.nombre}</b>
@@ -119,28 +136,34 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
                 </div>
                 <div className="fx-spot-acciones">
                   <span className={`fx-estado fx-estado-${s.estado}`}>{etiqueta[s.estado] ?? s.estado}</span>
+                  {g && <button type="button" className="fx-btn fx-btn-ghost fx-btn-chico fx-spot-tusfotos" aria-expanded={abierto} aria-controls={`fotos-${s.id}`} onClick={() => alternar(s.id)}>
+                    Tus fotos · {g.fotos.length} de {MAX}{enRevision > 0 && <span className="fx-small"> ({enRevision} en revisión)</span>} <span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
+                  </button>}
                   {s.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
                     : ["publicado", "pendiente"].includes(s.estado) && <button className="fx-link" onClick={() => pedirBorrar(s)}>Pedir que se borre</button>}
                 </div>
+                {g && abierto && <div className="fx-spot-fotos-edit" id={`fotos-${s.id}`}><GrupoFotos spotId={s.id} {...g} sinTitulo alCambiar={setDatos} /></div>}
               </li>
             );
           })}
         </ul>
       )}
+      <Paginacion total={visibles.length} pagina={pag} porPagina={porPag} alCambiar={setPag} alCambiarTam={(n) => { setPorPag(n); setPag(1); }} cosa="spots" acumula={celular} />
       <Guardados />
-      <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
-      {datos.fotos.some((f) => f.estado === "pendiente") && <p className="fx-pendientes">Las fotos <b>en revisión</b> normalmente se revisan en {datos.revision ?? "menos de 48 horas"} y te avisamos por correo cuando se publiquen. Mientras, puedes ajustar su miniatura o borrarlas.</p>}
-      <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
-      {rechazadas.length > 0 && <FotosNoPublicadas fotos={rechazadas} alCambiar={setDatos} />}
-      {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
-        gruposVisibles.map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)
+      {otros.length > 0 && (
+        <details className="fx-fotos-otros">
+          <summary><b>Tus fotos en spots de otras personas</b> <span className="fx-muted">({otros.length} spot{otros.length === 1 ? "" : "s"} · {otros.reduce((n, [, g]) => n + g.fotos.length, 0)} fotos)</span></summary>
+          <p className="fx-muted fx-small">Ordénalas, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas.</p>
+          {paginaOtros.map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)}
+          <Paginacion total={otros.length} pagina={pagOtros} porPagina={porPagOtros} alCambiar={setPagOtros} alCambiarTam={(n) => { setPorPagOtros(n); setPagOtros(1); }} cosa="spots" acumula={celular} />
+        </details>
       )}
     </div>
   );
 }
 
-function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
-  spotId: number; nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[]; alCambiar: (d: Datos) => void;
+function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar, sinTitulo = false }: {
+  spotId: number; nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[]; alCambiar: (d: Datos) => void; sinTitulo?: boolean;
 }) {
   const [orden, setOrden] = useState(fotos);
   const [arrastrando, setArrastrando] = useState<number | null>(null);
@@ -185,7 +208,7 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
 
   return (
     <section className="fx-grupo-fotos">
-      <h4>{slug ? <Link href={`/fotografos/spots/${slug}/`}>{nombre}</Link> : nombre} <span className="fx-muted fx-small">· {orden.length} de {MAX}</span></h4>
+      {sinTitulo ? <p className="fx-muted fx-small">Arrastra o usa las flechas para cambiar el orden, sube más o bórralas. Solo tocas las tuyas.</p> : <h4>{slug ? <Link href={`/fotografos/spots/${slug}/`}>{nombre}</Link> : nombre} <span className="fx-muted fx-small">· {orden.length} de {MAX}</span></h4>}
       {orden.length > 0 && (
         <ul className="fx-mis-fotos">
           {orden.map((f, i) => (

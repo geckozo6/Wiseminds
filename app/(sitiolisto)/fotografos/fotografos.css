@@ -2049,3 +2049,12 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-mirada-orden li div button { flex: 1; font: inherit; font-size: .8rem; padding: 4px 0; background: transparent; color: var(--sl-ink); border: 0; border-top: 1px solid var(--sl-line); cursor: pointer; }
 .fx-mirada-orden li div button:disabled { opacity: .3; cursor: default; }
 .fx-portada-opciones button:disabled { opacity: .35; cursor: not-allowed; }
+
+/* Panel · tus spots: las fotos se editan dentro del renglón de cada spot */
+.fx-spot-lista li.is-abierto { border-color: var(--sl-accent, #c98a2b); }
+.fx-spot-acciones .fx-spot-tusfotos { white-space: nowrap; }
+.fx-spot-fotos-edit { grid-column: 1 / -1; border-top: 1px solid var(--sl-line); padding-top: 12px; }
+.fx-spot-fotos-edit .fx-grupo-fotos { margin: 0; padding: 0; border: 0; }
+.fx-fotos-otros { margin: 22px 0; padding: 12px 14px; border: 1px solid var(--sl-line); border-radius: 14px; background: var(--sl-surface); }
+.fx-fotos-otros summary { cursor: pointer; }
+@media (max-width: 700px) { .fx-spot-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .fx-spot-acciones .fx-spot-tusfotos { white-space: normal; } }
