@@ -139,6 +139,9 @@ if ($accion === 'editar') {
     enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
   }
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
+  if ($s['cliente_id'] && $s['estado'] === 'pendiente' && $accion !== 'ocultar') avisar($pdo, (int)$s['cliente_id'], $accion === 'aprobar'
+    ? "Tu spot «{$s['nombre']}» ya está en el mapa" : "No publicamos tu spot «{$s['nombre']}»" . ($motivo ? ": $motivo" : ''),
+    $accion === 'aprobar' ? "/fotografos/spots/{$s['slug']}/" : '/fotografos/cuenta/#spots');
   if ($s['cliente_id']) guardar_puntos($pdo, (int)$s['cliente_id']);
   registrar_accion($pdo, $yo, ['aprobar' => 'Spot: aprobó', 'rechazar' => 'Spot: rechazó', 'ocultar' => 'Spot: ocultó'][$accion], "«{$s['nombre']}»" . ($motivo ? " · $motivo" : ''));
 } elseif ($accion === 'resolver_borrado') {
@@ -156,8 +159,23 @@ if ($accion === 'editar') {
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
   if ($estado === 'publicada') foto_publicada($pdo, (int)($d['id'] ?? 0), isset($yo['cliente_id']) ? (int)$yo['cliente_id'] : null);
-  else $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0, revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([(int)($d['id'] ?? 0)]);
-  registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0));
+  else {
+    // Rechazar u ocultar una foto: el motivo se guarda y se le muestra a quien la subió (panel, ficha, aviso y correo).
+    $fid = (int)($d['id'] ?? 0);
+    $motivo = mb_substr(trim((string)($d['motivo'] ?? '')), 0, 300);
+    $q = $pdo->prepare('SELECT f.estado, f.cliente_id, s.nombre, s.slug, c.correo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.id = ?');
+    $q->execute([$fid]);
+    $f = $q->fetch();
+    if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
+    $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0, motivo = ?, revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([$motivo ?: null, $fid]);
+    if ($f['cliente_id'] && (int)$f['cliente_id'] !== (int)($yo['cliente_id'] ?? 0)) {
+      guardar_puntos($pdo, (int)$f['cliente_id']);
+      avisar($pdo, (int)$f['cliente_id'], "No publicamos tu foto de «{$f['nombre']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/spots/{$f['slug']}/#tus-fotos");
+      if ($f['correo']) enviar_correo((string)$f['correo'], 'Sobre tu foto en Hora Dorada', "Hola:\n\nRevisamos tu foto de «{$f['nombre']}» y por ahora no la publicamos."
+        . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nPuedes subir otra desde la ficha del spot:\n\n" . url_base() . "/fotografos/spots/{$f['slug']}/\n\nHora Dorada", 'contacto@wiseminds.mx');
+    }
+  }
+  registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0) . (($d['motivo'] ?? '') !== '' ? ' · ' . mb_substr((string)$d['motivo'], 0, 300) : ''));
 } elseif ($accion === 'principal') {
   // La foto que sale primero en el mapa, en la ficha del spot y en las rutas que lo usan.
   $q = $pdo->prepare('SELECT f.id, f.spot_id, f.principal, s.nombre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ?');

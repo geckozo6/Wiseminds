@@ -41,7 +41,7 @@ export const datosSpot: { campo: string; titulo: string; opciones?: Record<strin
 export type DatoComunidad = { valor: string; votos: number; total: number; fecha: string };
 export type ComunidadSpot = {
   sesion: boolean; marcas: { quiero: number; fui: number }; mias: string[];
-  datos: Record<string, DatoComunidad>; misDatos: Record<string, string>;
+  datos: Record<string, DatoComunidad>; misDatos: Record<string, string>; soyPrimero?: boolean;
 };
 export type Insignia = { id: string; nombre: string; detalle: string };
 export type Contribuidor = { id: number; nombre: string; url: string; spots: number; fotos: number; datos: number; puntos: number; insignias: Insignia[] };

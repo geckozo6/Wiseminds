@@ -252,9 +252,12 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-fila { cursor: pointer; }
 @media (max-width: 800px) { .bo-spot-grid, .bo-dos { grid-template-columns: 1fr; } }
 .bo-sub { font-size: .9rem; font-weight: 500; margin: 14px 0 8px; }
-.bo-spot-mini figure { margin: 0; display: grid; gap: 4px; width: 120px; font-size: .75rem; }
-.bo-spot-mini figure img { width: 120px; height: 86px; }
-.bo-spot-mini figure div { display: flex; gap: 4px; }
+/* Fotos del spot en el back: rejilla; cada foto con su pie y sus botones abajo (los botones bajan de renglón, no se enciman). */
+.bo-spot-mini:has(figure) { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px 14px; align-items: start; }
+.bo-spot-mini figure { margin: 0; display: grid; gap: 6px; min-width: 0; font-size: .75rem; }
+.bo-spot-mini figure img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.bo-spot-mini figure figcaption { overflow-wrap: anywhere; line-height: 1.3; }
+.bo-spot-mini figure div { display: flex; flex-wrap: wrap; gap: 4px; }
 .bo-spot-mini figure button { font: inherit; font-size: .75rem; padding: 2px 8px; border: 1px solid var(--sl-line); border-radius: 6px; background: #fff; cursor: pointer; }
 .bo-subir { display: grid; gap: 8px; margin-top: 12px; }
 .bo-pedido { padding: 12px 14px; border-radius: 10px; background: #fff4e5; border: 1px solid #f0c98a; display: grid; gap: 8px; }

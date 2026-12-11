@@ -20,8 +20,11 @@ $estado = function (int $spot) use ($pdo, $yo): array {
   $q = $pdo->prepare('SELECT tipo, COUNT(*) FROM spot_marcas WHERE spot_id = ? GROUP BY tipo');
   $q->execute([$spot]);
   $marcas = array_map('intval', $q->fetchAll(PDO::FETCH_KEY_PAIR)) + ['quiero' => 0, 'fui' => 0];
-  $mias = []; $misDatos = [];
+  $mias = []; $misDatos = []; $soyPrimero = false;
   if ($yo) {
+    $q = $pdo->prepare('SELECT 1 FROM spot_primero WHERE spot_id = ? AND cliente_id = ?');
+    $q->execute([$spot, $yo]);
+    $soyPrimero = (bool)$q->fetchColumn();
     $q = $pdo->prepare('SELECT tipo FROM spot_marcas WHERE spot_id = ? AND cliente_id = ?');
     $q->execute([$spot, $yo]);
     $mias = $q->fetchAll(PDO::FETCH_COLUMN);
@@ -29,7 +32,7 @@ $estado = function (int $spot) use ($pdo, $yo): array {
     $q->execute([$spot, $yo]);
     $misDatos = $q->fetchAll(PDO::FETCH_KEY_PAIR);
   }
-  return ['ok' => true, 'sesion' => (bool)$yo, 'marcas' => $marcas, 'mias' => $mias, 'datos' => (object)datos_spot($pdo, $spot), 'misDatos' => (object)$misDatos];
+  return ['ok' => true, 'sesion' => (bool)$yo, 'marcas' => $marcas, 'mias' => $mias, 'datos' => (object)datos_spot($pdo, $spot), 'misDatos' => (object)$misDatos, 'soyPrimero' => $soyPrimero];
 };
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -81,6 +84,7 @@ if ($accion === 'dato') {
   if ($validos !== null && !in_array($valor, $validos, true)) responder(400, ['ok' => false, 'error' => 'valor']);
   $valor = mb_substr($valor, 0, 80);
   $pdo->prepare('INSERT INTO spot_datos (spot_id, cliente_id, campo, valor) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE valor = VALUES(valor), creado = NOW()')->execute([$spot, $yo, $campo, $valor]);
+  $pdo->prepare('INSERT IGNORE INTO spot_primero (spot_id, cliente_id) VALUES (?, ?)')->execute([$spot, $yo]);
   guardar_puntos($pdo, $yo);
   if ($campo === 'sigue' && $valor !== 'abierto') evento($pdo, $yo, 'spot_reporte', "{$s['nombre']}: $valor");
   responder(200, $estado($spot));

@@ -1,6 +1,21 @@
 "use client";
 // Paginación con números (1 2 3 … 10), anterior/siguiente y cuántos ver por página. La página vive en la URL
 // (la pone quien la usa), así que al abrir un resultado y regresar se vuelve a la misma página.
+// En el celular los números quedan chiquitos: ahí es un botón «Ver más» que va sumando debajo (acumula = true;
+// quien la usa muestra de 0 a pagina × porPagina). useCelular dice en cuál de los dos modos estamos.
+import { useEffect, useState } from "react";
+
+export function useCelular(): boolean {
+  const [cel, setCel] = useState(false);
+  useEffect(() => {
+    const m = matchMedia("(max-width: 700px)");
+    const ver = () => setCel(m.matches);
+    ver();
+    m.addEventListener("change", ver);
+    return () => m.removeEventListener("change", ver);
+  }, []);
+  return cel;
+}
 
 export const TAMANOS = [12, 24, 48, 96];
 
@@ -14,11 +29,20 @@ function numeros(actual: number, total: number): (number | "…")[] {
   return r;
 }
 
-export default function Paginacion({ total, pagina, porPagina, alCambiar, alCambiarTam, cosa = "lugares" }: {
-  total: number; pagina: number; porPagina: number; alCambiar: (p: number) => void; alCambiarTam: (n: number) => void; cosa?: string;
+export default function Paginacion({ total, pagina, porPagina, alCambiar, alCambiarTam, cosa = "lugares", acumula = false }: {
+  total: number; pagina: number; porPagina: number; alCambiar: (p: number) => void; alCambiarTam: (n: number) => void; cosa?: string; acumula?: boolean;
 }) {
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   if (total <= TAMANOS[0]) return null;
+  if (acumula) {
+    const vistos = Math.min(total, pagina * porPagina), quedan = total - vistos;
+    return (
+      <nav className="fx-paginas fx-paginas-mas" aria-label="Más resultados">
+        <p className="fx-muted fx-small">Ves {vistos} de {total} {cosa}</p>
+        {quedan > 0 && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => alCambiar(pagina + 1)}>Ver {Math.min(quedan, porPagina)} más</button>}
+      </nav>
+    );
+  }
   const desde = (pagina - 1) * porPagina + 1, hasta = Math.min(total, pagina * porPagina);
   return (
     <nav className="fx-paginas" aria-label="Páginas">

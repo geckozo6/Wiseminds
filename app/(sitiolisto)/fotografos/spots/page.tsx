@@ -24,6 +24,7 @@ export default function Page() {
               <p className="fx-lead fx-lead-dark">Lugares que comparten fotógrafos de todo México, con fotos reales y tips de luz. Y espacios que se rentan por hora.</p>
             </div>
             <div className="fx-detail-actions">
+              <a href="/fotografos/spots/?aporta=1#gana-puntos" className="fx-btn fx-btn-ghost fx-btn-gana">★ Gana puntos</a>
               <Link href="/fotografos/spots/top/" className="fx-btn fx-btn-ghost">Top de la comunidad</Link>
               <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-accent">+ Comparte un spot</Link>
             </div>

@@ -27,7 +27,10 @@ $mia = function (int $sp) use ($pdo, $yo): ?array {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $s = $spot((int)($_GET['spot'] ?? 0));
   if (!$s) responder(404, ['ok' => false, 'error' => 'spot']);
-  responder(200, ['ok' => true, 'sesion' => (bool)$yo, 'faltan' => faltan_spot($s, (int)$s['nfotos']), 'mia' => $mia((int)$s['id'])]);
+  // Quien compartió el spot lo puede editar aunque no le falte nada: sus cambios pasan por la misma revisión (y no suman puntos).
+  $duenio = $yo && (int)$s['cliente_id'] === $yo;
+  responder(200, ['ok' => true, 'sesion' => (bool)$yo, 'faltan' => faltan_spot($s, (int)$s['nfotos']), 'mia' => $mia((int)$s['id']), 'duenio' => $duenio,
+    'actual' => $duenio ? ['descripcion' => (string)$s['descripcion'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'luz' => (string)$s['luz']] : null]);
 }
 
 exigir_post();
@@ -55,4 +58,5 @@ $pdo->prepare("INSERT INTO spot_propuestas (spot_id, cliente_id, descripcion, ac
   grupo = IF(VALUES(grupo) <> '', VALUES(grupo), grupo), estado = 'pendiente', motivo = '', revision = NULL, revisado = NULL, actualizado = NOW()")
   ->execute([$s['id'], $yo, $desc ?: null, $acceso ?: null, $costo ?: null, $luz ?: null, $grupo]);
 evento($pdo, $yo, 'spot_propuesta', (string)$s['nombre']);
+if ((int)$s['cliente_id'] === $yo) enviar_correo('contacto@wiseminds.mx', "Editan un spot: {$s['nombre']}", "Quien compartió «{$s['nombre']}» propone cambios a sus datos.\n\nRevísalos en el backoffice (Completar): " . url_base() . "/admin/");
 responder(200, ['ok' => true, 'faltan' => faltan_spot($s, (int)$s['nfotos']), 'mia' => $mia((int)$s['id'])]);

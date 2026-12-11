@@ -57,19 +57,18 @@ export function DatosComunidad({ spot }: { spot: number }) {
   if (!c) return null;
   const guardar = async (campo: string, valor: string) => {
     const primeroMio = !Object.keys(c.misDatos).length;
-    const nadie = !datosSpot.some((d) => c.datos[d.campo]);
     const r = await enviar({ accion: "dato", spot: String(spot), campo, valor });
     if (!r) return alert("No se pudo guardar.");
     setC(r);
     // El reconocimiento en el momento: lo que acaba de ganar, dicho con todas sus letras.
-    if (primeroMio && valor) setGracias(nadie ? "✓ Fuiste la primera persona en contar cómo está este spot: +2 puntos y vas por la insignia Primero en contar." : "✓ Gracias: +2 puntos para tu nivel. Ya cuenta para tu insignia Informante.");
+    if (primeroMio && valor) setGracias(r.soyPrimero ? "✓ Fuiste la primera persona en contar cómo está este spot: +2 puntos y vas por la insignia Primero en contar." : "✓ Gracias: +2 puntos para tu nivel. Ya cuenta para tu insignia Informante.");
   };
   const conDatos = datosSpot.filter((d) => c.datos[d.campo]);
   const faltan = datosSpot.filter((d) => !c.datos[d.campo]);
   const mios = Object.keys(c.misDatos).length > 0;
   const cerrado = c.datos.sigue && c.datos.sigue.valor !== "abierto";
   return (
-    <section className="fx-comunidad-datos">
+    <section id="comunidad" className="fx-comunidad-datos fx-ancla">
       <h2 className="fx-h4">Según la comunidad</h2>
       {cerrado && <p className="fx-alerta-spot">⚠ {c.datos.sigue.votos} {c.datos.sigue.votos === 1 ? "persona reporta" : "personas reportan"}: {etiquetaDe("sigue", c.datos.sigue.valor).toLowerCase()}.</p>}
       {conDatos.length === 0 ? (

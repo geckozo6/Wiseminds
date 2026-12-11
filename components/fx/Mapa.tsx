@@ -16,8 +16,9 @@ export type Caja = { s: number; w: number; n: number; e: number };
 
 // vista: encuadre inicial (en vez de mostrar todos los puntos). alMover: avisa qué zona se ve después de cada movimiento.
 // ruta: los puntos van numerados, en orden, unidos por una línea y sin agruparse.
-export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar, vista, alMover, ruta = false }: {
+export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = true, resaltar, enfoque, vista, alMover, ruta = false }: {
   ruta?: boolean; puntos?: Punto[]; pin?: [number, number] | null; onPin?: (lat: number, lng: number) => void; alto?: number | string; ajustar?: boolean; resaltar?: string;
+  enfoque?: Set<string>;
   vista?: [[number, number], [number, number]] | null; alMover?: (c: Caja) => void;
 }) {
   const mover = useRef(alMover);
@@ -32,6 +33,10 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
   const alPin = useRef(onPin);
   alPin.current = onPin;
   const [listo, setListo] = useState(false);
+  // Lo que se resalta, a la mano de Leaflet (los grupos se pintan solos al hacer zoom y deben saber qué atenuar).
+  const foco = useRef({ resaltar, enfoque });
+  foco.current = { resaltar, enfoque };
+  const aplicar = useRef(() => {});
 
   useEffect(() => {
     let vivo = true;
@@ -47,10 +52,17 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
       m.on("focus", () => m.scrollWheelZoom.enable());
       m.on("moveend", () => { const b = m.getBounds(); mover.current?.({ s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }); });
       m.on("click", (e: LT.LeafletMouseEvent) => alPin.current?.(+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)));
+      m.on("zoomend moveend", () => requestAnimationFrame(() => aplicar.current()));
       capa.current = l.markerClusterGroup({
         showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true,
-        iconCreateFunction: (c) => { const n = c.getChildCount(); return l.divIcon({ className: `fx-cluster ${n > 20 ? "fx-cluster-grande" : ""}`, html: `<div>${n}</div>`, iconSize: n > 20 ? [44, 44] : [36, 36] }); },
+        iconCreateFunction: (c) => {
+          const n = c.getChildCount();
+          const e = foco.current.enfoque;
+          const fuera = !!e && !c.getAllChildMarkers().some((mk) => e.has((mk.options as { fxId?: string }).fxId ?? ""));
+          return l.divIcon({ className: `fx-cluster ${n > 20 ? "fx-cluster-grande" : ""}${fuera ? " is-fuera" : ""}`, html: `<div>${n}</div>`, iconSize: n > 20 ? [44, 44] : [36, 36] });
+        },
       }).addTo(m);
+      capa.current.on("animationend spiderfied", () => aplicar.current());
       suelta.current = l.layerGroup().addTo(m);
       mapa.current = m;
       setListo(true);
@@ -71,7 +83,7 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
       const icono = p.num
         ? l.divIcon({ className: "fx-pin fx-pin-num", html: `<span>${p.num}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] })
         : l.divIcon({ className: `fx-pin fx-pin-${p.tipo}`, html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] });
-      const mk = l.marker([p.lat, p.lng], { icon: icono, title: p.titulo, zIndexOffset: p.tipo === "yo" ? 1000 : 0 });
+      const mk = l.marker([p.lat, p.lng], { icon: icono, title: p.titulo, zIndexOffset: p.tipo === "yo" ? 1000 : 0, fxId: p.id } as LT.MarkerOptions);
       if (p.tipo === "yo") { mk.addTo(m).bindPopup("<b>Estás aquí</b>"); marcas.current.set(p.id, mk); continue; }
       mk.addTo(ruta ? suelta.current! : g).bindPopup(
         `<a class="fx-pop" href="${esc(p.href)}">${p.mini ? `<img src="${esc(p.mini)}" alt="" loading="lazy">` : ""}<b>${esc(p.titulo)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ""}<em>${p.tipo === "renta" ? "Espacio en renta" : p.href.startsWith("#") ? "Ver parada" : "Ver spot"} →</em></a>`,
@@ -87,9 +99,22 @@ export default function Mapa({ puntos = [], pin, onPin, alto = 520, ajustar = tr
   repintar.current = pintar;
 
   // La tarjeta que el usuario señala en la lista se resalta en el mapa.
+  // enfoque: los de la página que se ve en la lista quedan encendidos y encima; los demás del filtro, atenuados.
+  aplicar.current = () => {
+    const { resaltar: r, enfoque: e } = foco.current;
+    marcas.current.forEach((mk, id) => {
+      const fuera = !!e && id !== "yo" && !e.has(id);
+      mk.getElement()?.classList.toggle("is-activo", id === r);
+      mk.getElement()?.classList.toggle("is-fuera", fuera);
+      if (id !== "yo") mk.setZIndexOffset(id === r ? 900 : fuera ? -500 : 0);
+    });
+  };
+  useEffect(() => aplicar.current(), [resaltar, puntos, listo]);
+  // Cambió la página: se vuelven a pintar los grupos (encendidos o atenuados según lo que traen) y los pines.
   useEffect(() => {
-    marcas.current.forEach((mk, id) => mk.getElement()?.classList.toggle("is-activo", id === resaltar));
-  }, [resaltar, puntos]);
+    (capa.current as (LT.LayerGroup & { refreshClusters?: () => void }) | null)?.refreshClusters?.();
+    requestAnimationFrame(() => aplicar.current());
+  }, [enfoque, listo]);
 
   // Si cambia el tamaño de la caja (mapa fijo, vista lista/mapa en el celular), Leaflet recalcula.
   useEffect(() => {

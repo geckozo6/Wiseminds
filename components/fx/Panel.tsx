@@ -7,6 +7,7 @@ import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
 import MiNivel from "./MiNivel";
+import { Novedades } from "./Avisos";
 import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
 import TuSitio from "./TuSitio";
@@ -163,6 +164,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       </div>
       <Membresia yo={yo} />
       {!yo.servicios?.fotografos && <TuSitio />}
+      <Novedades />
       <MiNivel />
       <div className="fx-tabs" role="tablist">
         {tabs.map(([id, txt, n]) => (

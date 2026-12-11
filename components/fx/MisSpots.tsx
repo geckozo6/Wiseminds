@@ -12,7 +12,7 @@ import Encuadre from "./Encuadre";
 const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado: "Publicado", rechazado: "No publicado", oculto: "Oculto", publicada: "Publicada", rechazada: "No publicada" };
 const MAX = 6; // fotos por persona en cada spot (igual que el servidor)
 
-type MiFoto = { id: number; spotId: number; mini: string; url: string; encuadre: string | null; estado: string; spot: string; slug: string };
+type MiFoto = { id: number; spotId: number; mini: string; url: string; encuadre: string | null; estado: string; motivo?: string; spot: string; slug: string };
 type Datos = { spots: Spot[]; fotos: MiFoto[]; revision?: string };
 
 async function mandar(campos: Record<string, string | Blob>): Promise<{ ok: boolean; j: (Datos & { error?: string }) | null }> {
@@ -55,7 +55,9 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   // Fotos agrupadas por spot; los spots propios salen aunque aún no tengan fotos tuyas.
   const grupos = new Map<number, { nombre: string; slug: string; puedeSubir: boolean; fotos: MiFoto[] }>();
   for (const s of datos.spots) if (s.estado !== "rechazado" && s.estado !== "oculto") grupos.set(s.id, { nombre: s.nombre, slug: s.estado === "publicado" ? s.slug : "", puedeSubir: true, fotos: [] });
+  const rechazadas = datos.fotos.filter((f) => f.estado === "rechazada");
   for (const f of datos.fotos) {
+    if (f.estado === "rechazada") continue;
     if (!grupos.has(f.spotId)) grupos.set(f.spotId, { nombre: f.spot, slug: f.slug, puedeSubir: !!f.slug, fotos: [] });
     grupos.get(f.spotId)!.fotos.push(f);
   }
@@ -99,6 +101,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
       <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
       {datos.fotos.some((f) => f.estado === "pendiente") && <p className="fx-pendientes">Las fotos <b>en revisión</b> normalmente se revisan en {datos.revision ?? "menos de 48 horas"} y te avisamos por correo cuando se publiquen. Mientras, puedes ajustar su miniatura o borrarlas.</p>}
       <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
+      {rechazadas.length > 0 && <FotosNoPublicadas fotos={rechazadas} alCambiar={setDatos} />}
       {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
         [...grupos.entries()].map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)
       )}
@@ -185,6 +188,31 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar }: {
         </div>
       )}
     </section>
+  );
+}
+
+// Fotos que no se publicaron (últimos 60 días), con el motivo: para entender qué pasó y subir otra mejor.
+function FotosNoPublicadas({ fotos, alCambiar }: { fotos: MiFoto[]; alCambiar: (d: Datos) => void }) {
+  const quitar = async (id: number) => {
+    const { ok, j } = await mandar({ accion: "borrar_foto", id: String(id) });
+    if (ok && j) alCambiar(j); else alert("No se pudo quitar.");
+  };
+  return (
+    <div className="fx-rechazadas">
+      <p><b>Fotos que no publicamos</b> · te decimos por qué, para que la próxima sí entre.</p>
+      <ul>
+        {fotos.map((f) => (
+          <li key={f.id}>
+            <img src={f.mini || f.url} alt="" loading="lazy" />
+            <span>
+              <b>{f.slug ? <Link href={`/fotografos/spots/${f.slug}/#sube-tu-foto`}>{f.spot}</Link> : f.spot}</b>
+              <span className="fx-small">{f.motivo ? `Motivo: ${f.motivo}` : "No cumplió con lo que buscamos para el mapa."}</span>
+              <button type="button" className="fx-link" onClick={() => quitar(f.id)}>Quitar de esta lista</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

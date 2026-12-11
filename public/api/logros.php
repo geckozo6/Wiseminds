@@ -14,4 +14,28 @@ responder(200, ['ok' => true, 'ref' => ref_de($id)] + logros($pdo, $id) + ['impa
   'vistasSpots' => $n("SELECT COALESCE(SUM(v.n), 0) FROM spot_vistas v WHERE v.dia >= CURDATE() - INTERVAL 30 DAY AND v.spot_id IN
     (SELECT f.spot_id FROM spot_fotos f WHERE f.cliente_id = ? AND f.estado = 'publicada')"),
   'visitasLiga' => $n('SELECT COUNT(*) FROM visitas_ref WHERE cliente_id = ? AND dia >= CURDATE() - INTERVAL 30 DAY'),
-]]);
+], 'sugerencias' => sugerencias($pdo, $id)]);
+
+// «Dónde sumar ahora»: spots concretos donde esta persona puede ganar puntos hoy. Primero su estado (donde más ha aportado).
+function sugerencias(PDO $pdo, int $id): array {
+  $q = $pdo->prepare("SELECT s.entidad FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.entidad <> ''
+    GROUP BY s.entidad ORDER BY COUNT(*) DESC LIMIT 1");
+  $q->execute([$id]);
+  $ent = (string)($q->fetchColumn() ?: '');
+  $vistas = "(SELECT COALESCE(SUM(v.n), 0) FROM spot_vistas v WHERE v.spot_id = s.id AND v.dia >= CURDATE() - INTERVAL 90 DAY)";
+  $lista = function (string $donde, string $orden, string $ancla, string $que) use ($pdo, $id, $ent): array {
+    $q = $pdo->prepare("SELECT s.nombre, s.slug, s.ciudad, s.entidad FROM spots s WHERE s.estado = 'publicado' AND $donde ORDER BY (s.entidad = ?) DESC, $orden LIMIT 3");
+    $q->execute([$id, $ent]);
+    return array_map(fn($r) => ['nombre' => $r['nombre'], 'slug' => $r['slug'], 'lugar' => trim("{$r['ciudad']}, {$r['entidad']}", ', '), 'ancla' => $ancla, 'que' => $que], $q->fetchAll());
+  };
+  return array_merge(
+    // Donde ya subió foto (estuvo ahí) y nadie ha contado cómo está: lo que mejor sabe.
+    $lista("EXISTS (SELECT 1 FROM spot_fotos f WHERE f.spot_id = s.id AND f.cliente_id = ? AND f.estado = 'publicada')
+      AND NOT EXISTS (SELECT 1 FROM spot_datos d WHERE d.spot_id = s.id)", 's.id DESC', 'comunidad', 'Sé la primera persona en contar cómo está · +2'),
+    // Spots sin ninguna foto publicada: la suya sería la principal.
+    $lista("? > 0 AND NOT EXISTS (SELECT 1 FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada')", "$vistas DESC, s.id DESC", 'sube-tu-foto', 'Aún no tiene fotos: la tuya sería la primera · +1'),
+    // Spots a los que les faltan tips o acceso y donde no tiene ya una propuesta.
+    $lista("(COALESCE(s.descripcion, '') = '' OR COALESCE(s.acceso, '') = '' OR COALESCE(s.luz, '') = '')
+      AND NOT EXISTS (SELECT 1 FROM spot_propuestas p WHERE p.spot_id = s.id AND p.cliente_id = ?)", "$vistas DESC, s.id DESC", 'completar', 'Le faltan tips: complétalo · +4'),
+  );
+}

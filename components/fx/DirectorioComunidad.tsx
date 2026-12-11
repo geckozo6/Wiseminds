@@ -1,6 +1,6 @@
 "use client";
 
-import Paginacion from "./Paginacion";
+import Paginacion, { useCelular } from "./Paginacion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { entidades, tiposSesion } from "@/lib/spots";
@@ -84,6 +84,7 @@ export default function DirectorioComunidad() {
   const [sesion, setSesion] = useState("");
   const [pagina, setPagina] = useState(1);
   const [tam, setTam] = useState(PAGINA);
+  const celular = useCelular();
   useEffect(() => setPagina(1), [q, entidad, tipo, orden, sesion, tam]);
 
   const filtrados = useMemo(() => {
@@ -127,9 +128,9 @@ export default function DirectorioComunidad() {
       {filtrados.length === 0 ? (
         <div className="fx-empty"><p>Nadie coincide con esa búsqueda.</p><button className="fx-btn fx-btn-ghost" onClick={() => { setQ(""); setEntidad(""); setTipo("todos"); setSesion(""); }}>Ver a todos</button></div>
       ) : (
-        <div className="fx-people fx-people-lista">{filtrados.slice((pagina - 1) * tam, pagina * tam).map((p) => <TarjetaPersona key={p.perfil} p={p} estado={entidad} />)}</div>
+        <div className="fx-people fx-people-lista">{filtrados.slice(celular ? 0 : (pagina - 1) * tam, pagina * tam).map((p) => <TarjetaPersona key={p.perfil} p={p} estado={entidad} />)}</div>
       )}
-      <Paginacion total={filtrados.length} pagina={pagina} porPagina={tam} cosa="personas" alCambiar={(p) => { setPagina(p); scrollTo({ top: 0, behavior: "smooth" }); }} alCambiarTam={setTam} />
+      <Paginacion total={filtrados.length} pagina={pagina} porPagina={tam} cosa="personas" alCambiar={(p) => { setPagina(p); if (!celular) scrollTo({ top: 0, behavior: "smooth" }); }} alCambiarTam={setTam} acumula={celular} />
     </section>
   );
 }

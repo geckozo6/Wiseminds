@@ -19,19 +19,22 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
   const [f, setF] = useState({ descripcion: "", acceso: "", costo: "", luz: "" });
   const [msg, setMsg] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [duenio, setDuenio] = useState(false);
 
   useEffect(() => {
     fetch(`/api/spot-propuesta.php?spot=${spot}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => {
       if (!j.ok) return;
       setFaltan(j.faltan ?? []); setMia(j.mia ?? null);
-      if (j.mia) setF({ descripcion: j.mia.descripcion, acceso: j.mia.acceso, costo: j.mia.costo, luz: j.mia.luz });
+      setDuenio(!!j.duenio);
+      const base = j.mia ?? j.actual; // a quien lo compartió le llenamos el formulario con lo que hoy dice el spot
+      if (base) setF({ descripcion: base.descripcion, acceso: base.acceso, costo: base.costo, luz: base.luz });
       if (location.hash === "#completar") setTimeout(() => document.getElementById("completar")?.scrollIntoView({ block: "start" }), 50);
     }).catch(() => {});
     const g = new URLSearchParams(location.search).get("g");
     if (g) sessionStorage.setItem("fx-grupo", g);
   }, [spot]);
 
-  if (!faltan.length && !mia) return null;
+  if (!faltan.length && !mia && !duenio) return null;
   const pendiente = mia?.estado === "pendiente";
   const datos = faltan.filter((x) => x !== "foto");
 
@@ -46,21 +49,23 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
     setEnviando(false);
     if (!r?.ok) return setMsg(errores[r?.error] ?? "No se pudo enviar. Intenta de nuevo.");
     setMia(r.mia); setAbierto(false);
-    setMsg("¡Gracias! Lo revisamos y te avisamos por correo cuando se publique.");
+    setMsg(duenio ? "Listo: revisamos tus cambios y te avisamos cuando se publiquen." : "¡Gracias! Lo revisamos y te avisamos por correo cuando se publique.");
   };
 
   return (
     <section id="completar" className="fx-completar fx-ancla">
-      <h2 className="fx-h3">Ayúdanos a completar este spot</h2>
-      {faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre y, al publicarse, suma 4 puntos a tu nivel.</p>}
-      {pendiente && <p className="fx-completar-estado">Tu propuesta está en revisión.{" "}{sesion && !abierto && <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>Corregirla</button>}</p>}
+      <h2 className="fx-h3">{duenio ? "Tu spot: edita sus datos" : "Ayúdanos a completar este spot"}</h2>
+      {duenio && <p>Tú lo compartiste. Si cambió el acceso, el costo o tienes mejores tips, edítalos aquí: revisamos el cambio antes de publicarlo.{faltan.includes("foto") && " Aún no tiene foto publicada."}</p>}
+      {!duenio && faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre y, al publicarse, suma 4 puntos a tu nivel.</p>}
+      {pendiente && <p className="fx-completar-estado">{duenio ? "Tus cambios están en revisión." : "Tu propuesta está en revisión."}{" "}{sesion && !abierto && <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>Corregirla</button>}</p>}
       {mia?.estado === "rechazada" && mia.motivo && <p className="fx-completar-estado">Tu propuesta anterior no se publicó: {mia.motivo}</p>}
       {msg && <p className="fx-small" role="status">{msg}</p>}
       {!sesion ? (
         <p className="fx-small"><Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para aportar.</p>
       ) : !abierto ? (
         <div className="fx-ru-botones">
-          {!pendiente && datos.length > 0 && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Completar datos</button>}
+          {!pendiente && duenio && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Editar datos del spot</button>}
+          {!pendiente && !duenio && datos.length > 0 && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Completar datos</button>}
           {faltan.includes("foto") && <a href="#sube-tu-foto" className="fx-btn fx-btn-ghost">Subir una foto</a>}
         </div>
       ) : (

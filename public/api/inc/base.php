@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '29';
+  $VERSION = '30';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -413,7 +413,20 @@ function migrar(PDO $pdo): void {
     PRIMARY KEY (cliente_id, dia, destino, quien)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $ids = $pdo->query("SELECT DISTINCT cliente_id FROM spot_fotos WHERE cliente_id IS NOT NULL UNION SELECT DISTINCT cliente_id FROM spots WHERE cliente_id IS NOT NULL
     UNION SELECT DISTINCT cliente_id FROM rutas_usuario")->fetchAll(PDO::FETCH_COLUMN);
+  // v30: quién contó primero cómo está cada spot (fijo: no se pierde si después edita o borra su dato),
+  // motivo cuando se rechaza una foto (se le enseña a quien la subió) y avisos dentro del sitio.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_primero (spot_id INT UNSIGNED NOT NULL PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (cliente_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("INSERT IGNORE INTO spot_primero (spot_id, cliente_id, creado) SELECT d.spot_id, MIN(d.cliente_id), d.creado FROM spot_datos d
+    WHERE d.creado = (SELECT MIN(x.creado) FROM spot_datos x WHERE x.spot_id = d.spot_id) GROUP BY d.spot_id, d.creado");
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'motivo'")->fetch()) $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN motivo VARCHAR(300) NULL");
+  // (antes de recalcular puntos: los logros ya cuentan spot_primero; la tabla de avisos va después, para no avisar lo ya ganado)
   foreach ($ids as $c) guardar_puntos($pdo, (int)$c);
+  $pdo->exec("CREATE TABLE IF NOT EXISTS avisos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL, texto VARCHAR(300) NOT NULL,
+    liga VARCHAR(200) NOT NULL DEFAULT '', clave VARCHAR(60) NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, visto DATETIME NULL,
+    KEY (cliente_id, creado), UNIQUE KEY (cliente_id, clave)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // Lo ya ganado antes de que existieran los avisos se anota como visto: nadie recibe de golpe diez «¡ganaste!».
+  foreach ($pdo->query('SELECT id FROM clientes WHERE puntos > 0')->fetchAll(PDO::FETCH_COLUMN) as $c) avisar_logros($pdo, (int)$c, true);
   @file_put_contents($marca, $VERSION);
 }
 
@@ -451,6 +464,7 @@ function foto_publicada(PDO $pdo, int $foto, ?int $quien = null): void {
   if ($f['cliente_id']) guardar_puntos($pdo, (int)$f['cliente_id']);
   if ($f['estado'] !== 'pendiente' || !$f['correo'] || $f['spot_estado'] !== 'publicado' || ($quien && (int)$f['cliente_id'] === $quien)) return;
   evento($pdo, (int)$f['cliente_id'], 'spot_foto_publicada', (string)$f['nombre']);
+  avisar($pdo, (int)$f['cliente_id'], "Tu foto de «{$f['nombre']}» ya está publicada", "/fotografos/spots/{$f['slug']}/");
   enviar_correo((string)$f['correo'], 'Tu foto ya está publicada', "Hola:\n\nTu foto de «{$f['nombre']}» ya está publicada en Hora Dorada, con tu nombre:\n\n"
     . url_base() . "/fotografos/spots/{$f['slug']}/\n\nCompártela: cada visita que llegue por tu liga cuenta para tu siguiente insignia.\n\nHora Dorada", 'contacto@wiseminds.mx');
 }
@@ -467,6 +481,7 @@ function avisar_destacada(PDO $pdo, int $foto, array $yo, ?array $ruta = null): 
     ? ['Tu foto es la portada de una ruta', "Elegimos tu foto de «{$f['nombre']}» como portada de la ruta «{$ruta['titulo']}».", "/fotografos/rutas/{$ruta['slug']}/"]
     : ['Tu foto es la principal de un spot', "Elegimos tu foto como la principal de «{$f['nombre']}»: es la que sale primero en el mapa, en la ficha y en las rutas que pasan por ahí.", "/fotografos/spots/{$f['slug']}/"];
   evento($pdo, (int)$f['cliente_id'], $ruta ? 'foto_portada_ruta' : 'foto_principal', (string)($ruta['titulo'] ?? $f['nombre']));
+  avisar($pdo, (int)$f['cliente_id'], $ruta ? "★ Tu foto de «{$f['nombre']}» es la portada de la ruta «{$ruta['titulo']}»" : "★ Tu foto es la principal de «{$f['nombre']}»", $liga);
   enviar_correo((string)$f['correo'], $asunto, "Hola:\n\n$que\n\n" . url_base() . "$liga\n\n"
     . "Vale 3 puntos para tu nivel y cuenta para la insignia Ojo de portada. Compártela: cada visita que llegue por tu liga también suma.\n\nHora Dorada", 'contacto@wiseminds.mx');
 }
@@ -528,9 +543,10 @@ function contadores(PDO $pdo, int $id): array {
     'estados' => $n("SELECT COUNT(DISTINCT e) FROM (SELECT s.entidad AS e $fotos UNION SELECT entidad FROM spots WHERE cliente_id = ? AND estado = 'publicado') x WHERE e <> ''"),
     'madrugador' => $n("SELECT COUNT(*) $fotos AND s.luz IN ('amanecer', 'manana')"),
     'datos' => $n('SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE cliente_id = ?'),
-    // Spots donde su dato fue el primero que alguien dejó.
-    'primero' => $n('SELECT COUNT(DISTINCT d.spot_id) FROM spot_datos d WHERE d.cliente_id = ? AND d.creado = (SELECT MIN(x.creado) FROM spot_datos x WHERE x.spot_id = d.spot_id)'),
-    'completados' => $n("SELECT COUNT(DISTINCT spot_id) FROM spot_propuestas WHERE cliente_id = ? AND estado = 'aprobada'"),
+    // Spots donde su dato fue el primero que alguien dejó (se anota una vez y no cambia).
+    'primero' => $n('SELECT COUNT(*) FROM spot_primero WHERE cliente_id = ?'),
+    // Completar spots de otras personas: editar el propio no suma.
+    'completados' => $n("SELECT COUNT(DISTINCT p.spot_id) FROM spot_propuestas p JOIN spots s ON s.id = p.spot_id WHERE p.cliente_id = ? AND p.estado = 'aprobada' AND NOT (s.cliente_id <=> p.cliente_id)"),
   ];
 }
 
@@ -564,9 +580,26 @@ function logros(PDO $pdo, int $id): array {
 // Guarda los puntos (sirven para desempatar qué foto sale primero cuando nadie eligió la principal).
 function guardar_puntos(PDO $pdo, int $id): int {
   if ($id <= 0) return 0;
-  $p = logros($pdo, $id)['puntos'];
-  $pdo->prepare('UPDATE clientes SET puntos = ? WHERE id = ?')->execute([$p, $id]);
-  return $p;
+  $l = logros($pdo, $id);
+  $pdo->prepare('UPDATE clientes SET puntos = ? WHERE id = ?')->execute([$l['puntos'], $id]);
+  if ($pdo->query("SHOW TABLES LIKE 'avisos'")->fetch()) avisar_logros($pdo, $id, false, $l);
+  return $l['puntos'];
+}
+
+// Aviso dentro del sitio (la campanita y «Novedades» del panel). Con clave, solo una vez por persona (insignias, niveles).
+function avisar(PDO $pdo, int $cliente, string $texto, string $liga = '', ?string $clave = null, bool $visto = false): void {
+  if ($cliente <= 0) return;
+  try {
+    $pdo->prepare('INSERT IGNORE INTO avisos (cliente_id, texto, liga, clave, visto) VALUES (?, ?, ?, ?, ' . ($visto ? 'NOW()' : 'NULL') . ')')
+      ->execute([$cliente, mb_substr($texto, 0, 300), mb_substr($liga, 0, 200), $clave]);
+  } catch (Throwable) { /* sin tabla aún (antes de la migración): el aviso no es crítico */ }
+}
+
+// Insignias y nivel nuevos: un aviso por cada uno, la primera vez que se gana.
+function avisar_logros(PDO $pdo, int $id, bool $visto = false, ?array $l = null): void {
+  $l ??= logros($pdo, $id);
+  if ($l['nivel']['n'] > 1) avisar($pdo, $id, "Subiste a nivel {$l['nivel']['n']}: {$l['nivel']['nombre']}", '/fotografos/cuenta/', "nivel:{$l['nivel']['n']}", $visto);
+  foreach ($l['insignias'] as $x) if ($x['ganada']) avisar($pdo, $id, "Ganaste la insignia {$x['nombre']}: {$x['pide']}", '/fotografos/cuenta/', "insignia:{$x['clave']}", $visto);
 }
 
 function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): void {
@@ -619,6 +652,15 @@ function crear_sesion(PDO $pdo, int $cliente): void {
   $vence = time() + DIAS_SESION * 86400;
   $pdo->prepare('INSERT INTO sesiones (cliente_id, hash, vence) VALUES (?, ?, ?)')->execute([$cliente, hash('sha256', $codigo), date('Y-m-d H:i:s', $vence)]);
   setcookie(COOKIE, $codigo, ['expires' => $vence, 'path' => '/', 'secure' => !es_local(), 'httponly' => true, 'samesite' => 'Lax']);
+  marca_sesion(true);
+}
+
+// Pista visible para el navegador («hay sesión», sin el código): así la campanita solo consulta avisos a quien entró,
+// en lugar de hacer una llamada en cada visita de cualquiera. No da acceso a nada.
+const COOKIE_HAY = 'wm_hay';
+function marca_sesion(bool $hay): void {
+  if (headers_sent() || $hay === isset($_COOKIE[COOKIE_HAY])) return;
+  setcookie(COOKIE_HAY, $hay ? '1' : '', ['expires' => $hay ? time() + DIAS_SESION * 86400 : 1, 'path' => '/', 'secure' => !es_local(), 'httponly' => false, 'samesite' => 'Lax']);
 }
 
 // Cualquier persona registrada con sesión abierta (comunidad, registros en revisión o clientes), o null.
@@ -628,6 +670,7 @@ function miembro_actual(PDO $pdo): ?array {
   $q = $pdo->prepare('SELECT c.* FROM sesiones s JOIN clientes c ON c.id = s.cliente_id WHERE s.hash = ? AND s.vence > NOW()');
   $q->execute([hash('sha256', $codigo)]);
   $c = $q->fetch();
+  marca_sesion($c && $c['estado'] !== 'cancelado');
   if (!$c || $c['estado'] === 'cancelado') return null;
   $p = persona_de($pdo, $c);
   // Un miembro de comunidad dado de baja no entra; un fotógrafo que canceló su plan sigue siendo miembro.
@@ -680,6 +723,7 @@ function cerrar_sesion(PDO $pdo): void {
   $codigo = $_COOKIE[COOKIE] ?? '';
   if (is_string($codigo)) $pdo->prepare('DELETE FROM sesiones WHERE hash = ?')->execute([hash('sha256', $codigo)]);
   setcookie(COOKIE, '', ['expires' => 1, 'path' => '/', 'secure' => !es_local(), 'httponly' => true, 'samesite' => 'Lax']);
+  marca_sesion(false);
 }
 
 function enviar_correo(string $para, string $asunto, string $texto, string $responderA = ''): bool {

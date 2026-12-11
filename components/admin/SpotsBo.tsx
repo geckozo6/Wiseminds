@@ -81,7 +81,7 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
                 <figcaption>{f.spot} · subió {f.autor.nombre}</figcaption>
                 <div className="bo-acciones">
                   <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "foto", id: f.id, estado: "publicada" })}>Aprobar</button>
-                  <button className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "foto", id: f.id, estado: "rechazada" })}>Rechazar</button>
+                  <button className="sl-btn sl-btn-ghost" onClick={() => { const m = motivoFoto("Rechazar"); if (m !== null) accion({ accion: "foto", id: f.id, estado: "rechazada", motivo: m }); }}>Rechazar</button>
                 </div>
               </figure>
             ))}
@@ -215,7 +215,7 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
                     {x.estado === "pendiente" && <button onClick={() => accion({ accion: "foto", id: x.id, estado: "publicada" })}>Aprobar</button>}
                     <button onClick={() => setAjustar(x)}>Miniatura</button>
                     <button onClick={() => setFirma(firma?.foto.id === x.id ? null : { foto: x, a: null })}>Firma</button>
-                    <button onClick={() => confirm("¿Ocultar esta foto del spot?") && accion({ accion: "foto", id: x.id, estado: "rechazada" })}>Ocultar</button>
+                    <button onClick={() => { const m = motivoFoto("Ocultar"); if (m !== null) accion({ accion: "foto", id: x.id, estado: "rechazada", motivo: m }); }}>Ocultar</button>
                   </div>
                 </figure>
               ))}
@@ -545,4 +545,10 @@ function LigasPorVerificar() {
       </table>
     </div>
   );
+}
+
+// El motivo le llega a quien subió la foto (panel, ficha, aviso y correo): mejor uno claro y amable. Cancelar = no hacer nada.
+function motivoFoto(que: string): string | null {
+  const m = prompt(`${que} esta foto. ¿Por qué? Se lo decimos a quien la subió (ej. «Está borrosa», «No es de este lugar», «Tiene marca de agua»). Puedes dejarlo vacío.`, "");
+  return m === null ? null : m.trim().slice(0, 300);
 }

@@ -7,6 +7,7 @@ import { sl } from "@/lib/sitiolisto";
 import Logo from "./Logo";
 import HoraDoradaHoy from "./HoraDoradaHoy";
 import Pestanas from "./Pestanas";
+import { Campanita } from "./Avisos";
 
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
 // Al bajar, el menú se queda arriba con fondo (también cuando flota sobre el hero).
@@ -50,6 +51,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
         <nav className="fx-links" aria-label="Principal">
           {LINKS.map(([h, t]) => <Link key={h} href={h}>{t}</Link>)}
         </nav>
+        <Campanita alAbrir={cerrar} />
         <Link href="/fotografos/cuenta/" className="fx-entrar">Mi panel</Link>
         <Link href="/fotografos/#unete" className="fx-btn fx-btn-light" onClick={cerrar}>Únete</Link>
         <button type="button" className="fx-menu-btn" aria-expanded={abierto} aria-controls="fx-menu" onClick={() => setAbierto(!abierto)}>

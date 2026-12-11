@@ -19,3 +19,6 @@
 .fx-pin.is-activo { z-index: 900 !important; }
 .fx-pin.is-activo span { transform: scale(1.6); background: #fff; border-color: #e9a35a; border-width: 4px; transition: transform .15s; }
 .fx-pin-num span { display: grid; place-items: center; background: #e9a35a; color: #1a1209; font: 700 12px/1 system-ui, sans-serif; }
+/* Página actual de la lista encendida; el resto del filtro, atenuado (sigue ahí para dar contexto). */
+.fx-pin.is-fuera span { opacity: .38; transform: scale(.78); box-shadow: none; }
+.fx-cluster.is-fuera { opacity: .45; }
