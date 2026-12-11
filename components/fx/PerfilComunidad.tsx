@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ImgEncuadre from "./ImgEncuadre";
 import Migas from "./Migas";
 import Paginacion, { useCelular } from "./Paginacion";
-import { contarSalida, enfoque, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
+import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
 
 type SpotMini = Spot & { mini?: string };
 type Perfil = {
@@ -123,7 +124,7 @@ export default function PerfilComunidad() {
   return (
     <article className="fx-pp">
       <header className={`fx-pp-banner${p.portada ? "" : " is-vacio"}`}>
-        {p.portada && <img src={p.portada} alt="" className="fx-pp-fondo" style={enfoque(p.portadaEnfoque)} draggable={false} onContextMenu={(e) => e.preventDefault()} />}
+        {p.portada && <ImgEncuadre src={p.portada} encuadre={p.portadaEnfoque} alt="" className="fx-pp-fondo" draggable={false} onContextMenu={(e) => e.preventDefault()} />}
         <div className="fx-wrap fx-pp-cabeza">
           <Migas ruta={[{ href: "/fotografos/comunidad/", nombre: "Comunidad" }, { nombre: p.nombre }]} />
           <div className="fx-pp-quien">
@@ -180,7 +181,7 @@ export default function PerfilComunidad() {
               {destacadas.map((f) => (
                 <li key={f.id}>
                   <Link href={`/fotografos/spots/${f.slug}/`}>
-                    <img src={f.url || f.mini} alt={`${f.spot}, foto de ${p.nombre}`} style={enfoque(f.encuadre)} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
+                    <ImgEncuadre src={f.url || f.mini} encuadre={f.encuadre} alt={`${f.spot}, foto de ${p.nombre}`} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
                     <span>{f.spot}</span>
                   </Link>
                 </li>

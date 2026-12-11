@@ -18,8 +18,12 @@ export function estiloEncuadre(img: HTMLImageElement, e?: string | null): CSSPro
   const T = Math.max(0, Math.min(H * s - bh, y * H * s - bh / 2));
   const r = (n: number) => Math.round(n * 10) / 10;
   if (z <= 1.001) return { objectPosition: `${-r(L)}px ${-r(T)}px` };
-  // Con zoom: la foto a cover desde la esquina y escalada z veces alrededor del punto que deja el recorte en su lugar.
-  return { objectPosition: "0 0", transform: `scale(${z})`, transformOrigin: `${r(L / (z - 1))}px ${r(T / (z - 1))}px` };
+  // Con zoom: la foto a cover, corrida (p, q) dentro del marco, y escalada z veces alrededor de (ox, oy).
+  // Lo que se ve tiene que salir de lo que el marco pinta sin escalar (object-fit recorta a la caja): con p = L/z
+  // el origen queda en 0, pero p no puede pasar de lo que sobra de la foto; si pasa, el origen se corre (sigue en [0, ancho]).
+  const s0 = s / z;
+  const p = Math.min(L / z, W * s0 - bw), q = Math.min(T / z, H * s0 - bh);
+  return { objectPosition: `${-r(p)}px ${-r(q)}px`, transform: `scale(${z})`, transformOrigin: `${r((L - p * z) / (z - 1))}px ${r((T - q * z) / (z - 1))}px` };
 }
 
 type Props = ImgHTMLAttributes<HTMLImageElement> & { encuadre?: string | null };

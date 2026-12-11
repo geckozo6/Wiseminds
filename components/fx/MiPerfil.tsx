@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { entidades, tiposLiga, tiposSesion, type Liga, type Spot } from "@/lib/spots";
 import Encuadre from "./Encuadre";
+import ImgEncuadre from "./ImgEncuadre";
 import { reducir } from "./reducir";
 import Paginacion, { useCelular } from "./Paginacion";
 
 type Perfil = {
   slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string;
-  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; oculto?: boolean; portada: number; mirada?: number[]; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
+  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; oculto?: boolean; portada: number; mirada?: number[]; misFotos: Foto[]; favoritos: Spot[];
 };
+
+type Foto = { id: number; mini: string; url: string; encuadre?: string | null };
 
 const errores: Record<string, string> = {
   liga: "Esa liga no se ve bien. Escribe tu @usuario o la dirección completa.",
@@ -34,6 +37,7 @@ export default function MiPerfil() {
   const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
+  const [reencuadre, setReencuadre] = useState<Foto | null>(null);
   const [nivel, setNivel] = useState<{ n: number; nombre: string } | null>(null);
   const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, mirada: j.mirada ?? [], ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
   useEffect(() => { fetch("/api/logros.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.nivel && setNivel(j.nivel)).catch(() => {}); }, []);
@@ -64,13 +68,20 @@ export default function MiPerfil() {
     const { j, ok } = await enviar({ accion: "favorito", spot: String(spot), valor: valor ? "1" : "0" });
     if (ok && j) tomar(j); else setMsg(errores[j?.error ?? ""] ?? "No se pudo.");
   };
+  const guardarEncuadre = async (f: Foto, encuadre: string | null) => {
+    setReencuadre(null); setMsg("Guardando el encuadre…");
+    const fd = new FormData(); fd.append("accion", "encuadre"); fd.append("id", String(f.id)); fd.append("encuadre", encuadre ?? "");
+    const r = await fetch("/api/mis-spots.php", { method: "POST", body: fd, credentials: "same-origin" }).catch(() => null);
+    const j = r?.ok ? await fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((x) => x.json()).catch(() => null) : null;
+    if (j?.misFotos) { setP({ ...p, misFotos: j.misFotos }); setMsg("Encuadre listo. También se ve así en el spot."); } else setMsg("No se pudo guardar el encuadre.");
+  };
   const sesion = (k: string) => setForm({ ...form, sesiones: form.sesiones.includes(k) ? form.sesiones.filter((x) => x !== k) : [...form.sesiones, k] });
 
   const base = { nombre: p.nombre, bio: p.bio, firma: p.firma, sesiones: p.sesiones, portada: p.portada, mirada: p.mirada ?? [], ciudad: p.ciudad ?? "", entidad: p.entidad ?? "", disponible: !!p.disponible, oculto: !!p.oculto };
   const cambios = JSON.stringify(form) !== JSON.stringify(base);
   const verificadas = p.ligas.filter((l) => l.verificada);
   const hayFotos = p.misFotos.length > 0;
-  const portadaMini = p.misFotos.find((f) => f.id === form.portada)?.mini ?? p.misFotos.find((f) => f.id === form.mirada[0])?.mini ?? p.misFotos[0]?.mini;
+  const portadaFoto = p.misFotos.find((f) => f.id === form.portada) ?? p.misFotos.find((f) => f.id === form.mirada[0]) ?? p.misFotos[0];
   // Lo que hace que alguien confíe y te escriba, en orden de peso.
   const pasos = [
     { id: "pr-quien", txt: "Tu foto", ok: !!p.avatar },
@@ -90,7 +101,8 @@ export default function MiPerfil() {
       <aside className="fx-pr-vista">
         <p className="fx-pr-eyebrow">Así te ven</p>
         <div className="fx-pr-tarjeta">
-          <div className="fx-pr-banda" style={portadaMini ? { backgroundImage: `url(${portadaMini})` } : undefined}>
+          <div className="fx-pr-banda">
+            {portadaFoto && <ImgEncuadre key={portadaFoto.id + (portadaFoto.encuadre ?? "")} src={portadaFoto.url} encuadre={portadaFoto.encuadre} alt="" />}
             {form.disponible && form.sesiones.length > 0 && <span className="fx-pr-sello">Disponible</span>}
           </div>
           <div className="fx-pr-cuerpo">
@@ -185,11 +197,12 @@ export default function MiPerfil() {
             <details className="fx-pr-sub">
               <summary>Foto de portada <span className="fx-muted">{form.portada ? "· elegida" : "· usamos la más reciente"}</span></summary>
               <RejillaFotos fotos={p.misFotos} activa={(id) => form.portada === id} alTocar={(id) => setForm({ ...form, portada: form.portada === id ? 0 : id })} />
+              {portadaFoto && <div className="fx-pr-reencuadrar"><img src={portadaFoto.mini} alt="" /><span>{form.portada ? "Tu portada" : "Portada automática (la más reciente)"}<small>¿Se corta mal? Muévela y acércala hasta que quede.</small></span><button type="button" className="fx-btn fx-btn-ghost fx-btn-chico" onClick={() => setReencuadre(portadaFoto)}>Ajustar encuadre</button></div>}
             </details>
             {p.misFotos.length > 1 && (
               <details className="fx-pr-sub">
                 <summary>«Su mirada» <span className="fx-muted">· {form.mirada.length ? `${form.mirada.length} de 7 en orden` : "las más recientes"}</span></summary>
-                <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} />
+                <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} alEncuadrar={(id) => setReencuadre(p.misFotos.find((f) => f.id === id) ?? null)} />
               </details>
             )}
           </div>
@@ -209,6 +222,7 @@ export default function MiPerfil() {
         </div>
       </div>
 
+      {reencuadre && <Encuadre src={reencuadre.url} inicial={reencuadre.encuadre} titulo="Ajusta el encuadre de esta foto" ayuda="Se usa en tu portada, en «Su mirada» y en la miniatura del spot." alCancelar={() => setReencuadre(null)} alListo={({ encuadre }) => guardarEncuadre(reencuadre, encuadre)} />}
       {(cambios || msg) && (
         <div className={`fx-pr-guardar${cambios ? " is-cambios" : ""}`} role="status">
           <span>{cambios ? "Tienes cambios sin guardar" : msg}</span>
@@ -252,7 +266,7 @@ function Favoritos({ favoritos, cambiar }: { favoritos: Spot[]; cambiar: (spot: 
 
 
 // «Su mirada» en el perfil público: elige hasta 7 fotos y su orden (arrastrando o con ← →). Las demás salen después.
-function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini: string }[]; mirada: number[]; alCambiar: (m: number[]) => void }) {
+function ElegirMirada({ fotos, mirada, alCambiar, alEncuadrar }: { fotos: Foto[]; mirada: number[]; alCambiar: (m: number[]) => void; alEncuadrar: (id: number) => void }) {
   const MAX = 7;
   const mini = new Map(fotos.map((f) => [f.id, f.mini]));
   const elegidas = mirada.filter((id) => mini.has(id));
@@ -270,6 +284,7 @@ function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini:
               <span className="fx-mirada-num">{i + 1}</span>
               <div>
                 <button type="button" aria-label="Antes" disabled={i === 0} onClick={() => mover(i, i - 1)}>←</button>
+                <button type="button" aria-label="Ajustar encuadre" title="Ajustar encuadre" onClick={() => alEncuadrar(id)}>⌖</button>
                 <button type="button" aria-label="Quitar" onClick={() => alternar(id)}>✕</button>
                 <button type="button" aria-label="Después" disabled={i === elegidas.length - 1} onClick={() => mover(i, i + 1)}>→</button>
               </div>
@@ -284,7 +299,7 @@ function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini:
 }
 
 // Tus fotos para elegir (portada, «Su mirada»), por páginas: con cientos de fotos no se vuelve un scroll eterno.
-function RejillaFotos({ fotos, activa, bloqueada, alTocar }: { fotos: { id: number; mini: string }[]; activa: (id: number) => boolean; bloqueada?: (id: number) => boolean; alTocar: (id: number) => void }) {
+function RejillaFotos({ fotos, activa, bloqueada, alTocar }: { fotos: Foto[]; activa: (id: number) => boolean; bloqueada?: (id: number) => boolean; alTocar: (id: number) => void }) {
   const celular = useCelular();
   const [pag, setPag] = useState(1);
   const [porPag, setPorPag] = useState(24);

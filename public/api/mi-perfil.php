@@ -18,7 +18,7 @@ $estado = function () use ($pdo, $id, $slug): array {
   $ligas = ligas_de($pdo, $id, false);
   $q = $pdo->prepare("SELECT f.id, f.archivo, f.encuadre FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' ORDER BY f.id DESC LIMIT 1000");
   $q->execute([$id]);
-  $misFotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => mini_spot($f['archivo'], $f['encuadre'])], $q->fetchAll());
+  $misFotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => mini_spot($f['archivo'], $f['encuadre']), 'url' => '/api/spot-foto.php?m=2&f=' . $f['archivo'], 'encuadre' => $f['encuadre']], $q->fetchAll());
   return ['ok' => true, 'ref' => ref_de($id), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION)),
     'portada' => (int)($d['portada'] ?? 0), 'mirada' => array_values(array_intersect(array_map('intval', $d['mirada'] ?? []), array_column($misFotos, 'id'))), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
     'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => !empty($d['disponible']), 'oculto' => !empty($d['oculto']),

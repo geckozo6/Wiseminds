@@ -116,13 +116,28 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
     addEventListener(IR_NOVEDADES, ir);
     return () => removeEventListener(IR_NOVEDADES, ir);
   }, []);
-  const setTab = (t0: Tab) => {
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const mostrar = (t0: Tab) => {
     const t: Tab = t0 === "impresiones" ? "vender" : t0;
     const sec = t !== "perfil" ? SECCIONES[t] : undefined;
     const destino: Tab = SECCIONES[t] ? "perfil" : t;
     setSeccion(sec ?? null); setTabE(destino);
-    const u = new URL(location.href); u.searchParams.set("tab", sec ?? destino); u.hash = ""; history.replaceState(null, "", u);
+    return sec ?? destino;
   };
+  // Cada pestaña es un paso en el historial: «atrás» (del navegador o del celular) regresa a la pestaña anterior,
+  // no te saca del panel. Y si llegaste desde un botón a media página, subimos al menú para que veas dónde estás.
+  const setTab = (t0: Tab) => {
+    const clave = mostrar(t0);
+    const u = new URL(location.href); u.hash = "";
+    if (u.searchParams.get("tab") !== clave) { u.searchParams.set("tab", clave); history.pushState(null, "", u); }
+    const m = tabsRef.current;
+    if (m && m.getBoundingClientRect().top < 0) m.scrollIntoView({ block: "start" });
+  };
+  useEffect(() => {
+    const volver = () => mostrar((new URLSearchParams(location.search).get("tab") as Tab | null) ?? "resumen");
+    addEventListener("popstate", volver);
+    return () => removeEventListener("popstate", volver);
+  }, []);
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
@@ -142,7 +157,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       </div>
       {/* Arriba solo lo nuevo (si hay); la lista completa y el nivel viven en su pestaña, para llegar rápido al menú. */}
       {tab !== "nivel" && <Novedades soloNuevos alVerTodo={() => setTab("nivel")} />}
-      <div className="fx-tabs fx-tabs-panel" role="tablist">
+      <div className="fx-tabs fx-tabs-panel" role="tablist" ref={tabsRef}>
         {tabs.map(([id, txt, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
