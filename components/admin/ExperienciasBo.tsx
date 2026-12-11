@@ -2,8 +2,7 @@
 // Back office › Talleres: lo que publican los miembros (salidas, talleres, workshops, cursos). Arriba la cola de revisión;
 // abajo todo lo demás con filtros, lo vendido y la comisión (las ventas solo las ve el admin).
 import { useEffect, useMemo, useState } from "react";
-import MaterialEstudio, { type Pieza } from "./MaterialEstudio";
-import { guardarDestacado } from "./DestacadoBo";
+import type { Pieza } from "./MaterialEstudio";
 import { diaCorto, pesos, type Experiencia } from "@/components/fx/experiencias";
 
 type Exp = Experiencia & { estado: string; motivo: string; actualizado: string; correo: string; inscripciones: number; lugaresVendidos: number; vendido?: number; comisionGanada?: number };
@@ -13,12 +12,11 @@ const api = (init?: RequestInit) => fetch("/api/admin/experiencias.php", { crede
 const post = (b: object) => api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 const ESTADOS: Record<string, string> = { revision: "Por revisar", publicada: "Publicada", pausada: "Pausada", rechazada: "Rechazada", borrador: "Borrador" };
 
-export default function ExperienciasBo({ admin }: { admin: boolean }) {
+export default function ExperienciasBo({ admin, material }: { admin: boolean; material: (p: Pieza) => void }) {
   const [d, setD] = useState<Datos | null>(null);
   const [filtro, setFiltro] = useState("todas");
   const [buscar, setBuscar] = useState("");
   const [pct, setPct] = useState("");
-  const [material, setMaterial] = useState<Pieza | null>(null);
   const [abierta, setAbierta] = useState("");
   const tomar = (j: (Datos & { ok?: boolean }) | null) => { if (j?.ok) { setD(j); setPct(String(j.comision)); } else alert("No se pudo."); };
   useEffect(() => { api().then(tomar); }, []);
@@ -62,7 +60,7 @@ export default function ExperienciasBo({ admin }: { admin: boolean }) {
         {e.estado === "publicada" && <button className="sl-btn sl-btn-ghost" onClick={() => decidir(e, "pausar")}>Pausar</button>}
         <a className="bo-link" href={`/fotografos/experiencias/ver/?c=${e.codigo}`} target="_blank">Ver ↗</a>
         {!cola && <button className="bo-link" onClick={() => setAbierta(abierta === e.codigo ? "" : e.codigo)}>{abierta === e.codigo ? "Menos" : "Detalle"}</button>}
-        {e.estado === "publicada" && <button className="bo-vt-crear" onClick={() => setMaterial(pieza(e))}>✦ Material</button>}
+        {e.estado === "publicada" && <button className="bo-vt-crear" onClick={() => material(pieza(e))}>✦ Material</button>}
       </div>
     </li>
   );
@@ -109,7 +107,6 @@ export default function ExperienciasBo({ admin }: { admin: boolean }) {
           </table>
         </section>
       )}
-      {material && <MaterialEstudio pieza={material} cerrar={() => setMaterial(null)} destacar={admin ? guardarDestacado : undefined} />}
     </div>
   );
 }

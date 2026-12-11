@@ -1915,3 +1915,24 @@ function experiencia_publica(PDO $pdo, array $e, bool $duena = false): array {
     + ($duena ? ['estado' => $e['estado'], 'motivo' => $e['motivo'], 'actualizado' => substr((string)$e['actualizado'], 0, 10)] : []);
 }
 
+
+// ── Revisor automático (IA) ──
+// Su configuración vive en wiseminds-datos (fuera de lo público): agente.json (encendido, modelo, tope, criterios y bitácora de
+// corridas) y agente-llave.php (la llave de la API, solo escritura desde el back: nunca se devuelve completa).
+// Si no hay llave guardada desde el back, se usa la de config.php ('anthropic').
+const MODELOS_AGENTE = ['claude-opus-5-5' => 'Opus 5.5 (el más cuidadoso)', 'claude-sonnet-5-5' => 'Sonnet 5.5 (equilibrado)', 'claude-haiku-5-5' => 'Haiku 5.5 (el más barato)'];
+function agente_cfg(): array {
+  $d = json_decode((string)@file_get_contents(dir_datos() . '/agente.json'), true) ?: [];
+  return $d + ['activo' => true, 'modelo' => 'claude-opus-5-5', 'tope' => 25, 'criterios' => '', 'corridas' => []];
+}
+function agente_guardar(array $c): void {
+  $c['corridas'] = array_slice((array)($c['corridas'] ?? []), 0, 15);
+  @file_put_contents(dir_datos() . '/agente.json', json_encode($c, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+  @chmod(dir_datos() . '/agente.json', 0600);
+}
+function agente_llave(): array {
+  $f = dir_datos() . '/agente-llave.php';
+  if (is_file($f)) { $k = (string)(include $f); if ($k !== '') return ['llave' => $k, 'origen' => 'back']; }
+  $k = (string)(config()['anthropic'] ?? '');
+  return ['llave' => $k, 'origen' => $k !== '' ? 'config' : ''];
+}

@@ -4,9 +4,8 @@
 // Aprobar rutas de la comunidad vive en Contenido › Rutas; aquí solo se mide.
 import { useEffect, useMemo, useState } from "react";
 import { cargarRutasCuradas, rutasSemilla, type RutaCurada } from "@/lib/rutasCuradas";
-import MaterialEstudio, { type Pieza } from "./MaterialEstudio";
+import type { Pieza } from "./MaterialEstudio";
 import { EditorSpot } from "./SpotsBo";
-import { guardarDestacado } from "./DestacadoBo";
 import type { Yo } from "./SelectorAutor";
 
 type V = { v7: number; p7: number; v30: number; total: number };
@@ -35,7 +34,7 @@ function Cambio({ ahora, antes }: { ahora: number; antes: number }) {
   return <span className={`bo-vt-cambio ${d > 0 ? "is-sube" : d < 0 ? "is-baja" : ""}`}>{d > 0 ? "▲" : d < 0 ? "▼" : "="} {Math.abs(d)}% <em>vs. periodo anterior</em></span>;
 }
 
-export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void }) {
+export default function VistasBo({ yo, ir, material }: { yo: Yo; ir: (tab: string) => void; material: (p: Pieza | null) => void }) {
   const [d, setD] = useState<Datos | null>(null);
   const [curadas, setCuradas] = useState<RutaCurada[]>(rutasSemilla);
   const [portadas, setPortadas] = useState<Record<string, { url: string }>>({});
@@ -47,8 +46,6 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
   // Filtros de la tabla «Todo el contenido» (independientes de los chips de tipo de arriba, que también aplican).
   const FILTROS0 = { pub: "", entidad: "", categoria: "", fotos: "", vistas: "", comp: "" };
   const [fil, setFil] = useState(FILTROS0);
-  const [material, setMaterial] = useState<Pieza | null>(null);
-  const [nuevo, setNuevo] = useState(false);
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
   const [ver, setVer] = useState(25);
   const vacio: Datos = { spots: [], curadas: {}, usuario: [], serie: [], compartidos: {} };
@@ -122,7 +119,6 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
         <div className="bo-vt-dias" role="group" aria-label="Periodo">
           {([7, 30] as const).map((n) => <button key={n} aria-pressed={dias === n} onClick={() => setDias(n)}>{n} días</button>)}
         </div>
-        <button className="sl-btn sl-btn-primary bo-vt-crear" onClick={() => { setMaterial(null); setNuevo(true); }}>✦ Crear material</button>
       </div>
 
       <div className="bo-vt-kpis">
@@ -165,7 +161,7 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
                   <div><b>{f.nombre}</b><small>{UNO[f.tipo]} · {f.detalle}</small>
                     <span className="bo-vt-medidor"><i style={{ width: `${(per(f) / per(top[0])) * 100}%`, background: TIPOS[f.tipo].color }} /></span></div>
                   <strong>{per(f)}</strong>
-                  <button className="bo-vt-crear" onClick={() => setMaterial(pieza(f))} title="Crear material para compartir o pautar">✦ Material</button>
+                  <button className="bo-vt-crear" onClick={() => material(pieza(f))} title="Crear material para compartir o pautar">✦ Material</button>
                 </li>
               ))}
             </ol>
@@ -220,7 +216,7 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
                 <td className="bo-acciones">
                   {f.publico && <a href={f.href} target="_blank" rel="noopener">Ver ↗</a>}
                   <button className="bo-link" onClick={() => editar(f)}>Editar</button>
-                  <button className="bo-vt-crear" onClick={() => setMaterial(pieza(f))}>✦ Material</button>
+                  <button className="bo-vt-crear" onClick={() => material(pieza(f))}>✦ Material</button>
                 </td>
               </tr>
             ))}
@@ -229,8 +225,6 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
         </table>
         {lista.length > ver && <button className="sl-btn sl-btn-ghost bo-vt-mas" onClick={() => setVer((v) => v + 50)}>Ver {Math.min(50, lista.length - ver)} más (de {lista.length})</button>}
       </section>
-
-      {(material || nuevo) && <MaterialEstudio pieza={material} cerrar={() => { setMaterial(null); setNuevo(false); }} destacar={yo.rol === "admin" ? guardarDestacado : undefined} />}
       {spotAbierto && (
         <div className="bo-modal" onClick={(e) => e.target === e.currentTarget && setSpotAbierto(null)}>
           <div className="bo-modal-caja" role="dialog" aria-label="Editar spot">

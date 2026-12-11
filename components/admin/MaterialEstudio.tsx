@@ -190,7 +190,8 @@ function textoPara(d: Destino, p: Pieza, origen: string) {
 
 type Res = { etiqueta: string; titulo: string; sub: string; foto: string; href: string; boton: string; ref_tipo: string; ref_id: string };
 
-export default function MaterialEstudio({ pieza, cerrar, destacar }: { pieza?: Pieza | null; cerrar: () => void; destacar?: (p: Pieza) => Promise<boolean> }) {
+// inline: se muestra como sección del back (Tráfico › Material), no como ventana.
+export default function MaterialEstudio({ pieza, cerrar, destacar, inline }: { pieza?: Pieza | null; cerrar?: () => void; destacar?: (p: Pieza) => Promise<boolean>; inline?: boolean }) {
   const [p, setP] = useState<Pieza | null>(pieza ?? null);
   const [destino, setDestino] = useState<Destino | null>(null);
   const [img, setImg] = useState<HTMLImageElement | null | undefined>(undefined);
@@ -201,7 +202,8 @@ export default function MaterialEstudio({ pieza, cerrar, destacar }: { pieza?: P
   const dominio = typeof location !== "undefined" ? location.host.replace(/^www\./, "") : "wiseminds.mx";
   const origen = typeof location !== "undefined" ? location.origin : "https://wiseminds.mx";
   useEffect(() => { setImg(undefined); if (p) cargar(fotoGrande(p.foto)).then((i) => setImg(i)); }, [p?.foto]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [cerrar]);
+  useEffect(() => { setP(pieza ?? null); setDestino(null); setVistas({}); setMsg(""); }, [pieza]);
+  useEffect(() => { if (inline || !cerrar) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [cerrar, inline]);
   useEffect(() => {
     if (buscar.trim().length < 2) { setRes(null); return; }
     const h = setTimeout(() => fetch(`/api/admin/destacado.php?buscar=${encodeURIComponent(buscar.trim())}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => setRes(j.resultados ?? [])).catch(() => setRes([])), 250);
@@ -229,10 +231,10 @@ export default function MaterialEstudio({ pieza, cerrar, destacar }: { pieza?: P
   const varias = (destino?.formatos.length ?? 0) > 1;
 
   return (
-    <div className="bo-modal" onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}>
-      <div className="bo-modal-caja bo-est" role="dialog" aria-label="Crear material">
+    <div className={inline ? "bo-est-inline" : "bo-modal"} onClick={(e) => { if (!inline && cerrar && e.target === e.currentTarget) cerrar(); }}>
+      <div className={inline ? "bo-est bo-est-pagina" : "bo-modal-caja bo-est"} role={inline ? undefined : "dialog"} aria-label="Crear material">
         <div className="bo-modal-cab">
-          <h2>Crear material</h2>
+          {!inline && <h2>Crear material</h2>}
           <ol className="bo-est-pasos">
             {["Contenido", "¿Para dónde es?", "Tu pieza"].map((t, i) => (
               <li key={t} className={paso === i + 1 ? "is-on" : paso > i + 1 ? "is-hecho" : ""}>
@@ -240,7 +242,7 @@ export default function MaterialEstudio({ pieza, cerrar, destacar }: { pieza?: P
               </li>
             ))}
           </ol>
-          <button type="button" className="bo-modal-x" onClick={cerrar} aria-label="Cerrar">×</button>
+          {!inline && cerrar && <button type="button" className="bo-modal-x" onClick={cerrar} aria-label="Cerrar">×</button>}
         </div>
 
         {paso === 1 && (

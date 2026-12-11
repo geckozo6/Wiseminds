@@ -7,11 +7,14 @@ import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 import VistasBo from "./VistasBo";
 import ExperienciasBo from "./ExperienciasBo";
+import MaterialEstudio, { type Pieza } from "./MaterialEstudio";
+import { guardarDestacado } from "./DestacadoBo";
 import DestacadoBo from "./DestacadoBo";
 import CompletarBo from "./CompletarBo";
 import VentaBo from "./VentaBo";
 import RutasBo from "./RutasBo";
 import EquipoBo from "./EquipoBo";
+import AgenteBo from "./AgenteBo";
 import Avisos from "./Avisos";
 import HoyBo, { cargarResumen, type Resumen } from "./HoyBo";
 import { cargarYo, type Yo } from "./SelectorAutor";
@@ -83,7 +86,9 @@ const PESTANAS = [
   { id: "rutas", nombre: "Rutas", mod: true, area: "contenido" }, { id: "guias", nombre: "Guías", mod: false, area: "contenido" },
   { id: "portada", nombre: "Portada", mod: false, area: "contenido" }, { id: "calendario", nombre: "Calendario", mod: false, area: "contenido" },
   { id: "vistas", nombre: "Vistas", mod: true, area: "trafico" },
+  { id: "material", nombre: "Material para pautar", mod: true, area: "trafico" },
   { id: "equipo", nombre: "Equipo y accesos", mod: true, area: "ajustes" },
+  { id: "agente", nombre: "Revisor automático (IA)", mod: false, area: "ajustes" },
 ] as const;
 type Vista = (typeof PESTANAS)[number]["id"];
 const AREAS: { id: string; nombre: string; ayuda: string }[] = [
@@ -100,6 +105,8 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
     return (pestanas.find((p) => p.id === t)?.id ?? "hoy") as Vista;
   });
   const [resumen, setResumen] = useState<Resumen | null | undefined>(undefined);
+  // «✦ Material» desde Vistas o Talleres abre la sección Material con ese contenido ya elegido.
+  const [pieza, setPieza] = useState<Pieza | null>(null);
   // Los contadores se refrescan al cambiar de pestaña (lo que atendiste deja de contar).
   useEffect(() => { cargarResumen().then(setResumen); }, [vista]);
   const setVista = (v: Vista) => {
@@ -149,7 +156,8 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
         )}
         {vista === "hoy" ? <HoyBo ir={(t) => setVista(t as Vista)} nombre={nombre} resumen={resumen} />
           : vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <><DestacadoBo /><HeroBo /></> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
-          : vista === "vistas" ? <VistasBo yo={yo} ir={(t) => setVista(t as Vista)} /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "experiencias" ? <ExperienciasBo admin={yo.rol === "admin"} /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+          : vista === "vistas" ? <VistasBo yo={yo} ir={(t) => setVista(t as Vista)} material={(x) => { setPieza(x); setVista("material"); }} />
+          : vista === "material" ? <MaterialEstudio inline pieza={pieza} destacar={yo.rol === "admin" ? guardarDestacado : undefined} /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "experiencias" ? <ExperienciasBo admin={yo.rol === "admin"} material={(x) => { setPieza(x); setVista("material"); }} /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : vista === "agente" ? <AgenteBo /> : <SpotsBo yo={yo} />}
       </main>
     </div>
   );

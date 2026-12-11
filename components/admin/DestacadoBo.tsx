@@ -1,8 +1,8 @@
 "use client";
 // Contenido › Portada › Destacado: el único contenido grande de la portada. Se elige un spot o una ruta (buscándolo) o se arma
-// una tarjeta libre (perfil, locación, experiencia, curso, promo o una liga de fuera). Desde aquí también se crea su material para pautar.
+// una tarjeta libre (perfil, locación, experiencia, curso, promo o una liga de fuera). El material para pautar vive en su propia sección.
 import { useEffect, useState } from "react";
-import MaterialEstudio, { type Pieza } from "./MaterialEstudio";
+import type { Pieza } from "./MaterialEstudio";
 import { reducir } from "@/components/fx/reducir";
 
 type D = { etiqueta: string; titulo: string; sub: string; texto: string; foto: string; enfoque: string; href: string; boton: string; ref: { tipo: string; id: string }; activo: boolean; actualizado: string };
@@ -24,7 +24,7 @@ export default function DestacadoBo() {
   const [buscar, setBuscar] = useState("");
   const [res, setRes] = useState<Res[]>([]);
   const [msg, setMsg] = useState("");
-  const [material, setMaterial] = useState(false);
+  const [arrastre, setArrastre] = useState(false);
   const tomar = (j: { ok?: boolean; destacado?: D | null; error?: string } | null, ok = "") => {
     if (!j?.ok) { setMsg(ERR[j?.error ?? ""] ?? "No se pudo."); return false; }
     const x = j.destacado ?? VACIO; setD(x); setF(x); setMsg(ok); return true;
@@ -43,13 +43,16 @@ export default function DestacadoBo() {
   const libre = () => { setF({ ...VACIO, activo: d.activo, etiqueta: "Taller", boton: "Quiero ir" }); setMsg("Tarjeta libre: llena los datos y sube una foto."); };
   const subir = async (a?: File) => {
     if (!a) return;
-    if (f.titulo.length < 2) { setMsg("Primero ponle título y guarda; luego sube la foto."); return; }
+    if (f.titulo.length < 2) { setMsg("Ponle título primero: con eso guardamos la foto."); return; }
     setMsg("Subiendo…");
     if (!(await guardar())) return;
     const fd = new FormData(); fd.append("accion", "foto"); fd.append("foto", await reducir(a, 2400).catch(() => a), "foto.jpg");
     tomar(await api({ method: "POST", body: fd }).then((r) => r.json()).catch(() => null), "Foto lista ✓");
   };
   const cambios = JSON.stringify(f) !== JSON.stringify(d);
+  // Lo mismo que valida el servidor, dicho antes de guardar.
+  const ligaMal = f.href.trim() !== "" && !/^(\/[^\s]*|https:\/\/[^\s]+)$/.test(f.href.trim());
+  const falta = !f.titulo.trim() ? "Ponle título." : ligaMal ? "La liga debe empezar con / (una página del sitio) o con https://" : "";
   const [ex, ey] = (f.enfoque || "50,50").split(",");
 
   return (
@@ -57,8 +60,7 @@ export default function DestacadoBo() {
       <header className="bo-dest-cab">
         <div><h2 className="bo-subtitulo">Destacado</h2>
           <p className="sl-muted">Un solo contenido grande en la portada, debajo de «Qué es». Puede ser un spot, una ruta o una tarjeta libre (perfil, locación, taller, promo o liga de fuera).</p></div>
-        <label className="bo-dest-switch"><input type="checkbox" checked={d.activo} disabled={!d.titulo} onChange={(e) => post({ accion: "activar", activo: e.target.checked ? 1 : 0 }).then((j) => tomar(j, e.target.checked ? "Ya se ve en la portada ✓" : "Apagado: ya no se ve"))} />
-          <span>{d.activo ? "Se ve en la portada" : "Apagado"}</span></label>
+        <span className={`bo-dest-estado${d.activo ? " is-on" : ""}`}>{d.activo ? "● Se ve en la portada" : "○ No se ve en la portada"}</span>
       </header>
 
       <div className="bo-dest-grid">
@@ -79,28 +81,39 @@ export default function DestacadoBo() {
           <label>Título<input value={f.titulo} maxLength={120} onChange={set("titulo")} /></label>
           <label>Detalle (lugar, fecha, precio)<input value={f.sub} maxLength={120} onChange={set("sub")} /></label>
           <label>Descripción corta (opcional)<textarea rows={3} value={f.texto} maxLength={400} onChange={set("texto")} /></label>
-          <label>Liga<input value={f.href} maxLength={300} onChange={set("href")} placeholder="/fotografos/… o https://…" /></label>
+          <label>Liga<input value={f.href} maxLength={300} onChange={set("href")} placeholder="/fotografos/… o https://…" className={ligaMal ? "is-mal" : ""} />
+            {ligaMal && <small className="bo-dest-mal">Debe empezar con / (una página del sitio) o con https://</small>}</label>
           {f.ref.tipo && <p className="bo-dest-ref">Ligado a: {f.ref.tipo} · {f.ref.id} <button className="bo-link" onClick={() => setF((x) => ({ ...x, ref: { tipo: "", id: "" } }))}>soltar</button></p>}
+          {/* Un solo paso: «Publicar en portada» guarda y lo prende. Guardar a secas deja el borrador sin mostrarlo. */}
           <div className="bo-acciones">
-            <button className="sl-btn sl-btn-primary" disabled={!cambios} onClick={() => guardar()}>Guardar</button>
-            {!d.activo && d.titulo && <button className="sl-btn sl-btn-ghost" onClick={() => guardar({ activar: 1 })}>Guardar y mostrar</button>}
-            <button className="sl-btn sl-btn-ghost" disabled={!f.titulo} onClick={() => setMaterial(true)}>✦ Crear material</button>
-            {d.titulo && <button className="sl-btn sl-btn-ghost" onClick={() => confirm("¿Quitar el destacado de la portada?") && post({ accion: "quitar" }).then((j) => tomar(j, "Quitado"))}>Quitar</button>}
+            {d.activo ? <>
+              <button className="sl-btn sl-btn-primary" disabled={!cambios || !!falta} onClick={() => guardar()}>Guardar cambios</button>
+              <button className="sl-btn sl-btn-ghost" onClick={() => post({ accion: "activar", activo: 0 }).then((j) => tomar(j, "Ya no se ve en la portada (queda guardado)."))}>Quitar de la portada</button>
+            </> : <>
+              <button className="sl-btn sl-btn-primary" disabled={!!falta} onClick={() => guardar({ activar: 1 }).then((ok) => ok && setMsg("Publicado: ya se ve en la portada ✓"))}>Publicar en portada</button>
+              <button className="sl-btn sl-btn-ghost" disabled={!cambios || !!falta} onClick={() => guardar()}>Guardar sin publicar</button>
+            </>}
+            {d.titulo && <button className="bo-link bo-dest-borrar" onClick={() => confirm("¿Borrar esta tarjeta? Se quita de la portada y se vacía.") && post({ accion: "quitar" }).then((j) => tomar(j, "Borrada"))}>Borrar tarjeta</button>}
           </div>
+          {falta && f.titulo && <p className="bo-dest-mal">{falta}</p>}
           {msg && <p className="bo-dest-msg" role="status">{msg}</p>}
         </div>
 
         <div className="bo-dest-vista">
-          <small>Así se ve {d.activo ? "en la portada" : "(apagado)"} · haz clic en la foto para marcar lo que no se debe cortar</small>
+          <small>Así se verá en la portada · arrastra una foto encima para cambiarla · haz clic en la foto para marcar lo que no se debe cortar</small>
           <div className="bo-dest-banner">
-            <label className="bo-dest-foto" onClick={(e) => {
+            <label className={`bo-dest-foto${arrastre ? " is-arrastre" : ""}`}
+              onDragOver={(e) => { e.preventDefault(); setArrastre(true); }} onDragLeave={() => setArrastre(false)}
+              onDrop={(e) => { e.preventDefault(); setArrastre(false); const a = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/")); if (a) subir(a); else setMsg("Suelta una imagen (JPG, PNG o WebP)."); }}
+              onClick={(e) => {
               if (!f.foto || (e.target as HTMLElement).tagName !== "IMG") return;
               e.preventDefault();
               const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
               setF((x) => ({ ...x, enfoque: `${Math.round(((e.clientX - r.left) / r.width) * 100)},${Math.round(((e.clientY - r.top) / r.height) * 100)}` }));
             }}>
-              {f.foto ? <img src={f.foto} alt="" style={{ objectPosition: `${ex}% ${ey}%` }} /> : <span>Sin foto</span>}
-              <em onClick={(e) => e.stopPropagation()}>Cambiar foto<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ""; }} /></em>
+              {f.foto ? <><img src={f.foto} alt="" style={{ objectPosition: `${ex}% ${ey}%` }} /><i className="bo-dest-punto" style={{ left: `${ex}%`, top: `${ey}%` }} /></> : <span>Arrastra aquí una foto<small>o usa «Subir foto» · mínimo 1,000 px de ancho</small></span>}
+              {arrastre && <span className="bo-dest-suelta">Suelta la foto aquí</span>}
+              <em onClick={(e) => e.stopPropagation()}>{f.foto ? "Cambiar foto" : "Subir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ""; }} /></em>
             </label>
             <div className="bo-dest-txt">
               {f.etiqueta && <span className="bo-dest-et">★ {f.etiqueta}</span>}
@@ -113,7 +126,6 @@ export default function DestacadoBo() {
           {d.activo && <a href="/fotografos/#comunidad" target="_blank" rel="noopener" className="bo-link">Ver en la portada ↗</a>}
         </div>
       </div>
-      {material && <MaterialEstudio pieza={{ tipo: f.etiqueta || "Destacado", titulo: f.titulo, sub: f.sub, foto: f.foto, href: f.href || "/fotografos/", boton: f.boton }} cerrar={() => setMaterial(false)} />}
     </section>
   );
 }
