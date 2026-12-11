@@ -15,7 +15,7 @@ import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
 import { huella } from "@/lib/huella";
 
-type FotoR = { url: string; credito: string };
+type FotoR = { url: string; credito: string; spotFotoId?: number };
 type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string } };
 type Respuesta = { fotos?: Record<string, FotoR>; spotFotos?: Record<string, SFoto[]> };
 const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos.", repetida: "Esa foto ya está en el spot: no se subió otra vez." };
@@ -259,14 +259,14 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
   );
 }
 
-// Foto propia de la portada o de una parada que aún no es spot: arrastrar o elegir.
+// Portada de la ruta: una de las fotos de sus spots (por referencia, ★ la elegida) o una que se sube aparte.
 function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void; opciones?: SFoto[] }) {
   const [estado, setEstado] = useState("");
-  const [elegida, setElegida] = useState<number | null>(null);
+  const elegida = foto?.spotFotoId ?? null;
   const elegir = async (x: SFoto) => {
     setEstado("Cambiando…");
     const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "elegir", ruta, parada, foto_id: x.id }) }).then((r) => r.json()).catch(() => null);
-    if (j?.ok) { alSubir(j.fotos ?? {}); setElegida(x.id); setEstado("✓ Portada cambiada."); } else setEstado("No se pudo cambiar.");
+    if (j?.ok) { alSubir(j.fotos ?? {}); setEstado("✓ Portada cambiada."); } else setEstado("No se pudo cambiar.");
   };
   const subir = async (archivos: File[]) => {
     const a = archivos[0];

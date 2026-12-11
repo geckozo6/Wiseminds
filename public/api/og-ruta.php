@@ -28,11 +28,17 @@ $deSpot = function (array $f) use (&$firma, $pdo): string {
   return $ruta;
 };
 if (preg_match('/^[a-z0-9-]{1,80}$/', $r) && isset(rutas_curadas()[$r])) {
-  $q = $pdo->prepare("SELECT parada, archivo FROM ruta_fotos WHERE ruta = ?");
+  $q = $pdo->prepare("SELECT parada, archivo FROM ruta_fotos WHERE ruta = ? AND spot_foto_id IS NULL");
   $q->execute([$r]);
   $fotos = array_column($q->fetchAll(), 'archivo', 'parada');
   $paradas = rutas_curadas()[$r];
-  if (isset($fotos[''])) $origen = dir_datos() . '/rutas/' . $fotos[''];
+  // Portada que es una foto de spot (por referencia), si sigue publicada.
+  $q = $pdo->prepare("SELECT f.archivo, f.cliente_id, f.credito, s.anonimo, s.cliente_id AS spot_autor, c.nombre, c.datos
+    FROM ruta_fotos rf JOIN spot_fotos f ON f.id = rf.spot_foto_id AND f.estado = 'publicada' JOIN spots s ON s.id = f.spot_id LEFT JOIN clientes c ON c.id = f.cliente_id
+    WHERE rf.ruta = ? AND rf.parada = ''");
+  $q->execute([$r]);
+  if ($pf = $q->fetch()) $origen = $deSpot($pf);
+  elseif (isset($fotos[''])) $origen = dir_datos() . '/rutas/' . $fotos[''];
   else foreach ($paradas as $p) if (isset($fotos[$p])) { $origen = dir_datos() . '/rutas/' . $fotos[$p]; break; }
   if (!$origen && $paradas) {
     $q = $pdo->prepare("SELECT s.slug, f.archivo, f.cliente_id, f.credito, s.anonimo, s.cliente_id AS spot_autor, c.nombre, c.datos

@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '27';
+  $VERSION = '28';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -380,6 +380,26 @@ function migrar(PDO $pdo): void {
   // v27: huella (SHA-256 del archivo original) para no aceptar la misma foto dos veces en un spot.
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'huella'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN huella CHAR(64) NULL, ADD KEY huella (spot_id, huella)");
+  }
+  // v28: la portada de una ruta puede ser una foto de uno de sus spots, por referencia (spot_foto_id) y no copia.
+  // Las portadas que se eligieron como copia (byte por byte iguales a una foto de spot de la ruta) pasan a referencia.
+  if (!$pdo->query("SHOW COLUMNS FROM ruta_fotos LIKE 'spot_foto_id'")->fetch()) {
+    $pdo->exec("ALTER TABLE ruta_fotos ADD COLUMN spot_foto_id INT UNSIGNED NULL AFTER archivo");
+    $dir = dir_datos();
+    $deRuta = $pdo->prepare("SELECT f.id, f.archivo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE s.slug = ? AND f.estado = 'publicada'");
+    foreach ($pdo->query("SELECT f.id, f.archivo, r.paradas FROM ruta_fotos f JOIN rutas_curadas r ON r.slug = f.ruta WHERE f.parada = ''")->fetchAll() as $p) {
+      $h = preg_match('/^[a-f0-9]{24}$/', (string)$p['archivo']) ? @md5_file("$dir/rutas/{$p['archivo']}") : false;
+      if (!$h) continue;
+      foreach (json_decode((string)$p['paradas'], true) ?: [] as $x) {
+        if (empty($x['spot'])) continue;
+        $deRuta->execute([(string)$x['spot']]);
+        foreach ($deRuta->fetchAll() as $sf) if (@md5_file("$dir/spots/{$sf['archivo']}") === $h) {
+          $pdo->prepare("UPDATE ruta_fotos SET spot_foto_id = ?, archivo = '' WHERE id = ?")->execute([$sf['id'], $p['id']]);
+          @unlink("$dir/rutas/{$p['archivo']}");
+          continue 3;
+        }
+      }
+    }
   }
   @file_put_contents($marca, $VERSION);
 }
@@ -917,6 +937,7 @@ function ruta_curada_publica(array $r, bool $equipo = false): array {
 function fotos_de_rutas(PDO $pdo, ?string $ruta = null, bool $soloPortadas = false): array {
   $sql = 'SELECT f.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, ' . SQL_PAGINA . ' AS pagina_slug
     FROM ruta_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id WHERE 1';
+  $deSpot = $pdo->prepare(SQL_FOTO_SPOT . " WHERE f.id = ? AND f.estado = 'publicada'");
   $p = [];
   if ($ruta !== null) { $sql .= ' AND f.ruta = ?'; $p[] = $ruta; }
   if ($soloPortadas) $sql .= " AND f.parada = ''";
@@ -924,6 +945,15 @@ function fotos_de_rutas(PDO $pdo, ?string $ruta = null, bool $soloPortadas = fal
   $q->execute($p);
   $r = [];
   foreach ($q->fetchAll() as $f) {
+    // Portada que es una foto de spot (por referencia): sale con su dirección y su autor; si ya no está publicada, no hay portada.
+    if ($f['spot_foto_id']) {
+      $deSpot->execute([(int)$f['spot_foto_id']]);
+      if (!($sf = $deSpot->fetch())) continue;
+      $x = foto_spot($sf);
+      $r[$f['ruta']][$f['parada']] = ['url' => $x['url'], 'credito' => $x['autor']['nombre'], 'autor_url' => $x['autor']['url'], 'cliente_id' => $sf['cliente_id'] ? (int)$sf['cliente_id'] : null,
+        'texto' => (string)$sf['credito'], 'ancho' => (int)$sf['ancho'], 'alto' => (int)$sf['alto'], 'spotFotoId' => (int)$sf['id']];
+      continue;
+    }
     $a = autor_de($f);
     $r[$f['ruta']][$f['parada']] = ['url' => url_imagen('rutas', (string)$f['archivo']), 'credito' => $a['nombre'], 'autor_url' => $a['url'],
       'cliente_id' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'texto' => (string)$f['credito'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto']];

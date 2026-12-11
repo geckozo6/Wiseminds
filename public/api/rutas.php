@@ -7,7 +7,7 @@
 //   GET  ?r=slug        → esa ruta, sus fotos y si quien ve es del equipo (puede editar fotos). ?v=1 cuenta la vista.
 //   POST (equipo)       → accion=subir (ruta, parada, foto | fotos[], autor|credito) | autor (ruta, parada, [foto_id], autor|credito)
 //                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin)
-//                         | elegir (portada = copia de una foto publicada de un spot de la ruta: foto_id).
+//                         | elegir (portada = una foto publicada de un spot de la ruta, por referencia: foto_id).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
@@ -130,33 +130,33 @@ switch ((string)($d['accion'] ?? '')) {
     if (!is_array($g)) responder(400, ['ok' => false, 'error' => $g]);
     if ($g[1] < 1000 && $g[2] < 1000) { $borrar($g[0]); responder(400, ['ok' => false, 'error' => 'chica']); }
     $pdo->prepare('INSERT INTO ruta_fotos (ruta, parada, archivo, ancho, alto, credito, cliente_id) VALUES (?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
+      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), spot_foto_id = NULL, ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
       ->execute([$r, $p, $g[0], $g[1], $g[2], $credito, $autor]);
     if ($viejo) $borrar($viejo);
     registrar_accion($pdo, $yo, $viejo ? 'Ruta: cambió foto' : 'Ruta: subió foto', $donde);
     break;
   case 'elegir':
-    // Portada tomada de una foto publicada de algún spot de la ruta: se copia (la de la ruta no depende de que el spot la conserve).
+    // Portada = una foto publicada de algún spot de la ruta, por referencia (sin copiar el archivo).
     if ($p !== '') responder(400, ['ok' => false, 'error' => 'datos']);
     $spots = array_values(array_unique(array_filter(array_map(fn($x) => (string)($x['spot'] ?? ''), json_decode((string)(ruta_curada($pdo, $r, true)['paradas'] ?? ''), true) ?: []))));
     if (!$spots) responder(400, ['ok' => false, 'error' => 'datos']);
-    $q = $pdo->prepare("SELECT f.* FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.estado = 'publicada' AND s.slug IN (" . implode(',', array_fill(0, count($spots), '?')) . ')');
+    $q = $pdo->prepare("SELECT f.id, f.ancho, f.alto FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.estado = 'publicada' AND s.slug IN (" . implode(',', array_fill(0, count($spots), '?')) . ')');
     $q->execute([(int)($d['foto_id'] ?? 0), ...$spots]);
     $sf = $q->fetch();
-    if (!$sf || !preg_match('/^[a-f0-9]{24}$/', (string)$sf['archivo'])) responder(400, ['ok' => false, 'error' => 'datos']);
-    $dir = dir_datos();
-    if (!is_dir("$dir/rutas")) @mkdir("$dir/rutas", 0700, true);
-    $nuevo = bin2hex(random_bytes(12));
-    if (!@copy("$dir/spots/{$sf['archivo']}", "$dir/rutas/$nuevo")) responder(500, ['ok' => false, 'error' => 'guardar']);
-    $pdo->prepare('INSERT INTO ruta_fotos (ruta, parada, archivo, ancho, alto, credito, cliente_id) VALUES (?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
-      ->execute([$r, '', $nuevo, (int)$sf['ancho'], (int)$sf['alto'], (string)($sf['credito'] ?? ''), $sf['cliente_id']]);
+    if (!$sf) responder(400, ['ok' => false, 'error' => 'datos']);
+    $pdo->prepare("INSERT INTO ruta_fotos (ruta, parada, archivo, spot_foto_id, ancho, alto, credito, cliente_id) VALUES (?, '', '', ?, ?, ?, '', NULL)
+      ON DUPLICATE KEY UPDATE archivo = '', spot_foto_id = VALUES(spot_foto_id), ancho = VALUES(ancho), alto = VALUES(alto), credito = '', cliente_id = NULL, creado = NOW()")
+      ->execute([$r, $sf['id'], $sf['ancho'], $sf['alto']]);
     if ($viejo) $borrar($viejo);
     registrar_accion($pdo, $yo, 'Ruta: eligió portada', "$donde · foto {$sf['id']} de spot");
     break;
   case 'autor':
   case 'credito':
-    $pdo->prepare('UPDATE ruta_fotos SET credito = ?, cliente_id = ? WHERE ruta = ? AND parada = ?')->execute([$credito, $autor, $r, $p]);
+    // Si la portada es una foto de spot, la firma es la de esa foto.
+    $ref = $pdo->prepare('SELECT spot_foto_id FROM ruta_fotos WHERE ruta = ? AND parada = ?');
+    $ref->execute([$r, $p]);
+    if ($sfid = (int)$ref->fetchColumn()) $pdo->prepare('UPDATE spot_fotos SET cliente_id = ?, credito = ? WHERE id = ?')->execute([$autor, $credito ?: null, $sfid]);
+    else $pdo->prepare('UPDATE ruta_fotos SET credito = ?, cliente_id = ? WHERE ruta = ? AND parada = ?')->execute([$credito, $autor, $r, $p]);
     registrar_accion($pdo, $yo, 'Ruta: cambió autor de foto', $donde);
     break;
   case 'quitar':

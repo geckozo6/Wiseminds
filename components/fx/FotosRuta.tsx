@@ -9,7 +9,7 @@ import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/Selecto
 import { reducir } from "./reducir";
 import { huella } from "@/lib/huella";
 
-type Foto = { url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
+type Foto = { spotFotoId?: number; url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
 type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string; url?: string }; clienteId?: number | null; credito?: string };
 type Estado = { spotFotos: Record<string, SFoto[]>; tomar: (j: { fotos?: Record<string, Foto>; spotFotos?: Record<string, SFoto[]> }) => void; fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; rol: string; ruta: string; poner: (f: Record<string, Foto>) => void };
 const Ctx = createContext<Estado | null>(null);
@@ -67,6 +67,8 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const propia = deSpot ? undefined : c.fotos[parada];
   const principal = deSpot && (deSpot.find((x) => x.principal) ?? deSpot.find((x) => x.estado === "publicada"));
   const url = principal?.url ?? propia?.url ?? (spot ? c.minis[spot] : undefined);
+  // Portada: el equipo la puede tomar de cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
+  const opciones = parada === "" && c.admin ? Object.values(c.spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada")).sort((a, b) => Number(!!b.principal) - Number(!!a.principal)) : [];
 
   const mandar = async (datos: Record<string, string>, archivos: File[] = []) => {
     setOcupado(true); setMsg("");
@@ -113,11 +115,23 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
       {c.admin && (
         <div className="fx-rc-editar">
           <label className="fx-rc-btn">
-            {ocupado ? "Subiendo…" : deSpot ? "Subir fotos al spot" : propia ? "Cambiar foto" : "Subir foto"}
+            {ocupado ? "Subiendo…" : deSpot ? "Subir fotos al spot" : parada === "" && opciones.length ? "O sube otra" : propia ? "Cambiar foto" : "Subir foto"}
             <input type="file" accept="image/jpeg,image/png,image/webp" hidden multiple={!!deSpot} disabled={ocupado}
               onChange={(e) => { const a = Array.from(e.target.files ?? []); if (a.length) subir(a); e.target.value = ""; }} />
           </label>
           {propia && c.rol === "admin" && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto?") && mandar({ accion: "quitar" })}>Quitar</button>}
+          {parada === "" && opciones.length > 0 && (<>
+            <small>Elige la portada de las fotos de la ruta:</small>
+            <div className="fx-rc-tira" role="group" aria-label="Elegir portada de las fotos de la ruta">
+              {opciones.map((x) => (
+                <button key={x.id} type="button" className={x.id === propia?.spotFotoId ? "is-principal" : ""} disabled={ocupado}
+                  title={x.id === propia?.spotFotoId ? "Portada" : `Usar de portada · ${x.autor.nombre}`}
+                  onClick={() => x.id !== propia?.spotFotoId && mandar({ accion: "elegir", foto_id: String(x.id) })}>
+                  <img src={x.mini} alt="" />{x.id === propia?.spotFotoId && <span>★</span>}
+                </button>
+              ))}
+            </div>
+          </>)}
           {deSpot && deSpot.length > 1 && (
             <div className="fx-rc-tira" role="group" aria-label="Elegir foto principal">
               {deSpot.map((x) => (
