@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { categorias, entidades, type Semana, type Spot } from "@/lib/spots";
 import ImgEncuadre from "./ImgEncuadre";
+import Paginacion, { TAMANOS } from "./Paginacion";
 import type { Punto } from "./Mapa";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: "100%" }} /> });
@@ -40,14 +41,51 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
   const [yo, setYo] = useState<{ lat: number; lng: number } | null>(null);
   const [radio, setRadio] = useState(25);
   const [geo, setGeo] = useState("");
-  const [ver, setVer] = useState(POR_PAGINA);
+  const [pagina, setPagina] = useState(1);
+  const [tam, setTam] = useState(POR_PAGINA);
+  const lista = useRef<HTMLDivElement>(null);
+  const [listo, setListo] = useState(false); // ya se leyó la URL
+  const ultima = useRef<string | null>(null);
   const [activo, setActivo] = useState<string>();
   const [vista, setVista] = useState<"lista" | "mapa">("lista");
 
   useEffect(() => {
     fetch("/api/spots.php").then((r) => r.json()).then((j) => { setSpots(j.ok ? j.spots : []); setSemana(j.semana ?? null); }).catch(() => setSpots([]));
   }, []);
-  useEffect(() => setVer(POR_PAGINA), [tipo, entidad, cat, q, orden, yo, radio]);
+  // Filtros, orden y página viven en la URL (?q=…&p=3): al abrir un spot y regresar, o al compartir la liga, se ve lo mismo.
+  useEffect(() => {
+    const u = new URLSearchParams(location.search);
+    if (u.get("q")) setQ(u.get("q")!);
+    if (u.get("estado") && !inicial.entidad) setEntidad(u.get("estado")!);
+    if (u.get("cat") && !inicial.cat) setCat(u.get("cat")!);
+    if (u.get("tipo") === "libre" || u.get("tipo") === "renta") setTipo(u.get("tipo") as "libre" | "renta");
+    if (u.get("orden") && u.get("orden") !== "cerca" && u.get("orden")! in ordenes) setOrden(u.get("orden") as Orden);
+    if (TAMANOS.includes(+u.get("n")!)) setTam(+u.get("n")!);
+    if (+u.get("p")! > 1) setPagina(+u.get("p")!);
+    setListo(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const clave = [tipo, entidad, cat, q, orden, yo?.lat, radio, tam].join("|");
+  // Si cambian los filtros u orden, a la página 1 (lo que vino en la URL no cuenta como cambio).
+  useEffect(() => {
+    if (!listo) return;
+    if (ultima.current !== null && ultima.current !== clave) setPagina(1);
+    ultima.current = clave;
+  }, [clave, listo]);
+  useEffect(() => {
+    if (!listo) return;
+    const u = new URLSearchParams(location.search);
+    const poner = (k: string, v: string | number, def: string | number) => (v && v !== def ? u.set(k, String(v)) : u.delete(k));
+    poner("q", q, ""); poner("tipo", tipo, "todos"); poner("orden", orden === "cerca" ? "" : orden, "relevancia"); poner("n", tam, POR_PAGINA); poner("p", pagina, 1);
+    if (!inicial.entidad) poner("estado", entidad, "");
+    if (!inicial.cat) poner("cat", cat, "");
+    const nueva = `${location.pathname}${u.toString() ? `?${u}` : ""}${location.hash}`;
+    if (nueva !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", nueva);
+  }, [listo, q, tipo, orden, tam, pagina, entidad, cat, inicial.entidad, inicial.cat]);
+  const irA = (p: number) => {
+    setPagina(p);
+    requestAnimationFrame(() => lista.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
 
   const cercaDeMi = () => {
     if (yo) { setYo(null); setOrden("relevancia"); return; }
@@ -141,7 +179,7 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
               <span><small>{etiquetaSemana}</small><b>{deSemana.nombre}</b><span>{[deSemana.ciudad, deSemana.entidad].filter(Boolean).join(", ")}</span></span>
             </Link>
           )}
-          <div className="fx-explorar-cuenta">
+          <div className="fx-explorar-cuenta fx-ancla" ref={lista}>
             <p><b>{filtrados.length}</b> {filtrados.length === 1 ? "lugar" : "lugares"}{yo && radio ? ` a menos de ${radio} km` : ""}
               <span className="fx-muted"> · {n.libre} libres · {n.renta} en renta</span></p>
             <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} aria-label="Ordenar">
@@ -157,7 +195,7 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
             </div>
           ) : (
             <div className="fx-spot-grid">
-              {filtrados.slice(0, ver).map((p) => (
+              {filtrados.slice((pagina - 1) * tam, pagina * tam).map((p) => (
                 <article key={p.id} className={`fx-spot-card fx-spot-${p.tipo}${activo === p.id ? " is-activo" : ""}`} onMouseEnter={() => setActivo(p.id)} onMouseLeave={() => setActivo(undefined)}>
                   {p.mini ? <img src={p.mini} alt="" loading="lazy" width={320} height={220} /> : <span className="fx-spot-sinfoto">Sin fotos todavía</span>}
                   <div>
@@ -172,7 +210,7 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
               ))}
             </div>
           )}
-          {filtrados.length > ver && <p className="fx-q"><button className="fx-btn fx-btn-ghost" onClick={() => setVer(ver + POR_PAGINA)}>Ver más ({filtrados.length - ver})</button></p>}
+          {spots !== null && <Paginacion total={filtrados.length} pagina={Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / tam)))} porPagina={tam} alCambiar={irA} alCambiarTam={setTam} />}
         </div>
 
         <div className="fx-explorar-mapa">

@@ -1,5 +1,6 @@
 "use client";
 
+import Paginacion from "./Paginacion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { entidades, tiposSesion } from "@/lib/spots";
@@ -81,8 +82,9 @@ export default function DirectorioComunidad() {
   const [tipo, setTipo] = useState<"todos" | "pagina" | "mapa">("todos");
   const [orden, setOrden] = useState<Orden>("relevancia");
   const [sesion, setSesion] = useState("");
-  const [n, setN] = useState(PAGINA);
-  useEffect(() => setN(PAGINA), [q, entidad, tipo, orden, sesion]);
+  const [pagina, setPagina] = useState(1);
+  const [tam, setTam] = useState(PAGINA);
+  useEffect(() => setPagina(1), [q, entidad, tipo, orden, sesion, tam]);
 
   const filtrados = useMemo(() => {
     const t = sinAcentos(q.trim());
@@ -125,9 +127,9 @@ export default function DirectorioComunidad() {
       {filtrados.length === 0 ? (
         <div className="fx-empty"><p>Nadie coincide con esa búsqueda.</p><button className="fx-btn fx-btn-ghost" onClick={() => { setQ(""); setEntidad(""); setTipo("todos"); setSesion(""); }}>Ver a todos</button></div>
       ) : (
-        <div className="fx-people fx-people-lista">{filtrados.slice(0, n).map((p) => <TarjetaPersona key={p.perfil} p={p} estado={entidad} />)}</div>
+        <div className="fx-people fx-people-lista">{filtrados.slice((pagina - 1) * tam, pagina * tam).map((p) => <TarjetaPersona key={p.perfil} p={p} estado={entidad} />)}</div>
       )}
-      {filtrados.length > n && <div className="fx-centro"><button className="fx-btn fx-btn-ghost" onClick={() => setN(n + PAGINA)}>Ver más ({filtrados.length - n})</button></div>}
+      <Paginacion total={filtrados.length} pagina={pagina} porPagina={tam} cosa="personas" alCambiar={(p) => { setPagina(p); scrollTo({ top: 0, behavior: "smooth" }); }} alCambiarTam={setTam} />
     </section>
   );
 }

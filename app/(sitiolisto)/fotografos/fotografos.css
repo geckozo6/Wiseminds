@@ -1947,3 +1947,14 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-datos-gracias { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #2f7a5b 22%, transparent); color: var(--sl-ink); font-size: .9rem; }
 .fx-tusfotos { margin: 14px 0 0; }
 .fx-tusfotos-acc { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+/* Paginación */
+.fx-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 28px 0 8px; }
+.fx-paginas p { margin: 0; }
+.fx-paginas-num { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fx-paginas-num button { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--sl-line); background: none; color: var(--sl-ink); font: inherit; cursor: pointer; }
+.fx-paginas-num button:hover:not(:disabled) { border-color: var(--sl-accent); }
+.fx-paginas-num button[aria-current="page"] { background: var(--sl-accent); border-color: var(--sl-accent); color: var(--sl-bg); font-weight: 600; }
+.fx-paginas-num button:disabled { opacity: .35; cursor: default; }
+.fx-paginas-num span { padding: 0 4px; color: var(--sl-muted); }
+.fx-paginas-tam { display: inline-flex; align-items: center; gap: 8px; color: var(--sl-muted); }
+.fx-paginas-tam select { width: auto; }
