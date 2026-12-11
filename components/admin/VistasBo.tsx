@@ -15,7 +15,7 @@ type RutaV = V & { codigo: string; titulo: string; estado: string; descripcion: 
 type Dia = { dia: string; spot: number; oficial: number; comunidad: number };
 type Datos = { spots: SpotV[]; curadas: Record<string, V>; usuario: RutaV[]; serie: Dia[]; compartidos: Record<string, number> };
 type Tipo = "spot" | "oficial" | "comunidad";
-type Fila = V & { clave: string; tipo: Tipo; nombre: string; detalle: string; estado: string; publico: boolean; href: string; foto: string; fotos: number; comp: number; slug: string };
+type Fila = V & { clave: string; tipo: Tipo; nombre: string; detalle: string; estado: string; publico: boolean; href: string; foto: string; fotos: number; comp: number; slug: string; entidad: string; categoria: string };
 
 const api = (init?: RequestInit) => fetch("/api/admin/rutas.php", { credentials: "same-origin", ...init });
 const CERO: V = { v7: 0, p7: 0, v30: 0, total: 0 };
@@ -44,6 +44,9 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
   const [dias, setDias] = useState<7 | 30>(30);
   const [orden, setOrden] = useState<"periodo" | "sube" | "total" | "comp">("periodo");
   const [buscar, setBuscar] = useState("");
+  // Filtros de la tabla «Todo el contenido» (independientes de los chips de tipo de arriba, que también aplican).
+  const FILTROS0 = { pub: "", entidad: "", categoria: "", fotos: "", vistas: "", comp: "" };
+  const [fil, setFil] = useState(FILTROS0);
   const [material, setMaterial] = useState<Pieza | null>(null);
   const [nuevo, setNuevo] = useState(false);
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
@@ -56,9 +59,9 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
     if (!d) return [];
     const comp = (h: string) => d.compartidos[h] ?? 0;
     return [
-      ...d.spots.map((s) => { const href = `/fotografos/spots/${s.slug}/`; return { ...s, clave: `s${s.id}`, tipo: "spot" as Tipo, detalle: [s.lugar, s.fotos ? `${s.fotos} foto${s.fotos > 1 ? "s" : ""}` : "sin fotos"].filter(Boolean).join(" · "), publico: s.estado === "publicado", href, comp: comp(href) }; }),
-      ...curadas.map((r) => { const href = `/fotografos/rutas/${r.slug}/`; return { ...CERO, ...d.curadas[r.slug], clave: `c${r.slug}`, slug: r.slug, tipo: "oficial" as Tipo, nombre: r.titulo, detalle: `${r.lugar} · ${r.paradas.length} paradas`, estado: r.estado ?? "publicada", publico: (r.estado ?? "publicada") === "publicada", href, foto: portadas[r.slug]?.url ?? "", fotos: portadas[r.slug] ? 1 : 0, comp: comp(href) }; }),
-      ...d.usuario.map((r) => { const href = `/fotografos/rutas/u/${r.codigo}/`; return { ...r, clave: `u${r.codigo}`, slug: r.codigo, tipo: "comunidad" as Tipo, nombre: r.titulo, detalle: `${r.autor || "Miembro"} · ${r.paradas} paradas`, estado: estadoRuta[r.estado] ?? r.estado, publico: true, href, foto: "", fotos: 1, comp: comp(href) }; }),
+      ...d.spots.map((s) => { const href = `/fotografos/spots/${s.slug}/`; return { ...s, entidad: (s.lugar.split(",").pop() ?? "").trim(), categoria: s.categoria || "", clave: `s${s.id}`, tipo: "spot" as Tipo, detalle: [s.lugar, s.fotos ? `${s.fotos} foto${s.fotos > 1 ? "s" : ""}` : "sin fotos"].filter(Boolean).join(" · "), publico: s.estado === "publicado", href, comp: comp(href) }; }),
+      ...curadas.map((r) => { const href = `/fotografos/rutas/${r.slug}/`; return { ...CERO, ...d.curadas[r.slug], clave: `c${r.slug}`, slug: r.slug, entidad: (r.lugar.split(",").pop() ?? "").trim(), categoria: "", tipo: "oficial" as Tipo, nombre: r.titulo, detalle: `${r.lugar} · ${r.paradas.length} paradas`, estado: r.estado ?? "publicada", publico: (r.estado ?? "publicada") === "publicada", href, foto: portadas[r.slug]?.url ?? "", fotos: portadas[r.slug] ? 1 : 0, comp: comp(href) }; }),
+      ...d.usuario.map((r) => { const href = `/fotografos/rutas/u/${r.codigo}/`; return { ...r, clave: `u${r.codigo}`, slug: r.codigo, entidad: "", categoria: "", tipo: "comunidad" as Tipo, nombre: r.titulo, detalle: `${r.autor || "Miembro"} · ${r.paradas} paradas`, estado: estadoRuta[r.estado] ?? r.estado, publico: true, href, foto: "", fotos: 1, comp: comp(href) }; }),
     ];
   }, [d, curadas, portadas]);
   if (!d) return <p className="sl-muted">Cargando…</p>;
@@ -83,7 +86,18 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
 
   const t = buscar.trim().toLowerCase();
   const clave = (f: Fila) => (orden === "periodo" ? per(f) : orden === "sube" ? f.v7 - f.p7 : orden === "total" ? f.total : f.comp);
-  const lista = enTipo.filter((f) => !t || `${f.nombre} ${f.detalle}`.toLowerCase().includes(t)).sort((a, b) => clave(b) - clave(a) || b.total - a.total);
+  const pasa = (f: Fila) =>
+    (!t || `${f.nombre} ${f.detalle}`.toLowerCase().includes(t)) &&
+    (!fil.pub || (fil.pub === "si") === f.publico) &&
+    (!fil.entidad || f.entidad === fil.entidad) &&
+    (!fil.categoria || f.categoria === fil.categoria) &&
+    (!fil.fotos || (fil.fotos === "con" ? f.fotos > 0 : f.fotos === 0)) &&
+    (!fil.vistas || (fil.vistas === "con" ? per(f) > 0 : fil.vistas === "sin" ? per(f) === 0 : fil.vistas === "nunca" ? f.total === 0 : fil.vistas === "sube" ? f.v7 > f.p7 : f.v7 < f.p7)) &&
+    (!fil.comp || (fil.comp === "si" ? f.comp > 0 : f.comp === 0));
+  const lista = enTipo.filter(pasa).sort((a, b) => clave(b) - clave(a) || b.total - a.total);
+  const opciones = (k: "entidad" | "categoria") => [...new Set(enTipo.map((f) => f[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const nFil = Object.values(fil).filter(Boolean).length + (t ? 1 : 0);
+  const setF = (k: keyof typeof FILTROS0) => (e: React.ChangeEvent<HTMLSelectElement>) => { setFil((x) => ({ ...x, [k]: e.target.value })); setVer(25); };
 
   const pieza = (f: Fila): Pieza => ({
     tipo: f.tipo === "spot" ? "Spot para fotos" : "Ruta fotográfica", titulo: f.nombre,
@@ -182,6 +196,16 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
           <select value={orden} onChange={(e) => setOrden(e.target.value as typeof orden)} aria-label="Ordenar">
             <option value="periodo">Más vistas ({dias} días)</option><option value="sube">Lo que más sube</option><option value="comp">Más compartido</option><option value="total">Más vistas (siempre)</option>
           </select></header>
+        <div className="bo-vt-filtros">
+          <select className={fil.pub ? "is-on" : ""} value={fil.pub} onChange={setF("pub")} aria-label="Estado"><option value="">Publicado o no</option><option value="si">Publicado</option><option value="no">Sin publicar / oculto</option></select>
+          <select className={fil.entidad ? "is-on" : ""} value={fil.entidad} onChange={setF("entidad")} aria-label="Estado de la república"><option value="">Todo México</option>{opciones("entidad").map((x) => <option key={x}>{x}</option>)}</select>
+          {opciones("categoria").length > 0 && <select className={fil.categoria ? "is-on" : ""} value={fil.categoria} onChange={setF("categoria")} aria-label="Categoría"><option value="">Toda categoría</option>{opciones("categoria").map((x) => <option key={x}>{x}</option>)}</select>}
+          <select className={fil.fotos ? "is-on" : ""} value={fil.fotos} onChange={setF("fotos")} aria-label="Fotos"><option value="">Con o sin foto</option><option value="con">Con foto</option><option value="sin">Sin foto</option></select>
+          <select className={fil.vistas ? "is-on" : ""} value={fil.vistas} onChange={setF("vistas")} aria-label="Vistas"><option value="">Cualquier tráfico</option><option value="con">Con vistas ({dias} días)</option><option value="sin">Sin vistas ({dias} días)</option><option value="nunca">Nunca visto</option><option value="sube">Subiendo esta semana</option><option value="baja">Bajando esta semana</option></select>
+          <select className={fil.comp ? "is-on" : ""} value={fil.comp} onChange={setF("comp")} aria-label="Compartido"><option value="">Compartido o no</option><option value="si">Compartido</option><option value="no">Nunca compartido</option></select>
+          <span className="bo-vt-cuenta">{lista.length} de {enTipo.length}</span>
+          {nFil > 0 && <button className="bo-link" onClick={() => { setFil(FILTROS0); setBuscar(""); setVer(25); }}>Quitar filtros</button>}
+        </div>
         <table className="bo-tabla bo-vt-tabla">
           <thead><tr><th>Contenido</th><th>Estado</th><th className="bo-num">{dias} días</th><th className="bo-num">Cambio</th><th className="bo-num">Total</th><th className="bo-num">Compartido</th><th></th></tr></thead>
           <tbody>

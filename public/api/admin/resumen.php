@@ -24,6 +24,7 @@ $add('contenido', 'spots', 'fotos', $n("SELECT COUNT(*) FROM spot_fotos f JOIN s
 $add('contenido', 'spots', 'correcciones', $n("SELECT COUNT(*) FROM spot_correcciones WHERE estado = 'pendiente'"), 'correcciones de ubicación');
 $add('contenido', 'spots', 'borrar', $n("SELECT COUNT(*) FROM spots WHERE borrar_pedido IS NOT NULL AND estado <> 'oculto'"), 'piden borrar su spot');
 $add('contenido', 'spots', 'reportes', $n("SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE campo = 'sigue' AND valor <> 'abierto'"), 'spots reportados (¿sigue abierto?)');
+$add('clientes', 'experiencias', 'experiencias', $n("SELECT COUNT(*) FROM experiencias WHERE estado = 'revision'"), 'talleres o salidas por revisar');
 $add('contenido', 'rutas', 'rutas', $n("SELECT COUNT(*) FROM rutas_usuario WHERE estado = 'solicitada'"), 'rutas piden ser oficiales');
 // Lo que puede esperar: ideas y datos extra.
 if ($admin) {

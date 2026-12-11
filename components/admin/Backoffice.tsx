@@ -6,6 +6,7 @@ import HeroBo from "./HeroBo";
 import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 import VistasBo from "./VistasBo";
+import ExperienciasBo from "./ExperienciasBo";
 import DestacadoBo from "./DestacadoBo";
 import CompletarBo from "./CompletarBo";
 import VentaBo from "./VentaBo";
@@ -77,6 +78,7 @@ const PESTANAS = [
   { id: "hoy", nombre: "Hoy", mod: true, area: "" },
   { id: "clientes", nombre: "Clientes", mod: false, area: "clientes" }, { id: "reservas", nombre: "Reservas", mod: false, area: "clientes" },
   { id: "venta", nombre: "Fotos para vender", mod: false, area: "clientes" },
+  { id: "experiencias", nombre: "Talleres", mod: true, area: "clientes" },
   { id: "spots", nombre: "Spots", mod: true, area: "contenido" }, { id: "completar", nombre: "Completar spots", mod: false, area: "contenido" },
   { id: "rutas", nombre: "Rutas", mod: true, area: "contenido" }, { id: "guias", nombre: "Guías", mod: false, area: "contenido" },
   { id: "portada", nombre: "Portada", mod: false, area: "contenido" }, { id: "calendario", nombre: "Calendario", mod: false, area: "contenido" },
@@ -147,7 +149,7 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
         )}
         {vista === "hoy" ? <HoyBo ir={(t) => setVista(t as Vista)} nombre={nombre} resumen={resumen} />
           : vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <><DestacadoBo /><HeroBo /></> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
-          : vista === "vistas" ? <VistasBo yo={yo} ir={(t) => setVista(t as Vista)} /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+          : vista === "vistas" ? <VistasBo yo={yo} ir={(t) => setVista(t as Vista)} /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "experiencias" ? <ExperienciasBo admin={yo.rol === "admin"} /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
       </main>
     </div>
   );

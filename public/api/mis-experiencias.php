@@ -61,8 +61,19 @@ if ($accion === 'guardar') {
     $txt('ciudad', 80), $txt('entidad', 40), $spot, $txt('duracion', 30), $precio, $cupo, json_encode(array_values($fechas), JSON_UNESCAPED_UNICODE)];
   $e = $mia((string)($d['codigo'] ?? ''));
   if ($e) {
-    // Si ya estaba publicada y cambia, sigue publicada (el equipo ve los cambios en el back); si la habían rechazado, vuelve a borrador.
-    $estado = $e['estado'] === 'rechazada' ? 'borrador' : $e['estado'];
+    // Lo ya vendido no se rompe: no se quita una fecha con inscritos ni se baja el cupo por debajo de lo vendido.
+    $v = $pdo->prepare("SELECT fecha, hora, SUM(lugares) AS l FROM inscripciones WHERE experiencia_id = ? AND estado <> 'cancelada' AND fecha >= CURDATE() GROUP BY fecha, hora");
+    $v->execute([(int)$e['id']]);
+    foreach ($v->fetchAll() as $x) {
+      if (!isset($fechas[$x['fecha'] . $x['hora']])) responder(400, ['ok' => false, 'error' => 'fecha_vendida', 'fecha' => $x['fecha']]);
+      if ((int)$x['l'] > $cupo) responder(400, ['ok' => false, 'error' => 'cupo_vendido', 'minimo' => (int)$x['l']]);
+    }
+    // Si ya estaba publicada y cambia lo que el equipo aprobó (texto, lugar o precio), vuelve a revisión: así no se cuela
+    // otra cosa después de aprobada. Cambiar fechas o cupo no la saca. Si la habían rechazado, vuelve a borrador.
+    $antes = [$e['tipo'], $e['titulo'], (string)$e['descripcion'], $e['incluye'], $e['modalidad'], $e['lugar'], (int)$e['precio']];
+    $ahora = [$vals[0], $vals[1], $vals[2], $vals[3], $vals[5], $vals[6], $vals[11]];
+    $estado = $e['estado'] === 'rechazada' ? 'borrador' : (in_array($e['estado'], ['publicada', 'pausada'], true) && $antes !== $ahora ? 'revision' : $e['estado']);
+    if ($estado === 'revision' && $e['estado'] !== 'revision') enviar_correo('contacto@wiseminds.mx', "Experiencia editada por revisar: $titulo", "Un miembro cambió el texto, lugar o precio de «{$titulo}», que estaba publicada. Volvió a revisión.\n\nRevísala en el backoffice (Talleres): " . url_base() . '/admin/?tab=experiencias');
     $pdo->prepare('UPDATE experiencias SET tipo=?, titulo=?, descripcion=?, incluye=?, nivel=?, modalidad=?, lugar=?, ciudad=?, entidad=?, spot_slug=?, duracion=?, precio=?, cupo=?, fechas=?, estado=? WHERE id=?')
       ->execute([...$vals, $estado, (int)$e['id']]);
     $codigo = $e['codigo'];
@@ -83,7 +94,8 @@ if ($accion === 'foto') {
   if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
   if ($r[1] < 800) { @unlink(dir_datos() . '/experiencias/' . $r[0]); responder(400, ['ok' => false, 'error' => 'chica']); }
   if ($e['foto']) @unlink(dir_datos() . '/experiencias/' . $e['foto']);
-  $pdo->prepare('UPDATE experiencias SET foto = ? WHERE id = ?')->execute([$r[0], (int)$e['id']]);
+  // Una foto nueva en algo ya publicado también la revisa el equipo.
+  $pdo->prepare("UPDATE experiencias SET foto = ?, estado = IF(estado IN ('publicada', 'pausada'), 'revision', estado) WHERE id = ?")->execute([$r[0], (int)$e['id']]);
 } elseif ($accion === 'enviar') {
   $faltan = [];
   if (!$e['foto']) $faltan[] = 'foto';
@@ -94,7 +106,8 @@ if ($accion === 'foto') {
   $pdo->prepare("UPDATE experiencias SET estado = 'revision', motivo = '' WHERE id = ?")->execute([(int)$e['id']]);
   enviar_correo('contacto@wiseminds.mx', "Experiencia por revisar: {$e['titulo']}", "Un miembro mandó a revisión «{$e['titulo']}».\n\nRevísala en el backoffice (Experiencias): " . url_base() . '/admin/');
 } elseif ($accion === 'pausar') {
-  $pdo->prepare("UPDATE experiencias SET estado = IF(estado = 'pausada', 'revision', 'pausada') WHERE id = ? AND estado IN ('publicada', 'pausada')")->execute([(int)$e['id']]);
+  // Si la pausó quien organiza, al reanudar vuelve publicada; si la pausó el equipo (deja motivo), vuelve a revisión.
+  $pdo->prepare("UPDATE experiencias SET estado = IF(estado = 'pausada', IF(motivo = '', 'publicada', 'revision'), 'pausada') WHERE id = ? AND estado IN ('publicada', 'pausada')")->execute([(int)$e['id']]);
 } elseif ($accion === 'borrar') {
   $n = $pdo->prepare("SELECT COUNT(*) FROM inscripciones WHERE experiencia_id = ? AND estado <> 'cancelada' AND fecha >= CURDATE()");
   $n->execute([(int)$e['id']]);

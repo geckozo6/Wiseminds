@@ -4,12 +4,22 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TIPOS_EXP, diaCorto, donde, pesos, type Experiencia } from "./experiencias";
 
+const GRUPOS: [string, string][] = [["semana", "Esta semana"], ["mes", "Este mes"], ["despues", "Más adelante"]];
+const grupo = (e: Experiencia) => {
+  const f = e.fechas[0]?.fecha; if (!f) return "despues";
+  const dias = (new Date(`${f}T12:00:00`).getTime() - Date.now()) / 864e5;
+  return dias <= 7 ? "semana" : dias <= 31 ? "mes" : "despues";
+};
+
 export default function Experiencias() {
   const [lista, setLista] = useState<Experiencia[] | null>(null);
   const [tipo, setTipo] = useState("");
   const [modo, setModo] = useState("");
+  const [entidad, setEntidad] = useState("");
+  const [abiertos, setAbiertos] = useState<Record<string, number>>({});
   useEffect(() => { fetch("/api/experiencias.php").then((r) => r.json()).then((j) => setLista(j.ok ? j.experiencias : [])).catch(() => setLista([])); }, []);
-  const vista = useMemo(() => (lista ?? []).filter((e) => (!tipo || e.tipo === tipo) && (!modo || e.modalidad === modo)), [lista, tipo, modo]);
+  const vista = useMemo(() => (lista ?? []).filter((e) => (!tipo || e.tipo === tipo) && (!modo || e.modalidad === modo) && (!entidad || e.entidad === entidad)), [lista, tipo, modo, entidad]);
+  const entidades = [...new Set((lista ?? []).map((e) => e.entidad).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   const hay = (t: string) => (lista ?? []).some((e) => e.tipo === t);
 
   return (
@@ -26,11 +36,21 @@ export default function Experiencias() {
           <span />
           <button aria-pressed={modo === "presencial"} onClick={() => setModo(modo === "presencial" ? "" : "presencial")}>Presencial</button>
           <button aria-pressed={modo === "en_linea"} onClick={() => setModo(modo === "en_linea" ? "" : "en_linea")}>En línea</button>
+          {entidades.length > 1 && <select value={entidad} onChange={(e) => setEntidad(e.target.value)} aria-label="Estado"><option value="">Todo México</option>{entidades.map((x) => <option key={x}>{x}</option>)}</select>}
         </div>
       )}
       {lista === null ? <p className="fx-muted">Cargando…</p> : vista.length ? (
-        <ul className="fx-exps-grid">
-          {vista.map((e) => {
+        // Agrupado por cuándo es (lo próximo arriba): con muchas, se ve primero lo que hay que decidir ya. Cada grupo
+        // muestra 6 y «Ver más»: nada de carrusel (esconde lo que no está en la primera vista) ni scroll infinito.
+        GRUPOS.map(([g, titulo]) => {
+          const xs = vista.filter((e) => grupo(e) === g);
+          if (!xs.length) return null;
+          const n = abiertos[g] ?? 6;
+          return (
+            <section key={g} className="fx-exps-grupo">
+              {GRUPOS.filter(([k]) => vista.some((e) => grupo(e) === k)).length > 1 && <h2 className="fx-exps-gtit">{titulo} <small>{xs.length}</small></h2>}
+              <ul className="fx-exps-grid">
+                {xs.slice(0, n).map((e) => {
             const f = e.fechas[0];
             const quedan = f?.quedan ?? e.cupo;
             return (
@@ -47,8 +67,12 @@ export default function Experiencias() {
                 </Link>
               </li>
             );
-          })}
-        </ul>
+                })}
+              </ul>
+              {xs.length > n && <button className="fx-btn fx-btn-ghost fx-exps-mas" onClick={() => setAbiertos({ ...abiertos, [g]: n + 12 })}>Ver {Math.min(12, xs.length - n)} más</button>}
+            </section>
+          );
+        })
       ) : (
         <div className="fx-exps-vacio">
           <p><b>{lista.length ? "Nada con esos filtros." : "Pronto: las primeras experiencias de la comunidad."}</b></p>

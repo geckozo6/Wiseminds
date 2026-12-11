@@ -7,7 +7,9 @@ require dirname(__DIR__) . '/inc/base.php';
 $pdo = exigir_db();
 $yo = exigir_equipo($pdo);
 header('Cache-Control: private, no-store');
-$lista = function () use ($pdo) {
+// Ventas y datos de quien compra (nombre) solo los ve el admin; moderación solo revisa el contenido.
+$admin = ($yo['rol'] ?? '') === 'admin';
+$lista = function () use ($pdo, $admin) {
   $out = [];
   foreach ($pdo->query("SELECT e.*, c.correo FROM experiencias e LEFT JOIN clientes c ON c.id = e.cliente_id WHERE e.estado <> 'borrada' ORDER BY e.estado = 'revision' DESC, e.actualizado DESC LIMIT 500")->fetchAll() as $e) {
     $s = $pdo->prepare("SELECT COUNT(*) AS n, COALESCE(SUM(lugares),0) AS l, COALESCE(SUM(total),0) AS t, COALESCE(SUM(comision),0) AS c FROM inscripciones WHERE experiencia_id = ? AND estado <> 'cancelada'");
@@ -18,6 +20,10 @@ $lista = function () use ($pdo) {
   $r = $pdo->query("SELECT COUNT(*) AS n, COALESCE(SUM(lugares),0) AS l, COALESCE(SUM(total),0) AS t, COALESCE(SUM(comision),0) AS c FROM inscripciones WHERE estado <> 'cancelada'")->fetch();
   $ult = array_map(fn($x) => ['titulo' => $x['titulo'], 'nombre' => $x['nombre'], 'lugares' => (int)$x['lugares'], 'total' => (int)$x['total'], 'comision' => (int)$x['comision'], 'pago' => $x['pago'], 'ref' => $x['pago_ref'], 'fecha' => $x['fecha'], 'creado' => substr((string)$x['creado'], 0, 16)],
     $pdo->query("SELECT i.*, e.titulo FROM inscripciones i JOIN experiencias e ON e.id = i.experiencia_id ORDER BY i.creado DESC LIMIT 30")->fetchAll());
+  if (!$admin) {
+    $out = array_map(fn($x) => array_diff_key($x, ['vendido' => 1, 'comisionGanada' => 1]), $out);
+    return ['ok' => true, 'experiencias' => $out, 'comision' => comision_exp($pdo), 'ventas' => null, 'ultimas' => []];
+  }
   return ['ok' => true, 'experiencias' => $out, 'comision' => comision_exp($pdo), 'ventas' => ['inscripciones' => (int)$r['n'], 'lugares' => (int)$r['l'], 'total' => (int)$r['t'], 'comision' => (int)$r['c']], 'ultimas' => $ult];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, $lista());
@@ -47,7 +53,8 @@ if ($accion === 'aprobar') {
   registrar_accion($pdo, $yo, 'Experiencia: rechazó', $e['titulo'] . ($motivo ? " · $motivo" : ''));
   if ($e['correo']) enviar_correo((string)$e['correo'], "Tu experiencia necesita cambios: {$e['titulo']}", "Revisamos «{$e['titulo']}» y le falta algo antes de publicarla" . ($motivo ? ":\n\n$motivo" : '.') . "\n\nCórrigela en tu panel y vuelve a mandarla: " . url_base() . '/fotografos/cuenta/?tab=experiencias');
 } elseif ($accion === 'pausar') {
-  $pdo->prepare("UPDATE experiencias SET estado = 'pausada' WHERE id = ?")->execute([(int)$e['id']]);
+  $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300) ?: 'Pausada por el equipo de Hora Dorada.';
+  $pdo->prepare("UPDATE experiencias SET estado = 'pausada', motivo = ? WHERE id = ?")->execute([$motivo, (int)$e['id']]);
   registrar_accion($pdo, $yo, 'Experiencia: pausó', $e['titulo']);
 } else {
   responder(400, ['ok' => false, 'error' => 'accion']);
