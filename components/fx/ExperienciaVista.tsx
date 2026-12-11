@@ -21,12 +21,12 @@ export default function ExperienciaVista() {
   const [paso, setPaso] = useState<"elegir" | "datos" | "pagando" | "listo">("elegir");
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState<{ ref: string; total: number; cuando: string; lugares: number } | null>(null);
-  const codigo = typeof location !== "undefined" ? new URLSearchParams(location.search).get("c") ?? "" : "";
-  const cargar = () => fetch(`/api/experiencias.php?c=${encodeURIComponent(codigo)}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => {
+  // El código se lee ya montado: en la navegación del lado del cliente la dirección aún no cambia durante el primer render.
+  const cargar = (codigo = new URLSearchParams(location.search).get("c") ?? "") => !codigo ? setE(false) : fetch(`/api/experiencias.php?c=${encodeURIComponent(codigo)}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => {
     if (!j.ok) return setE(false);
     setE(j.experiencia); document.title = `${j.experiencia.titulo} · ${j.experiencia.tipoTexto} | Hora Dorada`;
   }).catch(() => setE(false));
-  useEffect(() => { if (codigo) cargar(); else setE(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cargar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (e === null) return <p className="fx-muted">Cargando…</p>;
   if (e === false) return <div className="fx-empty"><p>No encontramos esta experiencia (o ya no está publicada).</p><Link href="/fotografos/experiencias/" className="fx-btn fx-btn-accent">Ver talleres y salidas</Link></div>;
