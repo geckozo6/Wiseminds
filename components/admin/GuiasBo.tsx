@@ -51,7 +51,7 @@ function Contenido() {
       : await contenido(body);
     if (j?.ok) { setC(j); setMsg(ok); return j as C; } setMsg(ERR[j?.error] ?? "No se pudo."); return null;
   }
-  const t = c.tarjetas.find((x) => x.id === sel && x.seccion === sec) ?? null;
+  const t = c.tarjetas.find((x) => x.id === sel && x.seccion === sec) ?? vista[0] ?? null;
   const textos = Object.entries(c.textos);
   const cambiarSec = (k: string) => { setSec(k); setSel(null); setOrden(null); setMsg(""); };
 
@@ -74,8 +74,10 @@ function Contenido() {
         )
       ) : (
         <div className={`bo-gl-cuerpo${t ? " con-editor" : ""}`}>
-          <div>
-            <p className="bo-gl-ayuda">Arrastra una tarjeta para cambiar su lugar · tócala para editarla. {msg && <b role="status">{msg}</b>}</p>
+          {t && <EditorTarjeta key={t.id} t={t} hacer={hacer} />}
+          <div className="bo-gl-lista">
+            <p className="bo-gl-ayuda">Arrastra para cambiar el orden · toca una para editarla. {msg && <b role="status">{msg}</b>}</p>
+            <button type="button" className="bo-gl-nueva" onClick={async () => { const j = await hacer({ accion: "alta", seccion: sec }, "Tarjeta nueva (oculta): complétala y muéstrala."); if (j) setSel(Math.max(...j.tarjetas.filter((x) => x.seccion === sec).map((x) => x.id))); }}>＋ Nueva tarjeta</button>
             <ul className="bo-gl-grid">
               {vista.map((x, i) => (
                 <li key={x.id} data-orden={i} className={`${x.visible ? "" : "is-oculta "}${sel === x.id ? "is-sel " : ""}${arrastrando === i ? "is-arrastra" : ""}`} {...asa(i)}
@@ -86,23 +88,20 @@ function Contenido() {
                   <small>{x.texto}</small>
                 </li>
               ))}
-              <li className="bo-gl-nueva"><button type="button" onClick={async () => { const j = await hacer({ accion: "alta", seccion: sec }, "Tarjeta nueva (oculta): complétala y muéstrala."); if (j) setSel(Math.max(...j.tarjetas.filter((x) => x.seccion === sec).map((x) => x.id))); }}>＋ Agregar tarjeta</button></li>
             </ul>
           </div>
-          {t && <EditorTarjeta key={t.id} t={t} cerrar={() => setSel(null)} hacer={hacer} />}
         </div>
       )}
     </div>
   );
 }
 
-function EditorTarjeta({ t, cerrar, hacer }: { t: T; cerrar: () => void; hacer: (b: object | FormData, ok: string) => Promise<C | null> }) {
+function EditorTarjeta({ t, hacer }: { t: T; hacer: (b: object | FormData, ok: string) => Promise<C | null> }) {
   const [f, setF] = useState(t);
   const cambio = (k: keyof T, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const guardar = () => hacer({ accion: "guardar", id: t.id, titulo: f.titulo, texto: f.texto, href: f.href, lugar: f.lugar, pronto: f.pronto ? 1 : 0, visible: f.visible ? 1 : 0 }, "Guardado ✓");
   return (
     <aside className="bo-gl-editor sl-card">
-      <button className="bo-cerrar" onClick={cerrar} aria-label="Cerrar">×</button>
       <label className="bo-gl-cambiafoto">
         {t.foto ? <img src={t.foto} alt="" /> : <span>Sin foto</span>}
         <em>Cambiar foto</em>
@@ -113,14 +112,14 @@ function EditorTarjeta({ t, cerrar, hacer }: { t: T; cerrar: () => void; hacer: 
         }} />
       </label>
       <label>Título<input value={f.titulo} onChange={(e) => cambio("titulo", e.target.value)} /></label>
-      <label>Texto<textarea rows={3} value={f.texto} onChange={(e) => cambio("texto", e.target.value)} /></label>
+      <label>Texto<textarea rows={5} value={f.texto} onChange={(e) => cambio("texto", e.target.value)} /></label>
       <label>Liga (página del sitio)<input value={f.href} placeholder="/fotografos/..." onChange={(e) => cambio("href", e.target.value)} /></label>
       <label>Lugar de la foto (texto alternativo)<input value={f.lugar} onChange={(e) => cambio("lugar", e.target.value)} /></label>
       <label className="bo-check"><input type="checkbox" checked={f.visible} onChange={(e) => cambio("visible", e.target.checked)} /> Visible en la página</label>
       <label className="bo-check"><input type="checkbox" checked={f.pronto} onChange={(e) => cambio("pronto", e.target.checked)} /> En preparación (se ve, sin liga)</label>
       <div className="bo-acciones">
         <button className="sl-btn sl-btn-primary" onClick={guardar}>Guardar</button>
-        <button className="sl-btn sl-btn-ghost" onClick={async () => { if (confirm(`¿Borrar «${t.titulo}»?`) && await hacer({ accion: "borrar", id: t.id }, "Borrada")) cerrar(); }}>Borrar</button>
+        <button className="sl-btn sl-btn-ghost" onClick={async () => { if (confirm(`¿Borrar «${t.titulo}»?`) && await hacer({ accion: "borrar", id: t.id }, "Borrada")) return; }}>Borrar</button>
       </div>
     </aside>
   );

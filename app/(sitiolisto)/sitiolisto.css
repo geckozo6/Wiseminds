@@ -583,7 +583,16 @@ h3 > .bo-badge:first-child { margin: 0 6px 0 0; }
 .bo-gl-ayuda { margin: 0 0 10px; font-size: .88rem; color: var(--sl-muted); }
 .bo-gl-ayuda b { color: #15803d; margin-left: 6px; }
 .bo-gl-cuerpo { display: grid; gap: 20px; }
-.bo-gl-cuerpo.con-editor { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+.bo-gl-cuerpo.con-editor { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+.bo-gl-lista { display: grid; gap: 10px; align-content: start; }
+.con-editor .bo-gl-lista { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding-right: 2px; }
+.con-editor .bo-gl-grid { grid-template-columns: 1fr; gap: 8px; }
+.con-editor .bo-gl-grid > li { grid-template-columns: 84px 1fr; column-gap: 10px; row-gap: 2px; padding: 6px; }
+.con-editor .bo-gl-grid > li .bo-gl-foto { grid-row: 1 / span 2; margin: 0; border-radius: 8px; }
+.con-editor .bo-gl-grid > li .bo-gl-marcas { left: 3px; top: 3px; flex-direction: column; }
+.con-editor .bo-gl-grid > li .bo-gl-marcas i { font-size: .6rem; padding: 1px 5px; }
+.con-editor .bo-gl-grid b { font-size: .88rem; padding: 0; align-self: end; }
+.con-editor .bo-gl-grid small { padding: 0; font-size: .76rem; }
 .bo-gl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .bo-gl-grid > li { display: grid; gap: 4px; align-content: start; padding: 8px 8px 12px; border: 1px solid var(--sl-line); border-radius: 14px; background: #fff; cursor: grab; -webkit-user-select: none; user-select: none; transition: box-shadow .15s, border-color .15s; }
 .bo-gl-grid > li:hover { border-color: #7c3aed; }
@@ -596,16 +605,19 @@ h3 > .bo-badge:first-child { margin: 0 6px 0 0; }
 .bo-gl-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .bo-gl-marcas { position: absolute; left: 6px; top: 6px; display: flex; gap: 4px; }
 .bo-gl-marcas i { font-style: normal; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: rgba(20,18,15,.75); color: #fff; }
-.bo-gl-nueva { display: grid; }
-.bo-gl-nueva button { min-height: 180px; font: inherit; font-weight: 600; color: #7c3aed; border: 2px dashed #c4b5fd; border-radius: 14px; background: #faf7ff; cursor: pointer; }
-.bo-gl-editor { position: sticky; top: 16px; display: grid; gap: 10px; padding: 18px; }
+.bo-gl-nueva { width: 100%; padding: 12px; font: inherit; font-weight: 600; color: #7c3aed; border: 2px dashed #c4b5fd; border-radius: 12px; background: #faf7ff; cursor: pointer; }
+.bo-gl-nueva:hover { border-color: #7c3aed; }
+.bo-gl-editor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; gap: 12px 22px; padding: 20px; }
+.bo-gl-editor > * { grid-column: 2; }
+.bo-gl-editor > .bo-gl-cambiafoto { grid-column: 1; grid-row: 1 / span 7; }
 .bo-gl-editor label { display: grid; gap: 4px; font-size: .85rem; }
 .bo-gl-editor textarea { font: inherit; resize: vertical; }
 .bo-gl-cambiafoto { position: relative; display: block !important; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--sl-soft); cursor: pointer; }
 .bo-gl-cambiafoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bo-gl-cambiafoto > span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sl-muted); }
 .bo-gl-cambiafoto em { position: absolute; right: 8px; bottom: 8px; font-style: normal; font-size: .78rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(20,18,15,.75); color: #fff; }
-@media (max-width: 1000px) { .bo-gl-cuerpo.con-editor { grid-template-columns: 1fr; } .bo-gl-editor { position: static; order: -1; } }
+@media (max-width: 1100px) { .bo-gl-editor { grid-template-columns: 1fr; } .bo-gl-editor > *, .bo-gl-editor > .bo-gl-cambiafoto { grid-column: 1; grid-row: auto; } }
+@media (max-width: 800px) { .bo-gl-cuerpo.con-editor { grid-template-columns: 1fr; } .con-editor .bo-gl-lista { position: static; max-height: none; } }
 
 /* Spots en el back: facetas a la izquierda, cuadrícula o lista por páginas a la derecha */
 .bo-sp { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
