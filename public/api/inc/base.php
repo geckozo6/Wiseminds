@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '25';
+  $VERSION = '26';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -373,6 +373,9 @@ function migrar(PDO $pdo): void {
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'principal'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN principal TINYINT(1) NOT NULL DEFAULT 0");
   }
+  // v26: toda parada de ruta es un spot del mapa. Los lugares que se habían puesto sin spot se dan de alta como spots (con sus
+  // datos completos en semilla/spots-paradas.json) o se ligan al que ya esté en ese punto.
+  paradas_a_spots($pdo);
   fotos_ruta_a_spots($pdo);
   @file_put_contents($marca, $VERSION);
 }
@@ -948,6 +951,52 @@ function fotos_spots_de_ruta(PDO $pdo, array $ruta, bool $equipo = true): array 
     $out[clave_parada($p)] = array_map(fn($f) => foto_spot($f, true) + ['spotId' => (int)$f['spot_id'], 'clienteId' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'credito' => (string)$f['credito']], $q->fetchAll());
   }
   return $out;
+}
+
+// Da de alta como spot un lugar de ruta que aún no lo es, o lo liga al spot publicado que ya esté en ese punto. Devuelve su slug.
+// Los datos salen de semilla/spots-paradas.json (por clave de parada) o, si no está ahí, del lugar de la ruta y la nota de la parada.
+function spot_de_parada(PDO $pdo, array $p, string $lugar, ?int $autor): ?string {
+  $lat = (float)($p['lat'] ?? 0); $lng = (float)($p['lng'] ?? 0);
+  $q = $pdo->prepare("SELECT slug FROM spots WHERE estado = 'publicado' AND ABS(lat - ?) < 0.0008 AND ABS(lng - ?) < 0.0008 ORDER BY ABS(lat - ?) + ABS(lng - ?) LIMIT 1");
+  $q->execute([$lat, $lng, $lat, $lng]);
+  if ($ya = $q->fetchColumn()) return (string)$ya;
+  // O el spot publicado con el mismo nombre en la misma zona (~2 km), aunque su pin no coincida exacto.
+  $q = $pdo->prepare("SELECT slug FROM spots WHERE estado = 'publicado' AND slug = ? AND ABS(lat - ?) < 0.02 AND ABS(lng - ?) < 0.02");
+  $q->execute([slug_de((string)($p['nombre'] ?? '')), $lat, $lng]);
+  if ($ya = $q->fetchColumn()) return (string)$ya;
+  static $sem = null;
+  $sem ??= json_decode((string)@file_get_contents(dirname(__DIR__) . '/semilla/spots-paradas.json'), true) ?: [];
+  $x = $sem[clave_parada($p)] ?? [];
+  $partes = array_values(array_filter(array_map('trim', explode(',', $lugar))));
+  $entidad = '';
+  foreach ($partes as $pt) if (in_array($pt, ENTIDADES, true)) $entidad = $pt;
+  [$n, $err] = leer_spot([
+    'nombre' => $p['nombre'] ?? '', 'lat' => $lat, 'lng' => $lng, 'ciudad' => $x['ciudad'] ?? ($partes[0] ?? ''), 'entidad' => $x['entidad'] ?? $entidad,
+    'categoria' => $x['categoria'] ?? 'otro', 'luz' => $x['luz'] ?? ($p['momento'] ?? 'todo'), 'acceso' => $x['acceso'] ?? '', 'costo' => $x['costo'] ?? '',
+    'descripcion' => $x['descripcion'] ?? ($p['nota'] ?? ''),
+  ], true);
+  if ($err || $n['lat'] === null) return null;
+  $slug = slug_libre($pdo, $n['nombre']);
+  $pdo->prepare("INSERT INTO spots (slug, cliente_id, nombre, lat, lng, ciudad, entidad, categoria, luz, acceso, costo, descripcion, estado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'publicado')")
+    ->execute([$slug, $autor, $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'] ?: null, $n['categoria'] ?: null, $n['luz'] ?: null, $n['acceso'] ?: null, $n['costo'], $n['descripcion']]);
+  return $slug;
+}
+
+// Liga a un spot cada parada de ruta curada que no tenga (creándolo si hace falta). La clave de la parada no cambia.
+function paradas_a_spots(PDO $pdo, ?int $autor = null): int {
+  $n = 0;
+  foreach ($pdo->query('SELECT id, lugar, paradas FROM rutas_curadas')->fetchAll() as $r) {
+    $ps = json_decode((string)$r['paradas'], true) ?: [];
+    $cambio = false;
+    foreach ($ps as &$p) {
+      if (!empty($p['spot'])) continue;
+      $p['clave'] = clave_parada($p);
+      if ($slug = spot_de_parada($pdo, $p, (string)$r['lugar'], $autor)) { $p['spot'] = $slug; $cambio = true; $n++; }
+    }
+    unset($p);
+    if ($cambio) $pdo->prepare('UPDATE rutas_curadas SET paradas = ? WHERE id = ?')->execute([json_encode($ps, JSON_UNESCAPED_UNICODE), $r['id']]);
+  }
+  return $n;
 }
 
 // Pasa a su spot las fotos que se subieron a paradas de ruta ligadas a un spot (y las deja como su principal), para que ruta y

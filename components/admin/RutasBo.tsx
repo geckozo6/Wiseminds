@@ -1,6 +1,6 @@
 "use client";
 // Rutas curadas en el back: lista, orden, estado (publicada / borrador / oculta) y editor de textos y paradas.
-// Cada parada es un spot del mapa (toma su ubicación) o un lugar que aún no es spot (se puede convertir en uno). Las fotos se suben
+// Cada parada es un spot del mapa. Un lugar que aún no está se agrega con su ubicación y al guardar se da de alta como spot. Las fotos se suben
 // aquí o en la propia página de la ruta: en una parada de spot van al spot (varias, y se elige la ★ principal, que es la misma en
 // la ruta y en el spot). Borrar, solo el admin y solo si no está publicada.
 import dynamic from "next/dynamic";
@@ -104,27 +104,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
     ? <p className="sl-muted bo-rf-nota">Guarda la ruta para subirle fotos.</p>
     : spot ? <FotosSpotBo ruta={ruta.slug} parada={clave} fotos={spotFotos[clave]} autoria={firmaFotos} alCambiar={tomar} />
     : <FotoRutaBo ruta={ruta.slug} parada={clave} foto={fotos[clave]} autoria={firmaFotos} alSubir={setFotos} />;
-  const [convirtiendo, setConvirtiendo] = useState<number | null>(null);
-  // Un lugar que aún no es spot se da de alta como spot (con su nombre, ubicación y nota) y la parada queda ligada a él.
-  // Si ya hay un spot en ese punto, ofrece ligarla a ese. Su foto pasa al spot al guardar la ruta.
-  const convertir = async (i: number) => {
-    const p = paradas[i];
-    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return setMsg("Ponle ubicación a la parada antes de convertirla en spot.");
-    setConvirtiendo(i); setMsg("");
-    const mandar = (forzar: boolean) => fetch("/api/admin/spots.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accion: "crear", nombre: p.nombre, lat: p.lat, lng: p.lng, luz: p.momento === "todo" ? "" : p.momento, descripcion: p.nota, autor: "", credito: "", forzar }) }).then((r) => r.json()).catch(() => null);
-    let j = await mandar(false);
-    let slug: string | undefined;
-    if (j?.error === "duplicado") {
-      if (confirm(`Ya hay un spot en ese punto: «${j.spot.nombre}».\n\nAceptar = ligar esta parada a ese spot.\nCancelar = crear uno nuevo de todos modos.`)) slug = j.spot.slug;
-      else j = await mandar(true);
-    }
-    if (!slug && j?.ok) slug = (j.spots ?? []).find((x: { id: number; slug: string }) => x.id === j.creado)?.slug;
-    setConvirtiendo(null);
-    if (!slug) return setMsg(j?.error === "nombre" ? "Ponle nombre a la parada (3 letras o más)." : "No se pudo crear el spot.");
-    cambiar(i, { spot: slug, clave: p.clave });
-    setMsg("Listo: la parada ya es un spot del mapa. Guarda la ruta para que su foto pase al spot.");
-  };
+
   const [buscar, setBuscar] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -197,8 +177,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
               {foto(p.clave, p.spot)}
               <div>
                 <small className="sl-muted">{p.spot ? <>Spot del mapa: <a href={`/fotografos/spots/${p.spot}/`} target="_blank" rel="noopener">{p.spot}</a>
-                  {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <><UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />
-                  {" · "}<button type="button" className="bo-link" disabled={convirtiendo === i} onClick={() => convertir(i)}>{convirtiendo === i ? "Creando spot…" : "Convertir en spot del mapa"}</button></>}</small>
+                  {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />}</small>
                 <textarea rows={3} maxLength={400} value={p.nota} onChange={(e) => cambiar(i, { nota: e.target.value })} placeholder="Qué fotografiar aquí y por qué a esa hora." />
               </div>
             </div>
@@ -215,7 +194,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
             ))}
           </ul>
         )}
-        <button className="sl-btn sl-btn-ghost" onClick={() => setParadas([...paradas, { nombre: "", lat: NaN, lng: NaN, momento: "todo", nota: "" }])}>+ Lugar que aún no es spot</button>
+        <button className="sl-btn sl-btn-ghost" onClick={() => setParadas([...paradas, { nombre: "", lat: NaN, lng: NaN, momento: "todo", nota: "" }])}>+ Lugar que aún no está en el mapa</button>
       </div>
       {spotAbierto && (
         <div className="bo-modal" role="dialog" aria-modal="true" aria-label="Editar spot" onClick={(e) => e.target === e.currentTarget && setSpotAbierto(null)}>
@@ -250,7 +229,7 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
     if (c) { onCambio(c[0], c[1]); setT(`${c[0]}, ${c[1]}`); }
   };
   return (
-    <span className="bo-libre">Aún no es spot del mapa · ubicación:{" "}
+    <span className="bo-libre">Lugar nuevo: al guardar se da de alta como spot del mapa · ubicación:{" "}
       <input value={t} onChange={(e) => setT(e.target.value)} onBlur={(e) => leer(e.target.value)} placeholder="Liga de Google Maps o 19.4326, -99.1332" />
       {error && <b> no reconozco esa ubicación</b>}
     </span>

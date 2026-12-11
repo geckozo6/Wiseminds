@@ -47,7 +47,7 @@ if ($accion === 'guardar') {
   if ($r['lugar'] === '') responder(400, ['ok' => false, 'error' => 'lugar']);
   if (!in_array($r['modo'], MODOS_RUTA, true)) $r['modo'] = 'a pie';
 
-  // Paradas: cada una es un spot del mapa (toma su ubicación) o un lugar libre con coordenadas.
+  // Paradas: cada una es un spot del mapa (toma su ubicación) o un lugar nuevo con coordenadas, que al guardar se da de alta como spot.
   $buscaSpot = $pdo->prepare("SELECT slug, nombre, lat, lng FROM spots WHERE slug = ? AND estado = 'publicado' AND lat IS NOT NULL");
   $paradas = []; $claves = [];
   foreach (array_slice(is_array($d['paradas'] ?? null) ? $d['paradas'] : [], 0, 20) as $p) {
@@ -100,7 +100,9 @@ if ($accion === 'guardar') {
     $id = (int)$pdo->lastInsertId();
     registrar_accion($pdo, $yo, 'Ruta curada: alta', "«{$r['titulo']}» ($estado) · " . $url($slug));
   }
-  fotos_ruta_a_spots($pdo); // si una parada con foto propia quedó ligada a un spot, su foto pasa al spot
+  // Toda parada es un spot: los lugares nuevos se dan de alta como spots (firmados por quien guarda) y su foto pasa al spot.
+  paradas_a_spots($pdo, autor_elegido($pdo, $yo, ''));
+  fotos_ruta_a_spots($pdo);
   responder(200, ['ok' => true, 'id' => $id, 'slug' => $slug] + $lista());
 }
 

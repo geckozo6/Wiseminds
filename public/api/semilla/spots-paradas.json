@@ -1,0 +1,22 @@
+{
+  "catedral-metropolitana-y-zocalo": {
+    "ciudad": "Ciudad de México", "entidad": "Ciudad de México", "categoria": "arquitectura", "luz": "manana", "acceso": "libre", "costo": "",
+    "descripcion": "La fachada de la Catedral mira al poniente del Zócalo y recibe la luz de la mañana. Temprano la plancha está casi vacía; después se llena de eventos y vallas. Para la fachada completa, aléjate hacia el centro de la plaza. Adentro es templo activo: sin flash y respetando misas."
+  },
+  "mirador-de-la-torre-latinoamericana": {
+    "ciudad": "Ciudad de México", "entidad": "Ciudad de México", "categoria": "mirador", "luz": "atardecer", "acceso": "entrada", "costo": "Cobran entrada al mirador; revisa precio y horario antes de ir.",
+    "descripcion": "Desde los pisos altos se ve Bellas Artes y la Alameda desde arriba. Al atardecer el sol cae del lado de la Alameda y la ciudad se prende poco a poco. Hay vidrio en parte del recorrido: pega el lente al cristal y usa algo oscuro para cortar reflejos."
+  },
+  "monumento-al-pipila": {
+    "ciudad": "Guanajuato", "entidad": "Guanajuato", "categoria": "mirador", "luz": "atardecer", "acceso": "libre", "costo": "Se sube a pie por los callejones o en el funicular, que se paga aparte.",
+    "descripcion": "La vista clásica de Guanajuato: la ciudad de colores en la cañada con la Basílica y la Universidad al centro. Llega antes del atardecer y quédate a la hora azul, cuando se prenden las luces. Un tripié ayuda para las tomas de noche."
+  },
+  "capilla-del-rosario-santo-domingo": {
+    "ciudad": "Puebla", "entidad": "Puebla", "categoria": "arquitectura", "luz": "todo", "acceso": "libre", "costo": "",
+    "descripcion": "Capilla barroca cubierta de yesería dorada, dentro del templo de Santo Domingo en el centro de Puebla. Es interior y con poca luz: sube el ISO en lugar de usar flash, que no está permitido. Es templo activo, así que respeta los horarios de misa."
+  },
+  "iglesia-de-los-remedios-cholula": {
+    "ciudad": "San Pedro Cholula", "entidad": "Puebla", "categoria": "arquitectura", "luz": "atardecer", "acceso": "libre", "costo": "Subir al santuario no cuesta; la zona arqueológica y sus túneles cobran entrada aparte.",
+    "descripcion": "El santuario de Nuestra Señora de los Remedios sobre la Gran Pirámide de Cholula, con el Popocatépetl detrás en días despejados. La foto clásica sale desde abajo, en las calles al poniente, con teleobjetivo y luz de tarde. Arriba hay vista de todo el valle."
+  }
+}
