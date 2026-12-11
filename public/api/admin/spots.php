@@ -109,8 +109,10 @@ if ($accion === 'editar') {
   $s = $spot((int)($d['id'] ?? 0));
   [$n, $err] = leer_spot($d, true);
   if ($err) responder(400, ['ok' => false, 'error' => $err]);
-  $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=? WHERE id=?')
-    ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $s['id']]);
+  // La liga de Google solo se toca si llega (el editor la manda siempre; otras llamadas no la conocen).
+  $g = array_key_exists('google', $d) ? (preg_match('#^https?://#', $x = mb_substr(trim((string)$d['google']), 0, 500)) ? $x : null) : $s['google'];
+  $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=?, google=? WHERE id=?')
+    ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g, $s['id']]);
   registrar_accion($pdo, $yo, 'Spot: editó', "«{$n['nombre']}»");
 } elseif ($accion === 'destacar') {
   $soloAdmin();

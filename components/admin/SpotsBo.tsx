@@ -138,8 +138,27 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
   const principal = (s.fotos.find((x) => x.principal) ?? s.fotos.find((x) => x.estado === "publicada"))?.id;
   const [f, setF] = useState({ nombre: s.nombre, ciudad: s.ciudad, entidad: s.entidad, categoria: s.categoria, luz: s.luz, acceso: s.acceso, costo: s.costo, descripcion: s.descripcion });
   const [pin, setPin] = useState<[number, number] | null>(s.lat !== null ? [s.lat, s.lng!] : null);
+  // Liga de Google Maps del spot: al cambiarla, el pin se mueve a donde apunta (las cortas las resuelve el servidor).
+  // También acepta coordenadas «19.4326, -99.1332».
+  const [google, setGoogle] = useState(s.google ?? "");
+  const [ligaMsg, setLigaMsg] = useState("");
+  const leerLiga = async (v: string) => {
+    setLigaMsg("");
+    const t = v.trim();
+    if (!t || t === (s.google ?? "")) return;
+    const m = t.match(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/);
+    let c: [number, number] | null = m ? [Number(m[1]), Number(m[2])] : coordsDeLiga(t);
+    if (!c && t.startsWith("http")) {
+      setLigaMsg("Buscando la ubicación de la liga…");
+      const j = await post({ accion: "resolver", url: t }).then((r) => r.json()).catch(() => null);
+      if (j?.lat != null) c = [j.lat, j.lng];
+    }
+    if (!c) return setLigaMsg("No pude sacar la ubicación de esa liga: mueve el pin a mano.");
+    if (!enMexico(c[0], c[1])) return setLigaMsg("Esa ubicación queda fuera de México.");
+    setPin(c); setLigaMsg("Pin movido a la ubicación de la liga. Dale «Guardar cambios».");
+  };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
-  const guardar = () => accion({ accion: "editar", id: s.id, ...f, lat: pin?.[0] ?? null, lng: pin?.[1] ?? null });
+  const guardar = () => accion({ accion: "editar", id: s.id, ...f, google: /^https?:\/\//.test(google.trim()) ? google.trim() : "", lat: pin?.[0] ?? null, lng: pin?.[1] ?? null });
   const estado = async (a: string) => {
     const motivo = a === "rechazar" ? prompt("Motivo (se le manda a quien lo propuso):") ?? "" : "";
     if (await guardar()) accion({ accion: a, id: s.id, motivo });
@@ -219,6 +238,9 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
           </div>
         </div>
         <div>
+          <label>Liga de Google Maps o coordenadas<input value={google} onChange={(e) => setGoogle(e.target.value)} onBlur={(e) => leerLiga(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); leerLiga(google); } }} placeholder="https://maps.app.goo.gl/… o 19.4326, -99.1332" /></label>
+          {ligaMsg && <p className="sl-muted" role="status">{ligaMsg}</p>}
           <Mapa pin={pin} onPin={(lat, lng) => setPin([lat, lng])} alto={300} ajustar={false} />
           <p className="sl-muted">{pin ? `${pin[0].toFixed(5)}, ${pin[1].toFixed(5)} · arrastra el pin para corregir` : "Sin ubicación: toca el mapa para ponerla"}</p>
         </div>
