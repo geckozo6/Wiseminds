@@ -64,58 +64,73 @@ export default function MiPerfil() {
   };
   const sesion = (k: string) => setForm({ ...form, sesiones: form.sesiones.includes(k) ? form.sesiones.filter((x) => x !== k) : [...form.sesiones, k] });
 
-  return (
-    <section className="fx-mi-perfil">
-      <div className="fx-fila-entre">
-        <div>
-          <h2 className="fx-h3">Tu perfil en la comunidad</h2>
-          <p className="fx-muted">Así te damos crédito en cada spot y cada foto que compartes, y así la gente llega a tus redes y a tu sitio.</p>
-        </div>
-        <Link href={`/fotografos/comunidad/${p.slug}/`} className="fx-btn fx-btn-ghost" target="_blank">Ver mi perfil ↗</Link>
-      </div>
-      {p.visitas > 0 && <p className="fx-visitas"><b>{p.visitas}</b> {p.visitas === 1 ? "visita te mandamos" : "visitas te mandamos"} a tus redes y tu sitio desde Hora Dorada.</p>}
+  const base = { nombre: p.nombre, bio: p.bio, firma: p.firma, sesiones: p.sesiones, portada: p.portada, mirada: p.mirada ?? [], ciudad: p.ciudad ?? "", entidad: p.entidad ?? "", disponible: !!p.disponible, oculto: !!p.oculto };
+  const cambios = JSON.stringify(form) !== JSON.stringify(base);
+  const verificadas = p.ligas.filter((l) => l.verificada);
+  const hayFotos = p.misFotos.length > 0;
+  const portadaMini = p.misFotos.find((f) => f.id === form.portada)?.mini ?? p.misFotos.find((f) => f.id === form.mirada[0])?.mini ?? p.misFotos[0]?.mini;
+  // Lo que hace que alguien confíe y te escriba, en orden de peso.
+  const pasos = [
+    { id: "pr-quien", txt: "Tu foto", ok: !!p.avatar },
+    { id: "pr-quien", txt: "Una presentación", ok: form.bio.trim().length >= 20 },
+    { id: "pr-quien", txt: "Tu ciudad", ok: !!form.ciudad.trim() },
+    { id: "pr-redes", txt: "Una red verificada", ok: verificadas.length > 0 },
+    ...(hayFotos ? [{ id: "pr-vitrina", txt: "Tu vitrina", ok: !!form.portada || form.mirada.length > 0 }] : []),
+    { id: "pr-favs", txt: "Tus spots favoritos", ok: p.favoritos.length > 0 },
+  ];
+  const listos = pasos.filter((x) => x.ok).length;
+  const sigue = pasos.find((x) => !x.ok);
+  const ir = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const estado = (ok: boolean, si = "Listo", no = "Falta") => <span className={`fx-pr-pill${ok ? " is-ok" : ""}`}>{ok ? `${si} ✓` : no}</span>;
 
-      <div className="fx-perfil-grid">
-        <div className="fx-perfil-datos">
-          <div className="fx-avatar-editar">
-            {p.avatar ? <img src={p.avatar} alt="Tu foto de perfil" /> : <span aria-hidden="true">{(form.nombre || "?").slice(0, 1)}</span>}
-            <div>
-              <b>Foto de perfil</b>
-              <label className="fx-btn fx-btn-ghost fx-btn-chico">{p.avatar ? "Cambiar" : "Subir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const a = e.target.files?.[0]; e.target.value = ""; if (a) setAvatar({ archivo: a, url: URL.createObjectURL(a) }); }} /></label>
-              {p.avatar && <button className="fx-link" onClick={async () => { const { j, ok } = await enviar({ accion: "quitar_avatar" }); if (ok && j) tomar(j); }}>Quitar</button>}
+  return (
+    <section className="fx-pr">
+      <aside className="fx-pr-vista">
+        <p className="fx-pr-eyebrow">Así te ven</p>
+        <div className="fx-pr-tarjeta">
+          <div className="fx-pr-banda" style={portadaMini ? { backgroundImage: `url(${portadaMini})` } : undefined}>
+            {form.disponible && form.sesiones.length > 0 && <span className="fx-pr-sello">Disponible</span>}
+          </div>
+          <div className="fx-pr-cuerpo">
+            <div className="fx-pr-avatar">{p.avatar ? <img src={p.avatar} alt="" /> : <span>{(form.nombre || "?").slice(0, 1)}</span>}</div>
+            <b className="fx-pr-nombre">{form.nombre || "Tu nombre"}</b>
+            <small className="fx-muted">{[form.ciudad, form.entidad].filter(Boolean).join(", ") || "¿De dónde eres?"}</small>
+            <p className={form.bio ? "" : "fx-pr-vacio"}>{form.bio || "Aquí va una frase sobre lo que fotografías."}</p>
+            {form.sesiones.length > 0 && <div className="fx-pr-mini-chips">{form.sesiones.slice(0, 3).map((k) => <span key={k}>{(tiposSesion[k] ?? k).replace(/ \(.*\)/, "")}</span>)}{form.sesiones.length > 3 && <span>+{form.sesiones.length - 3}</span>}</div>}
+            <div className="fx-pr-redes">{verificadas.length ? verificadas.map((l) => <span key={l.id}>{l.red} ✓</span>) : <span className="fx-pr-vacio">Sin redes verificadas aún</span>}</div>
+          </div>
+        </div>
+        <div className="fx-pr-avance">
+          <div className="fx-fila-entre"><b>{listos === pasos.length ? "Perfil completo" : `${listos} de ${pasos.length} listos`}</b><Link href={`/fotografos/comunidad/${p.slug}/`} target="_blank" className="fx-link">Ver mi perfil ↗</Link></div>
+          <div className="fx-pr-barra"><i style={{ width: `${(listos / pasos.length) * 100}%` }} /></div>
+          {sigue ? <button className="fx-link" onClick={() => ir(sigue.id)}>Sigue: {sigue.txt.toLowerCase()} →</button> : <p className="fx-muted fx-small">Así da gusto mandarte gente.</p>}
+        </div>
+        {p.visitas > 0 && <p className="fx-pr-visitas"><b>{p.visitas}</b> {p.visitas === 1 ? "persona fue" : "personas fueron"} de Hora Dorada a tus redes y tu sitio.</p>}
+      </aside>
+
+      <div className="fx-pr-col">
+        <div className="fx-pr-caja" id="pr-quien">
+          <header><div><h3>Quién eres</h3><p>Una cara y un nombre generan más confianza que cualquier portafolio sin firma.</p></div>{estado(!!p.avatar && !!form.ciudad.trim() && form.bio.trim().length >= 20)}</header>
+          <div className="fx-pr-quien">
+            <div className="fx-avatar-editar">
+              {p.avatar ? <img src={p.avatar} alt="Tu foto de perfil" /> : <span aria-hidden="true">{(form.nombre || "?").slice(0, 1)}</span>}
+              <div>
+                <label className="fx-btn fx-btn-ghost fx-btn-chico">{p.avatar ? "Cambiar foto" : "Subir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const a = e.target.files?.[0]; e.target.value = ""; if (a) setAvatar({ archivo: a, url: URL.createObjectURL(a) }); }} /></label>
+                {p.avatar && <button className="fx-link" onClick={async () => { const { j, ok } = await enviar({ accion: "quitar_avatar" }); if (ok && j) tomar(j); }}>Quitar</button>}
+              </div>
             </div>
+            <label>Nombre con el que firmas<input value={form.nombre} maxLength={80} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></label>
           </div>
           {avatar && <Encuadre src={avatar.url} razon={1} titulo="Acomoda tu foto de perfil" ayuda="Arrastra y acerca hasta que tu cara quede dentro del círculo." alCancelar={() => setAvatar(null)} alListo={({ encuadre }) => subirAvatar(encuadre)} />}
-          <label>Nombre con el que firmas<input value={form.nombre} maxLength={80} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></label>
-          <label>Presentación corta (opcional)<textarea rows={2} maxLength={200} value={form.bio} placeholder="Ej. Fotógrafa de paisaje en Oaxaca. Bodas y retrato." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
+          <label><span className="fx-pr-etq">Presentación<small>{form.bio.length}/200</small></span><textarea rows={2} maxLength={200} value={form.bio} placeholder="Ej. Fotógrafa de paisaje en Oaxaca. Bodas y retrato." onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
           <div className="fx-perfil-lugar">
             <label>Ciudad<input value={form.ciudad} maxLength={60} placeholder="Ej. Querétaro" onChange={(e) => setForm({ ...form, ciudad: e.target.value })} /></label>
             <label>Estado<select value={form.entidad} onChange={(e) => setForm({ ...form, entidad: e.target.value })}><option value="">—</option>{entidades.map((x) => <option key={x}>{x}</option>)}</select></label>
           </div>
-          <label className="fx-check"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /> Poner mi firma sobre mis fotos</label>
-          {form.firma && <div className="fx-firma-muestra"><span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre} `)}<br /><small>Hora Dorada · wiseminds.mx</small></span></div>}
-          <p className="fx-muted fx-small">La firma va abajo a la derecha, chica, en tus fotos de spots en tamaño completo (también en las que ya subiste), con «Hora Dorada · wiseminds.mx» debajo para que quien la descargue o la comparta sepa de dónde salió. Tu @ sale en la firma cuando lo verifiquemos.</p>
-          <fieldset className="fx-sesiones-editar">
-            <legend>¿Haces sesiones? Marca de qué tipo</legend>
-            <p className="fx-muted fx-small">Salen en tu perfil y en el directorio, y sirven para que un cliente te encuentre.</p>
-            <div className="fx-chips">{Object.entries(tiposSesion).map(([k, v]) => <button type="button" key={k} className={form.sesiones.includes(k) ? "is-on" : ""} aria-pressed={form.sesiones.includes(k)} onClick={() => sesion(k)}>{v}</button>)}</div>
-            {form.sesiones.length > 0 && <label className="fx-check"><input type="checkbox" checked={form.disponible} onChange={(e) => setForm({ ...form, disponible: e.target.checked })} /> Estoy tomando sesiones ahora (sale el sello «Disponible» en tu perfil)</label>}
-            <label className="fx-check"><input type="checkbox" checked={form.oculto} onChange={(e) => setForm({ ...form, oculto: e.target.checked })} /> No mostrarme en la lista de la comunidad (tu perfil sigue abierto para quien tenga tu liga)</label>
-          </fieldset>
-          {p.misFotos.length > 0 && (
-            <fieldset className="fx-portada-editar">
-              <legend>Foto de portada de tu perfil</legend>
-              <RejillaFotos fotos={p.misFotos} activa={(id) => form.portada === id} alTocar={(id) => setForm({ ...form, portada: form.portada === id ? 0 : id })} />
-              <p className="fx-muted fx-small">{form.portada ? "Esta va hasta arriba de tu perfil." : "Si no eliges, usamos tu foto más reciente."}</p>
-            </fieldset>
-          )}
-          {p.misFotos.length > 1 && <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} />}
-          <button className="fx-btn fx-btn-accent fx-btn-chico" onClick={guardar}>Guardar</button>
         </div>
 
-        <div className="fx-perfil-ligas">
-          <h3 className="fx-h4">Tus ligas</h3>
-          <p className="fx-muted fx-small">Solo mostramos las que verificamos que son tuyas: así nadie puede hacerse pasar por ti. Las ligas son directas a tu cuenta.</p>
+        <div className="fx-pr-caja" id="pr-redes">
+          <header><div><h3>Tus redes</h3><p>Solo mostramos las que verificamos: nadie puede hacerse pasar por ti, y quien te visita lo sabe.</p></div>{estado(verificadas.length > 0, `${verificadas.length} verificada${verificadas.length === 1 ? "" : "s"}`)}</header>
           {p.ligas.length > 0 && (
             <ul className="fx-ligas">
               {p.ligas.map((l) => (
@@ -125,7 +140,8 @@ export default function MiPerfil() {
                     {l.verificada ? <span className="fx-estado fx-estado-publicado">Verificada ✓</span>
                       : l.revisar ? <span className="fx-estado fx-estado-pendiente">En revisión</span>
                       : <span className="fx-estado">Sin verificar</span>}
-                    {l.verificada && (l.clics ?? 0) > 0 && <span className="fx-muted fx-small"> · {l.clics} visitas</span>}
+                    {l.verificada && (l.clics ?? 0) > 0 && <span className="fx-muted fx-small">{l.clics} visitas</span>}
+                    <button className="fx-link fx-pr-quitar" onClick={() => liga("quitar_liga", l.id)}>Quitar</button>
                   </div>
                   {!l.verificada && (
                     <div className="fx-verificar">
@@ -134,11 +150,9 @@ export default function MiPerfil() {
                       ) : (
                         <p className="fx-small">Pon este código en tu presentación (bio) de {l.red} y presiona Verificar. Lo revisamos y te avisamos por correo:</p>
                       )}
-                      <code className="fx-codigo">{l.codigo}</code>
-                      {!l.revisar && <button className="fx-btn fx-btn-accent fx-btn-chico" onClick={() => liga("verificar_liga", l.id)}>Verificar</button>}
+                      <div className="fx-pr-codigo"><code className="fx-codigo">{l.codigo}</code>{!l.revisar && <button className="fx-btn fx-btn-accent fx-btn-chico" onClick={() => liga("verificar_liga", l.id)}>Verificar</button>}</div>
                     </div>
                   )}
-                  <button className="fx-link" onClick={() => liga("quitar_liga", l.id)}>Quitar</button>
                 </li>
               ))}
             </ul>
@@ -153,9 +167,52 @@ export default function MiPerfil() {
             </form>
           )}
         </div>
+
+        <div className="fx-pr-caja" id="pr-ofreces">
+          <header><div><h3>¿Haces sesiones?</h3><p>Así te encuentra un cliente en el directorio. Si no haces, déjalo vacío: tu perfil sigue siendo de fotógrafo.</p></div>{form.sesiones.length > 0 && estado(true, `${form.sesiones.length} tipo${form.sesiones.length === 1 ? "" : "s"}`)}</header>
+          <div className="fx-chips">{Object.entries(tiposSesion).map(([k, v]) => <button type="button" key={k} className={form.sesiones.includes(k) ? "is-on" : ""} aria-pressed={form.sesiones.includes(k)} onClick={() => sesion(k)}>{v}</button>)}</div>
+          {form.sesiones.length > 0 && (
+            <label className="fx-pr-switch"><input type="checkbox" checked={form.disponible} onChange={(e) => setForm({ ...form, disponible: e.target.checked })} /><span><b>Estoy tomando sesiones ahora</b><small>Sale el sello «Disponible» en tu perfil. Apágalo cuando tengas la agenda llena.</small></span></label>
+          )}
+        </div>
+
+        {hayFotos && (
+          <div className="fx-pr-caja" id="pr-vitrina">
+            <header><div><h3>Tu vitrina</h3><p>Lo primero que ven de ti. Elige tus mejores fotos, no las más recientes.</p></div>{estado(!!form.portada || form.mirada.length > 0, "Elegida", "Automática")}</header>
+            <details className="fx-pr-sub">
+              <summary>Foto de portada <span className="fx-muted">{form.portada ? "· elegida" : "· usamos la más reciente"}</span></summary>
+              <RejillaFotos fotos={p.misFotos} activa={(id) => form.portada === id} alTocar={(id) => setForm({ ...form, portada: form.portada === id ? 0 : id })} />
+            </details>
+            {p.misFotos.length > 1 && (
+              <details className="fx-pr-sub">
+                <summary>«Su mirada» <span className="fx-muted">· {form.mirada.length ? `${form.mirada.length} de 7 en orden` : "las más recientes"}</span></summary>
+                <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} />
+              </details>
+            )}
+          </div>
+        )}
+
+        <div className="fx-pr-caja" id="pr-favs">
+          <Favoritos favoritos={p.favoritos} cambiar={favorito} />
+        </div>
+
+        <div className="fx-pr-caja" id="pr-firma">
+          <header><div><h3>Tu firma y tu privacidad</h3><p>Si tu foto viaja por WhatsApp, que viaje con tu nombre.</p></div></header>
+          <div className="fx-pr-firma">
+            <label className="fx-pr-switch"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /><span><b>Firmar mis fotos</b><small>Abajo a la derecha, chica, en tus fotos de spots en tamaño completo (también las que ya subiste). Tu @ sale cuando lo verifiquemos.</small></span></label>
+            <div className={`fx-firma-muestra${form.firma ? "" : " is-off"}`} aria-hidden="true">{<span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre} `)}<br /><small>Hora Dorada · wiseminds.mx</small></span>}</div>
+          </div>
+          <label className="fx-pr-switch"><input type="checkbox" checked={form.oculto} onChange={(e) => setForm({ ...form, oculto: e.target.checked })} /><span><b>No salir en la lista de la comunidad</b><small>Tu perfil sigue abierto para quien tenga tu liga.</small></span></label>
+        </div>
       </div>
-      <Favoritos favoritos={p.favoritos} cambiar={favorito} />
-      {msg && <p className="fx-ok" role="status">{msg}</p>}
+
+      {(cambios || msg) && (
+        <div className={`fx-pr-guardar${cambios ? " is-cambios" : ""}`} role="status">
+          <span>{cambios ? "Tienes cambios sin guardar" : msg}</span>
+          {cambios && <><button className="fx-link" onClick={() => tomar(p)}>Deshacer</button><button className="fx-btn fx-btn-accent fx-btn-chico" onClick={guardar}>Guardar</button></>}
+          {!cambios && <button className="fx-link" aria-label="Cerrar" onClick={() => setMsg("")}>✕</button>}
+        </div>
+      )}
     </section>
   );
 }
@@ -169,9 +226,8 @@ function Favoritos({ favoritos, cambiar }: { favoritos: Spot[]; cambiar: (spot: 
   const ids = new Set(favoritos.map((f) => f.id));
   const hallados = q.length < 2 ? [] : (todos ?? []).filter((s) => !ids.has(s.id) && `${s.nombre} ${s.ciudad} ${s.entidad}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(t)).slice(0, 8);
   return (
-    <div className="fx-favoritos-editar">
-      <h3 className="fx-h4">Tus spots favoritos <span className="fx-muted">({favoritos.length} de 12)</span></h3>
-      <p className="fx-muted fx-small">Los lugares que recomiendas. Salen en tu perfil para que la gente conozca tu forma de ver. También puedes marcarlos con ★ desde cada spot.</p>
+    <div className="fx-favoritos-editar fx-pr-favs">
+      <header><div><h3>Tus spots favoritos</h3><p>Recomendar es enseñar tu criterio. Salen en tu perfil; también los marcas con ★ desde cada spot.</p></div><span className={`fx-pr-pill${favoritos.length ? " is-ok" : ""}`}>{favoritos.length} de 12</span></header>
       {favoritos.length > 0 && (
         <ul className="fx-favoritos-lista">
           {favoritos.map((s) => (
@@ -202,7 +258,6 @@ function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini:
   const mover = (i: number, j: number) => { if (j < 0 || j >= elegidas.length) return; const n = [...elegidas]; const [x] = n.splice(i, 1); n.splice(j, 0, x); alCambiar(n); };
   return (
     <fieldset className="fx-mirada-editar">
-      <legend>«Su mirada»: lo primero que ven de ti</legend>
       <p className="fx-muted fx-small">Elige hasta {MAX} fotos y ponlas en el orden que quieras (arrastra o usa las flechas). La primera es la grande. Si no eliges, salen las más recientes.</p>
       {elegidas.length > 0 && (
         <ol className="fx-mirada-orden">
