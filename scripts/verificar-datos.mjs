@@ -144,6 +144,19 @@ for (const archivo of [...recorrer(path.join(RAIZ, "components")), ...recorrer(p
   if (!/Encuadre|enfoque|sin-encuadre:/.test(src)) falla(`${rel}: sube fotos sin encuadre (usa Encuadre, o explica con «sin-encuadre: motivo»)`);
 }
 
+// Estilo unificado (docs/PRINCIPIOS.md §3): los componentes usan colores por variable (--sl-*, --fx-*), no escritos a mano.
+// Excepciones: archivos que dibujan en canvas/SVG/mapa, marcas de redes y el theme-color del layout.
+const COLOR_PERMITIDO = new Set(["app/layout.tsx", "components/admin/VistasBo.tsx", "components/admin/MaterialEstudio.tsx", "components/fx/Mapa.tsx",
+  "components/fx/Encuadre.tsx", "components/fx/Camara.tsx", "components/fx/Logo.tsx", "components/fx/Cielo.tsx", "components/fx/Compartir.tsx",
+  "components/fx/ImgEncuadre.tsx", "components/sl/Preview.tsx"]);
+for (const archivo of [...recorrer(path.join(RAIZ, "components")), ...recorrer(path.join(RAIZ, "app"))]) {
+  const rel = path.relative(RAIZ, archivo);
+  if (COLOR_PERMITIDO.has(rel)) continue;
+  const m = fs.readFileSync(archivo, "utf8").match(/["'`(\s:]#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b/);
+  if (m) falla(`${rel}: color escrito a mano (${m[0].trim()}); usa una variable de estilo (docs/PRINCIPIOS.md §3)`);
+}
+if (!fs.existsSync(path.join(RAIZ, "docs/PRINCIPIOS.md"))) falla("Falta docs/PRINCIPIOS.md: es la base de lo que se construye.");
+
 if (errores.length) {
   console.error(`✗ ${errores.length} inconsistencia(s):\n- ${errores.join("\n- ")}`);
   if (process.env.GITHUB_ACTIONS) for (const e of errores) console.log(`::error title=Verificación de datos::${e}`);
