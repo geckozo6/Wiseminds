@@ -5,6 +5,7 @@ import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
 import type { Spot, SpotFoto } from "@/lib/spots";
 import AgregarSpot from "./AgregarSpot";
+import CompletarSpot from "./CompletarSpot";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";
 import Encuadre from "./Encuadre";
@@ -125,24 +126,50 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
             const fotos = (s.fotos as SpotFoto[]) ?? [];
             const g = grupos.get(s.id), abierto = abiertos.has(s.id);
             const enRevision = g ? g.fotos.filter((f) => f.estado === "pendiente").length : 0;
+            // Todo el renglón abre su editor: datos, fotos, pin y opciones, en un solo lugar.
+            const pub = s.estado === "publicado";
+            const sub = [[s.ciudad, s.entidad].filter(Boolean).join(", "), g ? `${g.fotos.length} foto${g.fotos.length === 1 ? "" : "s"} tuya${g.fotos.length === 1 ? "" : "s"}` : `${fotos.length} foto(s)`, enRevision ? `${enRevision} en revisión` : ""].filter(Boolean).join(" · ");
             return (
-              <li key={s.id} className={abierto ? "is-abierto" : ""}>
-                {fotos[0] ? <img src={fotos[0].mini} alt="" width={96} height={72} /> : <span className="fx-spot-sinfoto" />}
-                <div>
-                  <b>{s.estado === "publicado" ? <Link href={`/fotografos/spots/${s.slug}/`}>{s.nombre}</Link> : s.nombre}</b>
-                  <span className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")} · {fotos.length} foto(s)</span>
-                  {s.estado === "rechazado" && s.motivo && <span className="fx-small">Motivo: {s.motivo}</span>}
-                  <label className="fx-check fx-small"><input type="checkbox" checked={!!s.anonimo} onChange={(e) => anonimo(s, e.target.checked)} /> Mostrar como anónimo</label>
-                </div>
-                <div className="fx-spot-acciones">
-                  <span className={`fx-estado fx-estado-${s.estado}`}>{etiqueta[s.estado] ?? s.estado}</span>
-                  {g && <button type="button" className="fx-btn fx-btn-ghost fx-btn-chico fx-spot-tusfotos" aria-expanded={abierto} aria-controls={`fotos-${s.id}`} onClick={() => alternar(s.id)}>
-                    Tus fotos · {g.fotos.length} de {MAX}{enRevision > 0 && <span className="fx-small"> ({enRevision} en revisión)</span>} <span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
-                  </button>}
-                  {s.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
-                    : ["publicado", "pendiente"].includes(s.estado) && <button className="fx-link" onClick={() => pedirBorrar(s)}>Pedir que se borre</button>}
-                </div>
-                {g && abierto && <div className="fx-spot-fotos-edit" id={`fotos-${s.id}`}><GrupoFotos spotId={s.id} {...g} sinTitulo alCambiar={setDatos} /></div>}
+              <li key={s.id} className={`fx-ms-item${abierto ? " is-abierto" : ""}`}>
+                <button type="button" className="fx-ms-fila" aria-expanded={abierto} aria-controls={`spot-${s.id}`} onClick={() => alternar(s.id)}>
+                  {fotos[0] ? <img src={fotos[0].mini} alt="" width={96} height={72} /> : <span className="fx-spot-sinfoto" />}
+                  <span className="fx-ms-txt">
+                    <b>{s.nombre}</b>
+                    <span className="fx-muted fx-small">{sub}</span>
+                    {s.estado === "rechazado" && s.motivo && <span className="fx-small">Motivo: {s.motivo}</span>}
+                  </span>
+                  <span className="fx-ms-der">
+                    <span className={`fx-estado fx-estado-${s.estado}`}>{s.borrarPedido ? "Pediste borrarlo" : etiqueta[s.estado] ?? s.estado}</span>
+                    <span className="fx-ms-editar">{abierto ? "Cerrar" : "Editar"}<i aria-hidden="true" /></span>
+                  </span>
+                </button>
+                {abierto && (
+                  <div className="fx-ms-editor" id={`spot-${s.id}`}>
+                    {pub ? (
+                      <section>
+                        <h3 className="fx-ms-h">Datos del spot <small>Tus cambios se revisan antes de publicarse.</small></h3>
+                        <CompletarSpot spot={s.id} sesion enPanel />
+                      </section>
+                    ) : s.estado === "pendiente" ? (
+                      <p className="fx-muted fx-small">Lo estamos revisando. En cuanto esté en el mapa podrás editar sus datos aquí.</p>
+                    ) : null}
+                    {g && (
+                      <section>
+                        <h3 className="fx-ms-h">Tus fotos <small>{g.fotos.length} de {MAX}</small></h3>
+                        <GrupoFotos spotId={s.id} {...g} sinTitulo alCambiar={setDatos} />
+                      </section>
+                    )}
+                    {pub && s.pinAprox && (
+                      <p className="fx-ms-pin">El pin de este lugar es aproximado. <Link href={`/fotografos/spots/${s.slug}/#corregir`}>Ponerlo en el lugar exacto →</Link></p>
+                    )}
+                    <div className="fx-ms-pie">
+                      <label className="fx-check fx-small"><input type="checkbox" checked={!!s.anonimo} onChange={(e) => anonimo(s, e.target.checked)} /> Mostrar como anónimo</label>
+                      {pub && <Link href={`/fotografos/spots/${s.slug}/`} target="_blank" className="fx-small">Verlo en el mapa ↗</Link>}
+                      {s.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
+                        : ["publicado", "pendiente"].includes(s.estado) && <button className="fx-link fx-ms-borrar" onClick={() => pedirBorrar(s)}>Pedir que se borre</button>}
+                    </div>
+                  </div>
+                )}
               </li>
             );
           })}

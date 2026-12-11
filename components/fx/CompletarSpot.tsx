@@ -12,7 +12,8 @@ const errores: Record<string, string> = {
   vacia: "Llena al menos un dato.", sesion: "Entra a tu cuenta para proponer.", limite: "Demasiados intentos; prueba más tarde.",
 };
 
-export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: boolean }) {
+// enPanel: dentro de «Mis spots» del panel; el formulario sale abierto y sin el título de la ficha.
+export default function CompletarSpot({ spot, sesion, enPanel = false }: { spot: number; sesion: boolean; enPanel?: boolean }) {
   const [faltan, setFaltan] = useState<string[]>([]);
   const [mia, setMia] = useState<Mia>(null);
   const [abierto, setAbierto] = useState(false);
@@ -28,11 +29,12 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
       setDuenio(!!j.duenio);
       const base = j.mia ?? j.actual; // a quien lo compartió le llenamos el formulario con lo que hoy dice el spot
       if (base) setF({ descripcion: base.descripcion, acceso: base.acceso, costo: base.costo, luz: base.luz });
+      if (enPanel && j.duenio && j.mia?.estado !== "pendiente") setAbierto(true);
       if (location.hash === "#completar") setTimeout(() => document.getElementById("completar")?.scrollIntoView({ block: "start" }), 50);
     }).catch(() => {});
     const g = new URLSearchParams(location.search).get("g");
     if (g) sessionStorage.setItem("fx-grupo", g);
-  }, [spot]);
+  }, [spot, enPanel]);
 
   if (!faltan.length && !mia && !duenio) return null;
   const pendiente = mia?.estado === "pendiente";
@@ -53,9 +55,9 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
   };
 
   return (
-    <section id="completar" className="fx-completar fx-ancla">
-      <h2 className="fx-h3">{duenio ? "Tu spot: edita sus datos" : "Ayúdanos a completar este spot"}</h2>
-      {duenio && <p>Tú lo compartiste. Si cambió el acceso, el costo o tienes mejores tips, edítalos aquí: revisamos el cambio antes de publicarlo.{faltan.includes("foto") && " Aún no tiene foto publicada."}</p>}
+    <section id={enPanel ? undefined : "completar"} className={`fx-completar fx-ancla${enPanel ? " is-panel" : ""}`}>
+      {!enPanel && <h2 className="fx-h3">{duenio ? "Tu spot: edita sus datos" : "Ayúdanos a completar este spot"}</h2>}
+      {duenio && !enPanel && <p>Tú lo compartiste. Si cambió el acceso, el costo o tienes mejores tips, edítalos aquí: revisamos el cambio antes de publicarlo.{faltan.includes("foto") && " Aún no tiene foto publicada."}</p>}
       {!duenio && faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre y, al publicarse, suma 4 puntos a tu nivel.</p>}
       {pendiente && <p className="fx-completar-estado">{duenio ? "Tus cambios están en revisión." : "Tu propuesta está en revisión."}{" "}{sesion && !abierto && <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>Corregirla</button>}</p>}
       {mia?.estado === "rechazada" && mia.motivo && <p className="fx-completar-estado">Tu propuesta anterior no se publicó: {mia.motivo}</p>}
@@ -66,7 +68,7 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
         <div className="fx-ru-botones">
           {!pendiente && duenio && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Editar datos del spot</button>}
           {!pendiente && !duenio && datos.length > 0 && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Completar datos</button>}
-          {faltan.includes("foto") && <a href="#sube-tu-foto" className="fx-btn fx-btn-ghost">Subir una foto</a>}
+          {faltan.includes("foto") && !enPanel && <a href="#sube-tu-foto" className="fx-btn fx-btn-ghost">Subir una foto</a>}
         </div>
       ) : (
         <form className="fx-spot-form fx-completar-form" onSubmit={enviar}>
@@ -89,8 +91,8 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
             </label>
           </div>
           <div className="fx-ru-botones">
-            <button className="fx-btn fx-btn-light" disabled={enviando}>{enviando ? "Enviando…" : "Enviar para revisión"}</button>
-            <button type="button" className="fx-btn fx-btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
+            <button className="fx-btn fx-btn-light" disabled={enviando}>{enviando ? "Enviando…" : duenio ? "Guardar cambios" : "Enviar para revisión"}</button>
+            {!enPanel && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>}
           </div>
         </form>
       )}
