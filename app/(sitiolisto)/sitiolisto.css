@@ -357,3 +357,14 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-check { display: inline-flex; gap: 6px; align-items: center; }
 @media (max-width: 800px) { .bo-equipo-alta, .bo-firma { grid-template-columns: 1fr; } }
 .bo-agregar > .sl-btn, .bo-equipo .sl-card > .sl-btn { justify-self: start; }
+.bo-rf-cabeza { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.bo-rf { display: grid; gap: 6px; width: 220px; }
+.bo-rf img, .bo-rf-vacia { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #efe9e1; display: block; }
+.bo-rf-cabeza .bo-rf { width: 100%; }
+.bo-rf-nota { width: 220px; margin: 0; font-size: .8rem; }
+.bo-parada-cuerpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: start; }
+.bo-parada-cuerpo textarea { width: 100%; margin-top: 6px; }
+.bo-modal { position: fixed; inset: 0; z-index: 50; background: rgba(20,18,15,.55); display: grid; place-items: start center; padding: 24px; overflow: auto; }
+.bo-modal-caja { width: min(1100px, 100%); background: #fff; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.bo-modal-caja .bo-acciones { justify-content: space-between; align-items: center; }
+@media (max-width: 800px) { .bo-rf-cabeza, .bo-parada-cuerpo { grid-template-columns: 1fr; } }

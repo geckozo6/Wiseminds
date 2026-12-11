@@ -18,11 +18,9 @@ type SpotBo = Spot & { correo: string; google: string; clienteId?: number | null
 type FotoBo = SpotFoto & { spot: string };
 type Datos = { spots: SpotBo[]; fotos: FotoBo[] };
 
-export default function SpotsBo({ yo }: { yo: Yo }) {
-  const esAdmin = yo.rol === "admin";
+// Datos y acciones del back de spots (los usan la pestaña Spots y el editor que se abre desde una ruta).
+function useSpotsBo() {
   const [d, setD] = useState<Datos | null>(null);
-  const [vista, setVista] = useState<"revisar" | "todos" | "nuevo" | "importar">("revisar");
-  const [abierto, setAbierto] = useState<number | null>(null);
   const cargar = async () => { const r = await api("spots.php").catch(() => null); if (r?.ok) setD(await r.json()); };
   useEffect(() => { cargar(); }, []);
   const subir = async (id: number, autoria: Autoria, archivos: File[]) => {
@@ -39,6 +37,22 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
     if (j?.ok) setD(j); else alert(j?.error === "ubicacion" ? "Primero ponle ubicación (pin en el mapa)." : j?.error === "permiso" ? "Eso solo lo puede hacer un admin." : "No se pudo guardar.");
     return !!j?.ok;
   };
+  return { d, setD, subir, accion };
+}
+
+// El editor completo de un spot (datos, pin, fotos, firma y estado), para abrirlo desde otra pestaña.
+export function EditorSpot({ slug, yo }: { slug: string; yo: Yo }) {
+  const { d, subir, accion } = useSpotsBo();
+  if (!d) return <p className="sl-muted">Cargando el spot…</p>;
+  const s = d.spots.find((x) => x.slug === slug);
+  return s ? <Editor s={s} accion={accion} subir={subir} esAdmin={yo.rol === "admin"} /> : <p className="sl-muted">No encontré ese spot.</p>;
+}
+
+export default function SpotsBo({ yo }: { yo: Yo }) {
+  const esAdmin = yo.rol === "admin";
+  const { d, setD, subir, accion } = useSpotsBo();
+  const [vista, setVista] = useState<"revisar" | "todos" | "nuevo" | "importar">("revisar");
+  const [abierto, setAbierto] = useState<number | null>(null);
   if (!d) return <p className="sl-muted">Cargando…</p>;
   const pendientes = d.spots.filter((s) => s.estado === "pendiente" || s.borrarPedido || (s.reportes ?? 0) > 0);
 

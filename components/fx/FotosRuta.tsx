@@ -4,7 +4,8 @@
 // La autoría sale del perfil de quien sube, salvo que elija otro perfil, un crédito escrito o la marca.
 import { createContext, useContext, useEffect, useState } from "react";
 import Compartir from "./Compartir";
-import SelectorAutor, { type Autoria } from "../admin/SelectorAutor";
+import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/SelectorAutor";
+import { reducir } from "./reducir";
 
 type Foto = { url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
 type Estado = { fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; rol: string; ruta: string; poner: (f: Record<string, Foto>) => void };
@@ -21,6 +22,8 @@ export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; c
   const [hay, setHay] = useState<Record<string, true>>({});
   const [admin, setAdmin] = useState(false);
   const [rol, setRol] = useState("");
+  const [yo, setYo] = useState<Yo | null>(null);
+  useEffect(() => { if (admin) cargarYo().then(setYo); }, [admin]);
   useEffect(() => {
     let vivo = true;
     fetch(`/api/rutas.php?r=${ruta}&v=1`).then((r) => r.json()).then((j) => { if (vivo && j.ok) { setFotos(j.fotos ?? {}); setAdmin(!!j.admin); setRol(j.rol ?? ""); } }).catch(() => {});
@@ -33,7 +36,13 @@ export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; c
   }, [ruta, conSpots]);
   return (
     <Ctx.Provider value={{ fotos, minis, hay, admin, rol, ruta, poner: setFotos }}>
-      {admin && <p className="fx-rc-admin">Modo edición: sube o cambia la foto de cada parada y elige quién la firma. Solo el equipo lo ve. <a href={`/admin/?tab=rutas&r=${ruta}`}>Editar textos y paradas →</a></p>}
+      {admin && (
+        <div className="fx-rc-admin">
+          <p><b>Modo edición</b> · entraste como <b>{yo?.correo ?? "…"}</b> ({yo ? (yo.dueno ? "dueño" : yo.rol) : "equipo"}).
+            {" "}Lo que subas sale firmado por <b>{yo?.perfil?.nombre ?? "Hora Dorada"}</b>, salvo que elijas otra firma en cada foto.</p>
+          <p>Haz clic en «Subir foto» o arrastra la imagen sobre el espacio de cada parada. Solo el equipo ve esto. <a href={`/admin/?tab=rutas&r=${ruta}`}>Editar textos y paradas en el back →</a></p>
+        </div>
+      )}
       {children}
     </Ctx.Provider>
   );
@@ -47,6 +56,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const propia = c?.fotos[parada];
   const [autoria, setAutoria] = useState<Autoria>({ autor: "", credito: "" });
   const [cambio, setCambio] = useState(false);
+  const [encima, setEncima] = useState(false);
   if (!c) return null;
   const url = propia?.url ?? (spot ? c.minis[spot] : undefined);
 
@@ -58,9 +68,20 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
     setOcupado(false);
     if (j?.ok) { c.poner(j.fotos ?? {}); setMsg("Guardado."); } else setMsg(errores[j?.error] ?? "No se pudo guardar.");
   };
+  // Las fotos grandes se reducen en el navegador (el servidor las deja en 2,400 px de todos modos).
+  const subir = async (a: File) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(a.type)) return setMsg(errores.tipo);
+    await mandar({ accion: "subir", ...autoria, foto: new File([await reducir(a, 2400).catch(() => a)], "foto.jpg", { type: "image/jpeg" }) });
+    setCambio(false);
+  };
+  const soltar = c.admin ? {
+    onDragOver: (e: React.DragEvent) => { e.preventDefault(); setEncima(true); },
+    onDragLeave: () => setEncima(false),
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); setEncima(false); const a = e.dataTransfer.files?.[0]; if (a && !ocupado) subir(a); },
+  } : {};
 
   return (
-    <figure className={`fx-rc-foto${grande ? " is-grande" : ""}${url ? "" : " is-vacia"}`}>
+    <figure className={`fx-rc-foto${grande ? " is-grande" : ""}${url ? "" : " is-vacia"}${encima ? " is-encima" : ""}`} {...soltar}>
       {url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
       {propia?.credito && <figcaption>Foto: {propia.autor_url ? <a href={propia.autor_url}>{propia.credito}</a> : propia.credito}</figcaption>}
       {c.admin && (
@@ -68,7 +89,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
           <label className="fx-rc-btn">
             {ocupado ? "Subiendo…" : propia ? "Cambiar foto" : "Subir foto"}
             <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={ocupado}
-              onChange={(e) => { const a = e.target.files?.[0]; if (a) mandar({ accion: "subir", ...autoria, foto: a }).then(() => setCambio(false)); e.target.value = ""; }} />
+              onChange={(e) => { const a = e.target.files?.[0]; if (a) subir(a); e.target.value = ""; }} />
           </label>
           {propia && c.rol === "admin" && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto?") && mandar({ accion: "quitar" })}>Quitar</button>}
           <SelectorAutor key={`${parada}-${propia?.url ?? ""}`} etiqueta="Firma" inicial={propia ? { clienteId: propia.cliente_id ?? null, nombre: propia.credito, credito: propia.texto } : undefined}
@@ -78,6 +99,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
           {msg && <small role="status">{msg}</small>}
         </div>
       )}
+      {c.admin && encima && <span className="fx-rc-soltar">Suelta para subir</span>}
     </figure>
   );
 }
