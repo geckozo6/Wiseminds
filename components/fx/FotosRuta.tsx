@@ -8,7 +8,7 @@ import Compartir from "./Compartir";
 import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/SelectorAutor";
 import { reducir } from "./reducir";
 import { huella } from "@/lib/huella";
-import { enfoque } from "@/lib/spots";
+import ImgEncuadre from "./ImgEncuadre";
 import Encuadre from "./Encuadre";
 
 type Foto = { spotFotoId?: number; encuadre?: string | null; url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
@@ -70,7 +70,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const propia = deSpot ? undefined : c.fotos[parada];
   const principal = deSpot && (deSpot.find((x) => x.principal) ?? deSpot.find((x) => x.estado === "publicada"));
   const url = principal?.url ?? propia?.url ?? (spot ? c.minis[spot] : undefined);
-  const pos = enfoque(principal ? principal.encuadre : propia?.encuadre);
+  const encuadre = principal ? principal.encuadre : propia?.encuadre;
   // Portada: el equipo la puede tomar de cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
   const opciones = parada === "" && c.admin ? Object.values(c.spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada")).sort((a, b) => Number(!!b.principal) - Number(!!a.principal)) : [];
 
@@ -108,12 +108,12 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
       {c.admin ? (
         // Para el equipo, todo el espacio de la foto es zona de arrastre (y de clic) con su pista visible.
         <label className="fx-rc-zona">
-          {url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} style={pos} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
+          {url ? <ImgEncuadre src={url} alt={alt} loading={grande ? "eager" : "lazy"} encuadre={encuadre} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
           <span className="fx-rc-pista">{ocupado ? "Subiendo…" : url ? (deSpot ? "Arrastra aquí más fotos" : "Arrastra aquí otra foto") : (deSpot ? "Arrastra aquí tus fotos o haz clic" : "Arrastra aquí la foto o haz clic")}</span>
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden multiple={!!deSpot} disabled={ocupado}
             onChange={(e) => { const a = Array.from(e.target.files ?? []); if (a.length) subir(a); e.target.value = ""; }} />
         </label>
-      ) : url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} style={pos} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
+      ) : url ? <ImgEncuadre src={url} alt={alt} loading={grande ? "eager" : "lazy"} encuadre={encuadre} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
       {principal ? <figcaption>Foto: {principal.autor.url ? <a href={principal.autor.url}>{principal.autor.nombre}</a> : principal.autor.nombre}</figcaption>
         : propia?.credito && <figcaption>Foto: {propia.autor_url ? <a href={propia.autor_url}>{propia.credito}</a> : propia.credito}</figcaption>}
       {c.admin && (

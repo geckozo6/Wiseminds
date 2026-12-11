@@ -361,6 +361,8 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-rf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 220px; }
 .bo-rf > * { min-width: 0; }
 .bo-rf img, .bo-rf-vacia { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #efe9e1; display: block; }
+.bo-rf-marco { display: block; overflow: hidden; border-radius: 8px; }
+.bo-rf-marco img { border-radius: 0; }
 .bo-rf-cabeza .bo-rf { width: 100%; }
 .bo-rf-nota { width: 220px; margin: 0; font-size: .8rem; }
 .bo-rf-tira { display: flex; flex-wrap: wrap; gap: 4px; }

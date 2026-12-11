@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { categorias, enfoque, entidades, type Semana, type Spot } from "@/lib/spots";
+import { categorias, entidades, type Semana, type Spot } from "@/lib/spots";
+import ImgEncuadre from "./ImgEncuadre";
 import type { Punto } from "./Mapa";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="fx-mapa fx-mapa-carga" style={{ height: "100%" }} /> });
@@ -136,7 +137,7 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
         <div className="fx-explorar-lista">
           {sinFiltros && deSemana && (
             <Link href={`/fotografos/spots/${deSemana.slug}/`} className="fx-semana" onMouseEnter={() => setActivo(`s${deSemana.id}`)} onMouseLeave={() => setActivo(undefined)}>
-              {deSemana.mini && <img src={deSemana.mini.replace("t=1&", "")} alt="" loading="lazy" style={enfoque(deSemana.encuadre)} />}
+              {deSemana.mini && <ImgEncuadre src={deSemana.mini.replace("t=1&", "")} alt="" loading="lazy" encuadre={deSemana.encuadre} />}
               <span><small>{etiquetaSemana}</small><b>{deSemana.nombre}</b><span>{[deSemana.ciudad, deSemana.entidad].filter(Boolean).join(", ")}</span></span>
             </Link>
           )}
