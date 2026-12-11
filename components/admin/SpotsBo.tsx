@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
@@ -118,36 +118,117 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
 
 type Subir = (id: number, autoria: Autoria, a: File[]) => Promise<void>;
 
+// Todos los spots, sin lista interminable: a la izquierda se acota (qué le falta, estado del país, tipo),
+// a la derecha cuadrícula con foto o lista compacta, por páginas. Al elegir uno se abre su editor encima.
+const POR_PAGINA = 48;
+const FALTAS: [string, string, (s: SpotBo) => boolean][] = [
+  ["sinfoto", "Sin fotos", (s) => !s.fotos.some((f) => f.estado === "publicada")],
+  ["sinpin", "Sin ubicación", (s) => s.lat === null],
+  ["reportado", "Reportados", (s) => (s.reportes ?? 0) > 0],
+  ["sintips", "Sin tips", (s) => (s.descripcion ?? "").trim().length < 40],
+  ["destacado", "Destacados ★", (s) => !!s.destacado],
+];
 function Todos({ spots, abierto, setAbierto, accion, subir, esAdmin }: { spots: SpotBo[]; abierto: number | null; setAbierto: (n: number | null) => void; accion: (b: Record<string, unknown>) => Promise<boolean>; subir: Subir; esAdmin: boolean }) {
   const [q, setQ] = useState("");
   const [estado, setEstado] = useState("");
-  const lista = useMemo(() => spots.filter((s) => (!estado || s.estado === estado) && (!q || `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(q.toLowerCase()))), [spots, q, estado]);
-  const sinUbicacion = spots.filter((s) => s.lat === null).length;
+  const [entidad, setEntidad] = useState("");
+  const [cat, setCat] = useState("");
+  const [falta, setFalta] = useState("");
+  const [orden, setOrden] = useState<"recientes" | "nombre" | "fotos">("recientes");
+  const [modo, setModo] = useState<"cuadricula" | "lista">("cuadricula");
+  const [pag, setPag] = useState(0);
+  const base = useMemo(() => spots.filter((s) => (!estado || s.estado === estado) && (!q || `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(q.toLowerCase()))), [spots, q, estado]);
+  const pasa = (s: SpotBo, sin?: "entidad" | "cat" | "falta") =>
+    (sin === "entidad" || !entidad || s.entidad === entidad) && (sin === "cat" || !cat || s.categoria === cat) && (sin === "falta" || !falta || FALTAS.find((f) => f[0] === falta)![2](s));
+  const lista = useMemo(() => {
+    const l = base.filter((s) => pasa(s));
+    if (orden === "nombre") l.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    else if (orden === "fotos") l.sort((a, b) => b.fotos.length - a.fotos.length);
+    else l.sort((a, b) => b.id - a.id);
+    return l;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, entidad, cat, falta, orden]);
+  const cuenta = (campo: "entidad" | "categoria") => {
+    const m = new Map<string, number>();
+    base.filter((s) => pasa(s, campo === "entidad" ? "entidad" : "cat")).forEach((s) => { const k = s[campo] || ""; m.set(k, (m.get(k) ?? 0) + 1); });
+    return [...m.entries()].filter(([k]) => k).sort((a, b) => b[1] - a[1]);
+  };
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  const pagina = lista.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
+  const filtro = (f: () => void) => { f(); setPag(0); };
+  const sel = spots.find((s) => s.id === abierto) ?? null;
+  const portada = (s: SpotBo) => (s.fotos.find((f) => f.principal && f.estado === "publicada") ?? s.fotos.find((f) => f.estado === "publicada") ?? s.fotos[0])?.mini;
+  const activos = [entidad, cat ? categorias[cat] : "", falta ? FALTAS.find((f) => f[0] === falta)![1] : ""].filter(Boolean);
+
   return (
-    <>
-      <div className="bo-filtros">
-        <input placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="">Todos los estados</option>{["publicado", "pendiente", "rechazado", "oculto"].map((x) => <option key={x}>{x}</option>)}
-        </select>
-        {sinUbicacion > 0 && <span className="sl-muted">{sinUbicacion} sin ubicación</span>}
-        {esAdmin && <Completar spots={spots} accion={accion} />}
+    <div className="bo-sp">
+      <aside className="bo-sp-facetas" aria-label="Acotar spots">
+        <input className="bo-sp-buscar" placeholder="Buscar nombre o lugar" value={q} onChange={(e) => filtro(() => setQ(e.target.value))} />
+        <h4>Les falta algo</h4>
+        <ul>{FALTAS.map(([k, t, fn]) => { const n = base.filter((s) => pasa(s, "falta") && fn(s)).length; return (
+          <li key={k}><button className={falta === k ? "is-on" : ""} disabled={!n && falta !== k} onClick={() => filtro(() => setFalta(falta === k ? "" : k))}>{t}<b>{n}</b></button></li>); })}</ul>
+        <h4>Tipo</h4>
+        <ul>{cuenta("categoria").map(([k, n]) => <li key={k}><button className={cat === k ? "is-on" : ""} onClick={() => filtro(() => setCat(cat === k ? "" : k))}>{categorias[k] ?? k}<b>{n}</b></button></li>)}</ul>
+        <h4>Estado del país</h4>
+        <ul className="bo-sp-entidades">{cuenta("entidad").map(([k, n]) => <li key={k}><button className={entidad === k ? "is-on" : ""} onClick={() => filtro(() => setEntidad(entidad === k ? "" : k))}>{k}<b>{n}</b></button></li>)}</ul>
+        {esAdmin && <div className="bo-sp-completar"><Completar spots={spots} accion={accion} /></div>}
+      </aside>
+
+      <div className="bo-sp-main">
+        <div className="bo-sp-barra">
+          <p><b>{lista.length}</b> {lista.length === 1 ? "spot" : "spots"}{activos.length > 0 && <> · {activos.join(" · ")} <button className="bo-link" onClick={() => filtro(() => { setEntidad(""); setCat(""); setFalta(""); })}>quitar filtros</button></>}</p>
+          <select value={estado} onChange={(e) => filtro(() => setEstado(e.target.value))} aria-label="Publicación">
+            <option value="">Publicados y no</option>{["publicado", "pendiente", "rechazado", "oculto"].map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}s</option>)}
+          </select>
+          <select value={orden} onChange={(e) => setOrden(e.target.value as typeof orden)} aria-label="Orden">
+            <option value="recientes">Más recientes</option><option value="nombre">Por nombre</option><option value="fotos">Más fotos</option>
+          </select>
+          <div className="bo-sp-modo" role="group" aria-label="Vista">
+            <button aria-pressed={modo === "cuadricula"} onClick={() => setModo("cuadricula")}>▦ Cuadrícula</button>
+            <button aria-pressed={modo === "lista"} onClick={() => setModo("lista")}>☰ Lista</button>
+          </div>
+        </div>
+
+        {modo === "cuadricula" ? (
+          <ul className="bo-sp-grid">
+            {pagina.map((s) => { const m = portada(s); return (
+              <li key={s.id}><button onClick={() => setAbierto(s.id)} className={s.estado !== "publicado" ? "is-apagado" : ""}>
+                <span className="bo-sp-foto">{m ? <img src={m} alt="" loading="lazy" /> : <i>Sin foto</i>}
+                  <span className="bo-sp-marcas">{s.destacado && <em>★</em>}{s.estado !== "publicado" && <em>{s.estado}</em>}{s.lat === null && <em className="is-alerta">sin pin</em>}{(s.reportes ?? 0) > 0 && <em className="is-alerta">reportado</em>}</span>
+                  <small>{s.fotos.length} 📷</small></span>
+                <b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")} · {categorias[s.categoria] ?? "—"}</small>
+              </button></li>); })}
+          </ul>
+        ) : (
+          <table className="bo-tabla bo-sp-tabla">
+            <thead><tr><th></th><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Fotos</th><th>Estado</th></tr></thead>
+            <tbody>{pagina.map((s) => { const m = portada(s); return (
+              <tr key={s.id} onClick={() => setAbierto(s.id)} className="bo-fila">
+                <td>{m ? <img src={m} alt="" loading="lazy" /> : <span className="bo-sp-mini-vacia" />}</td>
+                <td><b>{s.destacado && "★ "}{s.nombre}</b>{s.lat === null && <small className="bo-sp-alerta">sin ubicación</small>}{(s.reportes ?? 0) > 0 && <small className="bo-sp-alerta">reportado</small>}</td>
+                <td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td><td>{categorias[s.categoria] ?? "—"}</td><td>{s.fotos.length || "—"}</td><td><span className="bo-estado">{s.estado}</span></td>
+              </tr>); })}</tbody>
+          </table>
+        )}
+        {!lista.length && <p className="sl-muted">Nada con esos filtros.</p>}
+        {paginas > 1 && (
+          <nav className="bo-sp-paginas" aria-label="Páginas">
+            <button disabled={pag === 0} onClick={() => { setPag(pag - 1); scrollTo({ top: 0 }); }}>← Anterior</button>
+            <span>Página {pag + 1} de {paginas}</span>
+            <button disabled={pag >= paginas - 1} onClick={() => { setPag(pag + 1); scrollTo({ top: 0 }); }}>Siguiente →</button>
+          </nav>
+        )}
       </div>
-      <table className="bo-tabla">
-        <thead><tr><th>Spot</th><th>Lugar</th><th>Tipo</th><th>Fotos</th><th>Estado</th></tr></thead>
-        <tbody>
-          {lista.map((s) => (
-            <Fragment key={s.id}>
-              <tr onClick={() => setAbierto(abierto === s.id ? null : s.id)} className="bo-fila">
-                <td>{s.destacado && "★ "}{s.nombre}{s.lat === null && " ⚠"}{(s.reportes ?? 0) > 0 && " · reportado"}</td><td>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</td>
-                <td>{categorias[s.categoria] ?? "—"}</td><td>{s.fotos.length || "—"}</td><td>{s.estado}</td>
-              </tr>
-              {abierto === s.id && <tr><td colSpan={5}><Editor s={s} accion={accion} subir={subir} esAdmin={esAdmin} /></td></tr>}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-    </>
+
+      {sel && (
+        <div className="bo-modal" onClick={(e) => { if (e.target === e.currentTarget) setAbierto(null); }}>
+          <div className="bo-modal-caja" role="dialog" aria-label={`Editar ${sel.nombre}`}>
+            <div className="bo-acciones"><h2 style={{ margin: 0 }}>{sel.nombre}</h2><button className="sl-btn sl-btn-ghost" onClick={() => setAbierto(null)}>Cerrar ✕</button></div>
+            <Editor key={sel.id} s={sel} accion={accion} subir={subir} esAdmin={esAdmin} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -94,7 +94,7 @@ export default function RutaUsuario() {
       )}
       {editando && (
         <div className="fx-orden-barra is-on" role="status">
-          <span><b>Arrastra las paradas</b> desde su número (o usa ↑ ↓). El mapa se actualiza en vivo.</span>
+          <span><b>Arrastra cualquier parada</b> a su nuevo lugar (o usa ↑ ↓). El mapa se actualiza en vivo.</span>
           <button type="button" className="fx-link" onClick={() => { setOrden(null); setMsg(""); }}>Cancelar</button>
           <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" disabled={!cambio} onClick={guardarOrden}>Guardar orden</button>
         </div>
@@ -115,8 +115,8 @@ export default function RutaUsuario() {
       <div className="fx-rc-cuerpo">
         <ol className={`fx-rc-paradas${editando ? " is-ordenando" : ""}`}>
           {p.map((x, i) => (
-            <li key={x.id} id={`parada-${i + 1}`} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""}>
-              {editando ? <span className="fx-rc-num fx-asa" {...asa(i)} aria-label={`Arrastra para mover ${x.nombre}`}>{i + 1}</span> : <span className="fx-rc-num">{i + 1}</span>}
+            <li key={x.id} id={`parada-${i + 1}`} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""} {...(editando ? asa(i) : {})}>
+              {editando ? <span className="fx-rc-num fx-asa" aria-hidden="true">{i + 1}</span> : <span className="fx-rc-num">{i + 1}</span>}
               {editando && <span className="fx-orden-flechas"><button type="button" disabled={i === 0} onClick={() => mover(i, i - 1)} aria-label="Subir">↑</button><button type="button" disabled={i === p.length - 1} onClick={() => mover(i, i + 1)} aria-label="Bajar">↓</button></span>}
               <figure className="fx-rc-foto">{x.mini ? <img src={x.mini} alt={x.nombre} loading="lazy" /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}</figure>
               <div className="fx-rc-txt">

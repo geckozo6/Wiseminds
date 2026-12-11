@@ -88,7 +88,7 @@ function Cuerpo({ r, alCambiar }: { r: RutaCurada; alCambiar: (p: ParadaCurada[]
       {equipo && (
         <div className={`fx-orden-barra${editando ? " is-on" : ""}`} role="status">
           {editando ? <>
-            <span><b>Arrastra las paradas</b> desde su número (o usa ↑ ↓). El mapa se actualiza en vivo.</span>
+            <span><b>Arrastra cualquier parada</b> a su nuevo lugar (o usa ↑ ↓). El mapa se actualiza en vivo.</span>
             <button type="button" className="fx-link" onClick={() => { setOrden(null); setMsg(""); }}>Cancelar</button>
             <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" disabled={!cambio} onClick={guardar}>Guardar orden</button>
           </> : <>
@@ -100,8 +100,8 @@ function Cuerpo({ r, alCambiar }: { r: RutaCurada; alCambiar: (p: ParadaCurada[]
       <div className="fx-rc-cuerpo">
         <ol className={`fx-rc-paradas${editando ? " is-ordenando" : ""}`}>
           {paradas.map((p, i) => (
-            <li key={clave(p)} id={`parada-${i + 1}`} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""}>
-              {editando ? <span className="fx-rc-num fx-asa" {...asa(i)} aria-label={`Arrastra para mover ${p.nombre}`}>{i + 1}</span> : <span className="fx-rc-num">{i + 1}</span>}
+            <li key={clave(p)} id={`parada-${i + 1}`} data-orden={i} className={arrastrando === i ? "is-arrastra" : ""} {...(editando ? asa(i) : {})}>
+              {editando ? <span className="fx-rc-num fx-asa" aria-hidden="true">{i + 1}</span> : <span className="fx-rc-num">{i + 1}</span>}
               {editando && <span className="fx-orden-flechas"><button type="button" disabled={i === 0} onClick={() => mover(i, i - 1)} aria-label="Subir">↑</button><button type="button" disabled={i === paradas.length - 1} onClick={() => mover(i, i + 1)} aria-label="Bajar">↓</button></span>}
               <FotoParada parada={clave(p)} spot={p.spot} alt={p.nombre} />
               <div className="fx-rc-txt">

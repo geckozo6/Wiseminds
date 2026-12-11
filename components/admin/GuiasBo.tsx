@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useOrdenArrastre } from "@/components/fx/useOrdenArrastre";
+import { reducir } from "@/components/fx/reducir";
 
 type Sug = { id: number; tema: string; tipo: string; donde: string; credito: string; detalle: string; escribe: boolean; contacto: string; correo: string; nombre: string; estado: string; nota: string; creado: string };
 const TIPOS: Record<string, string> = { lugar: "Lugar o ciudad", permisos: "Permisos y trámites", tecnica: "Técnica", temporada: "Temporada o evento", equipo: "Equipo", otro: "Otro" };
@@ -25,52 +27,102 @@ export default function GuiasBo() {
   );
 }
 
+const ERR: Record<string, string> = { chica: "La foto es muy chica: súbela de al menos 800 px.", tipo: "Usa JPG, PNG o WebP.", href: "La liga debe empezar con / (una página del sitio).", titulo: "Ponle un título." };
+
+// Contenido de la página de guías: una pestaña por sección, las tarjetas como se ven (foto, título, texto) y
+// a un lado el editor de la que elijas. Se reordenan arrastrando.
 function Contenido() {
   const [c, setC] = useState<C | null>(null);
   const [msg, setMsg] = useState("");
+  const [sec, setSec] = useState(SECCIONES[0][0]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [orden, setOrden] = useState<T[] | null>(null);
   useEffect(() => { contenido().then((j) => setC(j?.ok ? j : { tarjetas: [], textos: {} })); }, []);
+  const lista = useMemo(() => (c ? c.tarjetas.filter((t) => t.seccion === sec) : []), [c, sec]);
+  const vista = orden ?? lista;
+  const { arrastrando, asa } = useOrdenArrastre(
+    (de, a) => setOrden((o) => { const n = [...(o ?? lista)]; const [x] = n.splice(de, 1); n.splice(a, 0, x); return n; }),
+    () => setOrden((o) => { if (o) hacer({ accion: "ordenar", seccion: sec, ids: o.map((t) => t.id) }, "Orden guardado ✓"); return null; }),
+  );
   if (!c) return <p className="sl-muted">Cargando…</p>;
-  const hacer = async (body: object, ok: string) => { const j = await contenido(body); if (j?.ok) { setC(j); setMsg(ok); } else setMsg("No se pudo."); };
-  const guardar = (t: T, cambio: Partial<T>) => { const x = { ...t, ...cambio }; return hacer({ accion: "guardar", id: t.id, titulo: x.titulo, texto: x.texto, href: x.href, lugar: x.lugar, pronto: x.pronto ? 1 : 0, visible: x.visible ? 1 : 0 }, "Guardado ✓"); };
-  const mover = (sec: string, lista: T[], i: number, d: number) => { const n = [...lista]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); hacer({ accion: "ordenar", seccion: sec, ids: n.map((t) => t.id) }, "Orden guardado ✓"); };
+  async function hacer(body: object | FormData, ok: string) {
+    const j = body instanceof FormData
+      ? await fetch("/api/admin/guias-contenido.php", { method: "POST", credentials: "same-origin", body }).then((r) => r.json()).catch(() => null)
+      : await contenido(body);
+    if (j?.ok) { setC(j); setMsg(ok); return j as C; } setMsg(ERR[j?.error] ?? "No se pudo."); return null;
+  }
+  const t = c.tarjetas.find((x) => x.id === sel && x.seccion === sec) ?? null;
   const textos = Object.entries(c.textos);
+  const cambiarSec = (k: string) => { setSec(k); setSel(null); setOrden(null); setMsg(""); };
+
   return (
-    <div>
-      <p className="sl-muted">Las tarjetas de <a href="/fotografos/guias/" target="_blank" rel="noopener">/fotografos/guias/</a>. Lo más cómodo es editarlas en la página (entrando como admin ves los botones en cada tarjeta: textos, foto, ocultar, arrastrar para ordenar). Aquí, el resumen y lo rápido. {msg && <b role="status">{msg}</b>}</p>
-      {SECCIONES.map(([sec, nombre]) => {
-        const lista = c.tarjetas.filter((t) => t.seccion === sec);
-        return (
-          <section key={sec} style={{ margin: "18px 0" }}>
-            <h3 style={{ margin: "0 0 8px" }}>{nombre} <small className="sl-muted">({lista.filter((t) => t.visible).length} visibles de {lista.length})</small></h3>
-            <table className="bo-tabla">
-              <tbody>
-                {lista.map((t, i) => (
-                  <tr key={t.id} style={{ opacity: t.visible ? 1 : .55 }}>
-                    <td style={{ width: 84 }}>{t.foto ? <img src={t.foto} alt="" style={{ width: 72, height: 54, objectFit: "cover", borderRadius: 6 }} /> : "—"}</td>
-                    <td><b>{t.titulo}</b>{t.pronto && <small> · En preparación</small>}<small>{t.texto}</small>{t.href && <small>{t.href}</small>}</td>
-                    <td className="bo-acciones">
-                      <button disabled={i === 0} onClick={() => mover(sec, lista, i, -1)}>↑</button>
-                      <button disabled={i === lista.length - 1} onClick={() => mover(sec, lista, i, 1)}>↓</button>
-                      <button onClick={() => guardar(t, { visible: !t.visible })}>{t.visible ? "Ocultar" : "Mostrar"}</button>
-                      <button onClick={() => { const v = prompt("Título", t.titulo); if (v) guardar(t, { titulo: v }); }}>Título</button>
-                      <button onClick={() => { const v = prompt("Texto", t.texto); if (v !== null) guardar(t, { texto: v }); }}>Texto</button>
-                      <button onClick={() => confirm(`¿Borrar «${t.titulo}»?`) && hacer({ accion: "borrar", id: t.id }, "Borrada")}>Borrar</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <button className="sl-btn" onClick={() => hacer({ accion: "alta", seccion: sec }, "Tarjeta nueva (oculta): edítala en la página.")}>+ Agregar tarjeta</button>
-          </section>
-        );
-      })}
-      <h3>Textos editados en las guías <small className="sl-muted">(intro y consejos de cada tipo de sesión, etc.)</small></h3>
-      {textos.length === 0 ? <p className="sl-muted">Ninguno: todas las guías usan su texto original. Edítalos entrando a cada guía como admin (el texto se marca con línea punteada).</p> : (
-        <table className="bo-tabla"><tbody>{textos.map(([k, v]) => (
-          <tr key={k}><td><b>{k}</b><small>{v}</small></td><td className="bo-acciones"><button onClick={() => hacer({ accion: "texto", clave: k, valor: "" }, "Volvió al original ✓")}>Volver al original</button></td></tr>
-        ))}</tbody></table>
+    <div className="bo-gl">
+      <div className="bo-gl-tabs" role="tablist" aria-label="Secciones de la página de guías">
+        {SECCIONES.map(([k, nombre]) => {
+          const n = c.tarjetas.filter((x) => x.seccion === k);
+          return <button key={k} role="tab" aria-selected={sec === k} onClick={() => cambiarSec(k)}>{nombre}<small>{n.filter((x) => x.visible).length}/{n.length}</small></button>;
+        })}
+        <button role="tab" aria-selected={sec === "textos"} onClick={() => cambiarSec("textos")}>Textos editados<small>{textos.length}</small></button>
+        <a className="bo-gl-ver" href={`/fotografos/guias/${sec !== "textos" ? `#${sec === "sesiones" || sec === "ciudades" ? "lugares" : sec}` : ""}`} target="_blank" rel="noopener">Ver en la página ↗</a>
+      </div>
+
+      {sec === "textos" ? (
+        textos.length === 0 ? <p className="sl-muted">Ninguno: todas las guías usan su texto original. Edítalos entrando a cada guía como admin (el texto editable se marca con línea punteada).</p> : (
+          <table className="bo-tabla"><tbody>{textos.map(([k, v]) => (
+            <tr key={k}><td><b>{k}</b><small>{v}</small></td><td className="bo-acciones"><button className="sl-btn sl-btn-ghost" onClick={() => hacer({ accion: "texto", clave: k, valor: "" }, "Volvió al original ✓")}>Volver al original</button></td></tr>
+          ))}</tbody></table>
+        )
+      ) : (
+        <div className={`bo-gl-cuerpo${t ? " con-editor" : ""}`}>
+          <div>
+            <p className="bo-gl-ayuda">Arrastra una tarjeta para cambiar su lugar · tócala para editarla. {msg && <b role="status">{msg}</b>}</p>
+            <ul className="bo-gl-grid">
+              {vista.map((x, i) => (
+                <li key={x.id} data-orden={i} className={`${x.visible ? "" : "is-oculta "}${sel === x.id ? "is-sel " : ""}${arrastrando === i ? "is-arrastra" : ""}`} {...asa(i)}
+                  onClick={() => setSel(x.id)} onKeyDown={(e) => { if (e.key === "Enter") setSel(x.id); }} tabIndex={0} aria-label={`Editar ${x.titulo}`}>
+                  <div className="bo-gl-foto">{x.foto ? <img src={x.foto} alt="" draggable={false} /> : <span>Sin foto</span>}
+                    <span className="bo-gl-marcas">{!x.visible && <i>Oculta</i>}{x.pronto && <i>En preparación</i>}</span></div>
+                  <b>{x.titulo}</b>
+                  <small>{x.texto}</small>
+                </li>
+              ))}
+              <li className="bo-gl-nueva"><button type="button" onClick={async () => { const j = await hacer({ accion: "alta", seccion: sec }, "Tarjeta nueva (oculta): complétala y muéstrala."); if (j) setSel(Math.max(...j.tarjetas.filter((x) => x.seccion === sec).map((x) => x.id))); }}>＋ Agregar tarjeta</button></li>
+            </ul>
+          </div>
+          {t && <EditorTarjeta key={t.id} t={t} cerrar={() => setSel(null)} hacer={hacer} />}
+        </div>
       )}
     </div>
+  );
+}
+
+function EditorTarjeta({ t, cerrar, hacer }: { t: T; cerrar: () => void; hacer: (b: object | FormData, ok: string) => Promise<C | null> }) {
+  const [f, setF] = useState(t);
+  const cambio = (k: keyof T, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+  const guardar = () => hacer({ accion: "guardar", id: t.id, titulo: f.titulo, texto: f.texto, href: f.href, lugar: f.lugar, pronto: f.pronto ? 1 : 0, visible: f.visible ? 1 : 0 }, "Guardado ✓");
+  return (
+    <aside className="bo-gl-editor sl-card">
+      <button className="bo-cerrar" onClick={cerrar} aria-label="Cerrar">×</button>
+      <label className="bo-gl-cambiafoto">
+        {t.foto ? <img src={t.foto} alt="" /> : <span>Sin foto</span>}
+        <em>Cambiar foto</em>
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async (e) => {
+          const a = e.target.files?.[0]; if (!a) return;
+          const d = new FormData(); d.append("accion", "foto"); d.append("id", String(t.id)); d.append("foto", await reducir(a, 1800).catch(() => a), "foto.jpg");
+          await hacer(d, "Foto lista ✓"); e.target.value = "";
+        }} />
+      </label>
+      <label>Título<input value={f.titulo} onChange={(e) => cambio("titulo", e.target.value)} /></label>
+      <label>Texto<textarea rows={3} value={f.texto} onChange={(e) => cambio("texto", e.target.value)} /></label>
+      <label>Liga (página del sitio)<input value={f.href} placeholder="/fotografos/..." onChange={(e) => cambio("href", e.target.value)} /></label>
+      <label>Lugar de la foto (texto alternativo)<input value={f.lugar} onChange={(e) => cambio("lugar", e.target.value)} /></label>
+      <label className="bo-check"><input type="checkbox" checked={f.visible} onChange={(e) => cambio("visible", e.target.checked)} /> Visible en la página</label>
+      <label className="bo-check"><input type="checkbox" checked={f.pronto} onChange={(e) => cambio("pronto", e.target.checked)} /> En preparación (se ve, sin liga)</label>
+      <div className="bo-acciones">
+        <button className="sl-btn sl-btn-primary" onClick={guardar}>Guardar</button>
+        <button className="sl-btn sl-btn-ghost" onClick={async () => { if (confirm(`¿Borrar «${t.titulo}»?`) && await hacer({ accion: "borrar", id: t.id }, "Borrada")) cerrar(); }}>Borrar</button>
+      </div>
+    </aside>
   );
 }
 

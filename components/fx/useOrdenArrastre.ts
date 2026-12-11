@@ -9,6 +9,10 @@ export function useOrdenArrastre(mover: (de: number, a: number) => void, alSolta
   const actual = useRef<number | null>(null);
   const asa = (i: number) => ({
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      // Si el asa es un renglón entero, sus botones y ligas siguen funcionando: no arrancan el arrastre.
+      const t = e.target as HTMLElement;
+      if (t !== e.currentTarget && t.closest("button, a, input, select, textarea, label")) return;
+      if (e.button !== 0) return;
       e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
       actual.current = i; movio.current = false; setArrastrando(i);
     },

@@ -2821,3 +2821,24 @@ p.tp-editable, h1.tp-editable { display: block; }
   .tp-editor-mods { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .tp-editor-mods button { flex: none; }
 }
+
+/* Reordenar: las paradas se vuelven renglones compactos (todas caben en pantalla) y se arrastra el renglón entero */
+.fx-rc-paradas.is-ordenando { gap: 8px; }
+.fx-rc-paradas.is-ordenando > li { grid-template-columns: 36px 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 10px; border: 1px solid rgba(232,163,92,.28); border-radius: 14px; background: rgba(255,255,255,.03); cursor: grab; -webkit-user-select: none; user-select: none; }
+.fx-rc-paradas.is-ordenando > li:active { cursor: grabbing; }
+.fx-rc-paradas.is-ordenando > li::before, .fx-rc-paradas.is-ordenando > li::after { display: none; }
+.fx-rc-paradas.is-ordenando .fx-rc-foto { width: 64px; aspect-ratio: 1; border-radius: 10px; grid-column: 2; grid-row: 1; }
+.fx-rc-paradas.is-ordenando .fx-rc-foto img { pointer-events: none; }
+.fx-rc-paradas.is-ordenando .fx-rc-txt { grid-column: 3; grid-row: 1; }
+.fx-rc-paradas.is-ordenando .fx-rc-txt > :not(h2), .fx-rc-paradas.is-ordenando .fx-rc-tramo { display: none; }
+.fx-rc-paradas.is-ordenando .fx-rc-txt h2 { margin: 0; font-size: 1.15rem; }
+.fx-rc-paradas.is-ordenando .fx-rc-txt h2 a { pointer-events: none; }
+.fx-rc-paradas.is-ordenando .fx-rc-num { grid-column: 1; grid-row: 1; }
+.fx-rc-paradas.is-ordenando .fx-orden-flechas { position: static; grid-column: 4; grid-row: 1; display: flex; gap: 6px; }
+.fx-rc-paradas.is-ordenando .fx-asa::after { display: none; }
+.fx-rc-paradas.is-ordenando > li.is-arrastra { opacity: 1; background: rgba(232,163,92,.14); border-color: #e8a35c; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.fx-rc-paradas.is-ordenando > li:not(.is-arrastra):hover { border-color: rgba(232,163,92,.55); }
+.fx-rc-paradas.is-ordenando > li > .fx-rc-txt::after { content: "⠿ arrastra"; display: block; margin-top: 2px; font-size: .75rem; color: #b9ab9b; }
+@media (max-width: 700px) { .fx-rc-paradas.is-ordenando > li { grid-template-columns: 30px 48px minmax(0, 1fr) auto; gap: 10px; } .fx-rc-paradas.is-ordenando .fx-rc-foto { width: 48px; } }
+.fx-rc-paradas.is-ordenando .fx-rc-foto > :not(img), .fx-rc-paradas.is-ordenando .fx-rc-foto .fx-rc-zona > :not(img) { display: none; }
+.fx-rc-paradas.is-ordenando .fx-rc-foto.is-edita:not(.is-grande) { aspect-ratio: 1; overflow: hidden; }
