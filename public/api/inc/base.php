@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '36';
+  $VERSION = '37';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -516,6 +516,22 @@ function migrar(PDO $pdo): void {
     foto VARCHAR(200) NOT NULL DEFAULT '', enfoque VARCHAR(7) NOT NULL DEFAULT '50,50', href VARCHAR(300) NOT NULL DEFAULT '', boton VARCHAR(30) NOT NULL DEFAULT '',
     ref_tipo VARCHAR(20) NOT NULL DEFAULT '', ref_id VARCHAR(90) NOT NULL DEFAULT '', actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)
     ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v37: experiencias (talleres, salidas fotográficas, workshops, cursos en línea…) que publican los miembros y que
+  // nosotros revisamos. Cada una tiene una o varias fechas con cupo; la gente se inscribe y paga (por ahora en modo prueba,
+  // sin proveedor) y Hora Dorada se queda con una comisión (ajuste comision_experiencias, en %).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS experiencias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, codigo VARCHAR(12) NOT NULL, cliente_id INT UNSIGNED NOT NULL,
+    tipo VARCHAR(20) NOT NULL DEFAULT 'taller', titulo VARCHAR(120) NOT NULL, descripcion TEXT NULL, incluye VARCHAR(600) NOT NULL DEFAULT '',
+    nivel VARCHAR(14) NOT NULL DEFAULT 'todos', modalidad VARCHAR(12) NOT NULL DEFAULT 'presencial', lugar VARCHAR(160) NOT NULL DEFAULT '',
+    ciudad VARCHAR(80) NOT NULL DEFAULT '', entidad VARCHAR(40) NOT NULL DEFAULT '', spot_slug VARCHAR(120) NOT NULL DEFAULT '',
+    duracion VARCHAR(30) NOT NULL DEFAULT '', precio INT UNSIGNED NOT NULL DEFAULT 0, cupo SMALLINT UNSIGNED NOT NULL DEFAULT 10, fechas TEXT NULL,
+    foto VARCHAR(80) NOT NULL DEFAULT '', estado VARCHAR(12) NOT NULL DEFAULT 'borrador', motivo VARCHAR(300) NOT NULL DEFAULT '',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY (codigo), KEY (cliente_id), KEY (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS inscripciones (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, experiencia_id INT UNSIGNED NOT NULL, fecha DATE NOT NULL, hora VARCHAR(5) NOT NULL DEFAULT '',
+    nombre VARCHAR(120) NOT NULL, correo VARCHAR(200) NOT NULL, whatsapp VARCHAR(30) NOT NULL DEFAULT '', lugares TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    total INT UNSIGNED NOT NULL DEFAULT 0, comision INT UNSIGNED NOT NULL DEFAULT 0, neto INT UNSIGNED NOT NULL DEFAULT 0, pct DECIMAL(4,1) NOT NULL DEFAULT 0,
+    pago VARCHAR(20) NOT NULL DEFAULT 'prueba', pago_ref VARCHAR(40) NOT NULL DEFAULT '', estado VARCHAR(12) NOT NULL DEFAULT 'pagada',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (experiencia_id, fecha), KEY (correo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1717,7 +1733,7 @@ function miniatura_spot(string $archivo, ?string $encuadre): bool {
 }
 
 // Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
-const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas', 'guias', 'destacado'];
+const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas', 'guias', 'destacado', 'experiencias'];
 function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
   if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
@@ -1858,5 +1874,44 @@ function destacado_publico(PDO $pdo, bool $equipo = false): ?array {
     'foto' => $f === '' ? '' : (str_starts_with($f, '/') ? $f : url_imagen('destacado', $f)), 'enfoque' => $d['enfoque'],
     'href' => $d['href'], 'boton' => $d['boton'] ?: 'Ver más', 'ref' => ['tipo' => $d['ref_tipo'], 'id' => $d['ref_id']]]
     + ($equipo ? ['activo' => (bool)$d['activo'], 'actualizado' => $d['actualizado']] : []);
+}
+
+// Experiencias: tipos, niveles y la comisión de Hora Dorada.
+const TIPOS_EXP = ['salida' => 'Salida fotográfica', 'taller' => 'Taller presencial', 'workshop' => 'Workshop', 'curso' => 'Curso en línea', 'otro' => 'Experiencia'];
+const NIVELES_EXP = ['todos' => 'Para todos', 'principiante' => 'Principiante', 'intermedio' => 'Intermedio', 'avanzado' => 'Avanzado'];
+function comision_exp(PDO $pdo): float {
+  $v = (float)ajuste($pdo, 'comision_experiencias', '15');
+  return max(0.0, min(50.0, $v));
+}
+// Fechas de una experiencia con lo que queda de cupo en cada una (solo las que no han pasado, salvo que se pidan todas).
+function fechas_exp(PDO $pdo, array $e, bool $todas = false): array {
+  $fs = json_decode((string)($e['fechas'] ?? ''), true) ?: [];
+  $q = $pdo->prepare("SELECT fecha, hora, SUM(lugares) AS n FROM inscripciones WHERE experiencia_id = ? AND estado <> 'cancelada' GROUP BY fecha, hora");
+  $q->execute([(int)$e['id']]);
+  $ocup = [];
+  foreach ($q->fetchAll() as $r) $ocup[$r['fecha'] . ' ' . $r['hora']] = (int)$r['n'];
+  $hoy = date('Y-m-d');
+  $out = [];
+  foreach ($fs as $f) {
+    if (!is_array($f) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f['f'] ?? ''))) continue;
+    if (!$todas && $f['f'] < $hoy) continue;
+    $n = $ocup[$f['f'] . ' ' . ($f['h'] ?? '')] ?? 0;
+    $out[] = ['fecha' => $f['f'], 'hora' => (string)($f['h'] ?? ''), 'inscritos' => $n, 'quedan' => max(0, (int)$e['cupo'] - $n)];
+  }
+  usort($out, fn($a, $b) => strcmp($a['fecha'] . $a['hora'], $b['fecha'] . $b['hora']));
+  return $out;
+}
+function experiencia_publica(PDO $pdo, array $e, bool $duena = false): array {
+  $q = $pdo->prepare('SELECT * FROM clientes WHERE id = ?');
+  $q->execute([(int)$e['cliente_id']]);
+  $c = $q->fetch() ?: [];
+  $p = $c ? perfil($c) : [];
+  $d = json_decode((string)($c['datos'] ?? ''), true) ?: [];
+  $quien = ['nombre' => (string)($p['nombre'] ?? '') ?: 'Fotógrafo de la comunidad', 'slug' => (string)($c['slug'] ?? ''), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', (string)$d['avatar']) : ''];
+  return ['codigo' => $e['codigo'], 'tipo' => $e['tipo'], 'tipoTexto' => TIPOS_EXP[$e['tipo']] ?? 'Experiencia', 'titulo' => $e['titulo'], 'descripcion' => (string)$e['descripcion'],
+    'incluye' => (string)$e['incluye'], 'nivel' => $e['nivel'], 'nivelTexto' => NIVELES_EXP[$e['nivel']] ?? '', 'modalidad' => $e['modalidad'], 'lugar' => $e['lugar'],
+    'ciudad' => $e['ciudad'], 'entidad' => $e['entidad'], 'spot' => $e['spot_slug'], 'duracion' => $e['duracion'], 'precio' => (int)$e['precio'], 'cupo' => (int)$e['cupo'],
+    'foto' => $e['foto'] === '' ? '' : url_imagen('experiencias', $e['foto']), 'fechas' => fechas_exp($pdo, $e, $duena), 'quien' => $quien]
+    + ($duena ? ['estado' => $e['estado'], 'motivo' => $e['motivo'], 'actualizado' => substr((string)$e['actualizado'], 0, 10)] : []);
 }
 

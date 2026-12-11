@@ -64,7 +64,7 @@ export default function DestacadoBo() {
       <div className="bo-dest-grid">
         <div className="bo-dest-form sl-card">
           <div className="bo-dest-elegir">
-            <input className="bo-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar un spot o una ruta para destacar" />
+            <input className="bo-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar un spot, ruta o experiencia" />
             <button className="sl-btn sl-btn-ghost" onClick={libre}>Tarjeta libre</button>
             {res.length > 0 && (
               <ul className="bo-dest-res">

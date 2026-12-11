@@ -45,6 +45,7 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
   const [orden, setOrden] = useState<"periodo" | "sube" | "total" | "comp">("periodo");
   const [buscar, setBuscar] = useState("");
   const [material, setMaterial] = useState<Pieza | null>(null);
+  const [nuevo, setNuevo] = useState(false);
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
   const [ver, setVer] = useState(25);
   const vacio: Datos = { spots: [], curadas: {}, usuario: [], serie: [], compartidos: {} };
@@ -107,6 +108,7 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
         <div className="bo-vt-dias" role="group" aria-label="Periodo">
           {([7, 30] as const).map((n) => <button key={n} aria-pressed={dias === n} onClick={() => setDias(n)}>{n} días</button>)}
         </div>
+        <button className="sl-btn sl-btn-primary bo-vt-crear" onClick={() => { setMaterial(null); setNuevo(true); }}>✦ Crear material</button>
       </div>
 
       <div className="bo-vt-kpis">
@@ -204,7 +206,7 @@ export default function VistasBo({ yo, ir }: { yo: Yo; ir: (tab: string) => void
         {lista.length > ver && <button className="sl-btn sl-btn-ghost bo-vt-mas" onClick={() => setVer((v) => v + 50)}>Ver {Math.min(50, lista.length - ver)} más (de {lista.length})</button>}
       </section>
 
-      {material && <MaterialEstudio pieza={material} cerrar={() => setMaterial(null)} destacar={yo.rol === "admin" ? guardarDestacado : undefined} />}
+      {(material || nuevo) && <MaterialEstudio pieza={material} cerrar={() => { setMaterial(null); setNuevo(false); }} destacar={yo.rol === "admin" ? guardarDestacado : undefined} />}
       {spotAbierto && (
         <div className="bo-modal" onClick={(e) => e.target === e.currentTarget && setSpotAbierto(null)}>
           <div className="bo-modal-caja" role="dialog" aria-label="Editar spot">

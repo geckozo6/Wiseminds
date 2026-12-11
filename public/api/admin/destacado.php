@@ -1,7 +1,7 @@
 <?php
 // Backoffice: el «Destacado» de la portada.
 //   GET                → el destacado actual (aunque esté apagado).
-//   GET ?buscar=texto  → spots y rutas publicados que coinciden, ya armados como tarjeta, para elegir uno.
+//   GET ?buscar=texto  → spots, rutas y experiencias publicados que coinciden, ya armados como tarjeta, para elegir uno.
 //   POST (JSON) accion=guardar (etiqueta, titulo, sub, texto, foto, enfoque, href, boton, ref_tipo, ref_id) | activar (activo) | quitar
 //   POST (FormData) accion=foto + foto  → sube la foto propia de la tarjeta (tarjeta libre o para cambiar la de un contenido).
 declare(strict_types=1);
@@ -28,6 +28,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $port = fotos_de_rutas($pdo, null, true);
   foreach ($q->fetchAll() as $r) $res[] = ['etiqueta' => 'Ruta fotográfica', 'titulo' => $r['titulo'], 'sub' => (string)$r['lugar'], 'foto' => str_replace('t=1&', '', (string)($port[$r['slug']]['']['url'] ?? '')),
     'href' => "/fotografos/rutas/{$r['slug']}/", 'boton' => 'Ver la ruta', 'ref_tipo' => 'ruta', 'ref_id' => $r['slug']];
+  $q = $pdo->prepare("SELECT * FROM experiencias WHERE estado = 'publicada' AND (titulo LIKE ? OR ciudad LIKE ? OR lugar LIKE ?) ORDER BY actualizado DESC LIMIT 5");
+  $q->execute([$like, $like, $like]);
+  foreach ($q->fetchAll() as $e) {
+    $x = experiencia_publica($pdo, $e);
+    $f = $x['fechas'][0] ?? null;
+    $res[] = ['etiqueta' => $x['tipoTexto'], 'titulo' => $x['titulo'], 'sub' => implode(' · ', array_filter([$f ? fecha_larga($f['fecha']) : '', $x['ciudad'] ?: ($x['modalidad'] === 'en_linea' ? 'En línea' : ''), $x['precio'] ? '$' . number_format($x['precio']) . ' MXN' : ''])),
+      'foto' => $x['foto'], 'href' => "/fotografos/experiencias/ver/?c={$x['codigo']}", 'boton' => 'Aparta tu lugar', 'ref_tipo' => 'experiencia', 'ref_id' => $x['codigo']];
+  }
   responder(200, ['ok' => true, 'resultados' => $res]);
 }
 
