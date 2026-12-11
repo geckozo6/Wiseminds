@@ -1,5 +1,5 @@
 "use client";
-// Rutas curadas en el back: lista, orden, estado (publicada / borrador / oculta) y editor de textos y paradas.
+// Rutas en el back: una sola lista con las de Hora Dorada y las oficiales de la comunidad (y arriba las que piden serlo), orden, estado (publicada / borrador / oculta) y editor de textos y paradas.
 // Cada parada es un spot del mapa. Un lugar que aún no está se agrega con su ubicación y al guardar se da de alta como spot. Las fotos se suben
 // aquí o en la propia página de la ruta: en una parada de spot van al spot (varias, y se elige la ★ principal, que es la misma en
 // la ruta y en el spot). Borrar, solo el admin y solo si no está publicada.
@@ -17,6 +17,7 @@ import { EditorSpot } from "./SpotsBo";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
 import { huella } from "@/lib/huella";
+import { CRITERIOS, ordenarRutas, type CriterioRutas } from "@/lib/ordenRutas";
 
 type FotoR = { url: string; credito: string; spotFotoId?: number; encuadre?: string | null };
 type SFoto = { id: number; url: string; mini: string; estado: string; encuadre?: string | null; principal?: boolean; autor: { nombre: string }; clienteId?: number | null; credito?: string };
@@ -27,7 +28,7 @@ const MapaRutaCurada = dynamic(() => import("@/components/fx/MapaRutaCurada"), {
 const api = (init?: RequestInit) => fetch("/api/admin/rutas-curadas.php", { credentials: "same-origin", ...init });
 const post = (body: unknown) => api({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
 
-type RutaBo = RutaCurada & { id: number; clienteId: number | null; autor: string; v30: number; fotos: number; actualizado: string; estado: "publicada" | "borrador" | "oculta" };
+type RutaBo = RutaCurada & { id: number; clienteId: number | null; autor: string; v30: number; fotos: number; compartidas?: number; orden?: number; actualizado: string; estado: "publicada" | "borrador" | "oculta" };
 type SpotMini = { slug: string; nombre: string; ciudad: string; entidad: string; lat: number | null; lng: number | null; mini?: string };
 const ESTADOS = { publicada: "Publicada", borrador: "Borrador", oculta: "Oculta" } as const;
 const ERRORES: Record<string, string> = {
@@ -36,24 +37,50 @@ const ERRORES: Record<string, string> = {
   permiso: "Eso solo lo puede hacer un admin.", publicada: "Primero pásala a borrador u ocúltala.", sesion: "Tu sesión se venció: vuelve a entrar.",
 };
 
+type RutaCom = { codigo: string; titulo: string; tituloNuevo: string; estado: "oficial" | "solicitada"; cambios: boolean; autor: string; paradas: number;
+  orden: number | null; actualizado: string; url: string; v30: number; compartidas: number; fotos: number };
+type Lista = { rutas: RutaBo[]; comunidad: RutaCom[]; ordenSitio: CriterioRutas };
+// Una fila de la lista única: una ruta de Hora Dorada o una oficial de la comunidad.
+type Fila = ({ tipo: "hd"; r: RutaBo } | { tipo: "u"; r: RutaCom }) & { clave: string | number; orden: number | null; v30: number; compartidas: number; fotos: number; actualizado: string };
+const filas = (l: Lista): Fila[] => [
+  ...l.rutas.map((r) => ({ tipo: "hd" as const, r, clave: r.id, orden: r.orden ?? null, v30: r.v30, compartidas: r.compartidas ?? 0, fotos: r.fotos, actualizado: r.actualizado })),
+  ...l.comunidad.filter((r) => r.estado === "oficial" || r.cambios).map((r) => ({ tipo: "u" as const, r, clave: `u:${r.codigo}`, orden: r.orden, v30: r.v30, compartidas: r.compartidas, fotos: r.fotos, actualizado: r.actualizado })),
+];
+
 export default function RutasBo({ yo }: { yo: Yo }) {
-  const [rutas, setRutas] = useState<RutaBo[] | null>(null);
+  const [lista, setLista] = useState<Lista | null>(null);
+  const rutas = lista?.rutas ?? null;
+  const setRutas = (rs: RutaBo[]) => setLista((l) => (l ? { ...l, rutas: rs } : l));
   const [editar, setEditar] = useState<RutaBo | "nueva" | null>(null);
   const [vuelta, setVuelta] = useState(0); // al guardar, el editor se vuelve a montar con la ruta como quedó
-  const cargar = () => api().then((r) => r.json()).then((j) => { setRutas(j.rutas ?? []); return (j.rutas ?? []) as RutaBo[]; }).catch(() => { setRutas([]); return []; });
+  const tomar = (j: Partial<Lista> | null) => { if (j?.rutas) setLista({ rutas: j.rutas, comunidad: j.comunidad ?? [], ordenSitio: (j.ordenSitio ?? "manual") as CriterioRutas }); };
+  const cargar = () => api().then((r) => r.json()).then((j) => { tomar(j); return (j.rutas ?? []) as RutaBo[]; }).catch(() => { setLista({ rutas: [], comunidad: [], ordenSitio: "manual" }); return []; });
   useEffect(() => {
     cargar().then((rs) => { const r = new URLSearchParams(location.search).get("r"); const x = rs.find((y) => y.slug === r); if (x) setEditar(x); });
   }, []);
   const accion = async (body: Record<string, unknown>) => {
     const j = await post(body);
-    if (j?.ok) setRutas(j.rutas); else alert(ERRORES[j?.error] ?? "No se pudo.");
+    if (j?.ok) tomar(j); else alert(ERRORES[j?.error] ?? "No se pudo.");
   };
-  const mover = (i: number, d: number) => {
-    if (!rutas) return;
-    const n = [...rutas]; [n[i], n[i + d]] = [n[i + d], n[i]];
-    setRutas(n);
-    accion({ accion: "orden", ids: n.map((r) => r.id) });
+  // Aprobar o no una ruta de la comunidad (nueva o cambios a una oficial). Va a api/admin/rutas.php.
+  const revisar = async (r: RutaCom, que: "oficial" | "rechazar" | "quitar") => {
+    let motivo = "";
+    if (que === "rechazar") { const m = prompt(r.cambios ? "¿Por qué no publicas sus cambios? (le llega al autor; sigue oficial como estaba)" : "¿Qué le falta? (le llega al autor)"); if (m === null) return; motivo = m; }
+    if (que === "quitar" && !confirm(`¿Quitar «${r.titulo}» de las oficiales? Sigue viva por su link.`)) return;
+    const j = await fetch("/api/admin/rutas.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: que, codigo: r.codigo, motivo }) }).then((x) => x.json()).catch(() => null);
+    if (!j?.ok) alert(ERRORES[j?.error] ?? "No se pudo.");
+    cargar();
   };
+  const criterio = lista?.ordenSitio ?? "manual";
+  const manual = criterio === "manual";
+  const orden = useMemo(() => (lista ? ordenarRutas(filas(lista), criterio) : []), [lista, criterio]);
+  const guardarOrden = (n: Fila[]) => {
+    // Se ve al instante: cada fila toma su nuevo número de orden.
+    const pos = new Map<string | number, number>(n.map((x, i) => [x.clave, i]));
+    setLista((l) => l && ({ ...l, rutas: l.rutas.map((r) => ({ ...r, orden: pos.get(r.id) ?? r.orden })), comunidad: l.comunidad.map((r) => ({ ...r, orden: pos.get(`u:${r.codigo}`) ?? r.orden })) }));
+    accion({ accion: "orden", ids: n.map((x) => x.clave) });
+  };
+  const mover = (i: number, d: number) => { const n = [...orden]; [n[i], n[i + d]] = [n[i + d], n[i]]; guardarOrden(n); };
   // Arrastrar la fila por su asa (⠿) para ordenar; se guarda al soltar. Mismo patrón que las paradas del editor.
   const desde = useRef<number | null>(null);
   const [arrastra, setArrastra] = useState<number | null>(null);
@@ -61,51 +88,97 @@ export default function RutasBo({ yo }: { yo: Yo }) {
   const finArrastre = () => { desde.current = null; setArrastra(null); setSobre(null); };
   const soltarEn = (i: number) => {
     const a = desde.current;
-    if (!rutas || a === null || a === i) return;
-    const n = [...rutas]; const [x] = n.splice(a, 1); n.splice(i, 0, x);
-    setRutas(n);
-    accion({ accion: "orden", ids: n.map((r) => r.id) });
+    if (a === null || a === i) return;
+    const n = [...orden]; const [x] = n.splice(a, 1); n.splice(i, 0, x);
+    guardarOrden(n);
   };
 
-  if (!rutas) return <p className="sl-muted">Cargando…</p>;
+  if (!lista || !rutas) return <p className="sl-muted">Cargando…</p>;
   if (editar) return <Editor key={editar === "nueva" ? "nueva" : `${editar.id}-${vuelta}`} yo={yo} ruta={editar === "nueva" ? null : editar}
     alCerrar={(rs) => { if (rs) setRutas(rs); setEditar(null); }}
     alGuardar={(rs, id) => { setRutas(rs); setVuelta(vuelta + 1); setEditar(rs.find((x) => x.id === id) ?? null); }} />;
+  const solicitudes = lista.comunidad.filter((r) => r.estado === "solicitada");
   return (
     <div>
+      {solicitudes.length > 0 && (
+        <div className="bo-rutas-sol" role="region" aria-label="Rutas de la comunidad por revisar">
+          <h3><span className="bo-badge">{solicitudes.length}</span> Por revisar: {solicitudes.length === 1 ? "una ruta de la comunidad pide" : "rutas de la comunidad piden"} ser oficial</h3>
+          {solicitudes.map((r) => (
+            <div key={r.codigo} className="bo-rutas-sol-fila">
+              <div>
+                <b>{r.tituloNuevo}</b> <small className="sl-muted">por {r.autor} · {r.paradas} paradas · {r.actualizado}</small>
+                <br /><small>{r.cambios ? <>Ya es oficial: <b>pide publicar cambios</b>{r.tituloNuevo !== r.titulo && <> (antes «{r.titulo}»)</>}. Mientras, en el sitio se ve la versión aprobada.</> : "Nueva: si la apruebas entra al final de la lista y sale en el sitio."}</small>
+              </div>
+              <div className="bo-acciones">
+                <a className="sl-btn sl-btn-ghost" href={r.url} target="_blank" rel="noopener">Ver ↗</a>
+                <button className="sl-btn" onClick={() => revisar(r, "oficial")}>{r.cambios ? "Publicar cambios" : "Hacer oficial"}</button>
+                <button className="sl-btn sl-btn-ghost" onClick={() => revisar(r, "rechazar")}>{r.cambios ? "No publicar" : "Todavía no"}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="bo-filtros">
         <button className="is-on" onClick={() => setEditar("nueva")}>+ Nueva ruta</button>
-        <span className="sl-muted">Las fotos de cada parada se suben en la página de la ruta: ábrela con tu sesión y verás el modo edición.</span>
+        <label className="bo-orden-sitio">Orden en el sitio{" "}
+          <select value={criterio} onChange={(e) => accion({ accion: "orden_sitio", valor: e.target.value })}>
+            {(Object.keys(CRITERIOS) as CriterioRutas[]).map((k) => <option key={k} value={k}>{CRITERIOS[k]}</option>)}
+          </select>
+        </label>
+        <span className="sl-muted">{manual ? "Arrastra por ⠿ para acomodarlas; así salen en el sitio." : "Se ordenan solas por ese criterio (la lista ya se ve así). Para acomodarlas a mano, elige «Manual»."}</span>
       </div>
       <table className="bo-tabla">
-        <thead><tr><th>Orden</th><th>Ruta</th><th>Paradas</th><th>Fotos</th><th>Vistas 30 d</th><th>Firma</th><th>Estado</th><th /></tr></thead>
+        <thead><tr><th>{manual ? "Orden" : "#"}</th><th>Ruta</th><th>De</th><th>Paradas</th><th>Fotos</th><th>Vistas 30 d</th><th>Compartida</th><th>Estado</th><th /></tr></thead>
         <tbody>
-          {rutas.map((r, i) => (
-            <tr key={r.id} title="Clic para editar" className={`${arrastra === i ? "is-arrastra" : ""}${sobre === i && arrastra !== null && arrastra !== i ? " is-sobre" : ""}`}
-              onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, select, input, .bo-asa")) setEditar(r); }}
-              onDragOver={(e) => { if (desde.current !== null) { e.preventDefault(); if (sobre !== i) setSobre(i); } }}
-              onDrop={(e) => { if (desde.current !== null) { e.preventDefault(); soltarEn(i); finArrastre(); } }}>
+          {orden.map((x, i) => {
+            const fila = { className: `${x.tipo === "u" ? "is-comunidad " : ""}${arrastra === i ? "is-arrastra" : ""}${sobre === i && arrastra !== null && arrastra !== i ? " is-sobre" : ""}`,
+              onDragOver: (e: React.DragEvent) => { if (desde.current !== null) { e.preventDefault(); if (sobre !== i) setSobre(i); } },
+              onDrop: (e: React.DragEvent) => { if (desde.current !== null) { e.preventDefault(); soltarEn(i); finArrastre(); } } };
+            const celdaOrden = (
               <td className="bo-orden">
-                <span className="bo-asa" draggable title="Arrastra para cambiar el orden" aria-hidden="true"
-                  onDragStart={(e) => { desde.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const tr = e.currentTarget.closest("tr"); if (tr) e.dataTransfer.setDragImage(tr, 20, 20); setTimeout(() => setArrastra(i), 0); }}
-                  onDragEnd={finArrastre}>⠿</span>
-                <button disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir">↑</button>
-                <button disabled={i === rutas.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar">↓</button>
+                {manual ? <>
+                  <span className="bo-asa" draggable title="Arrastra para cambiar el orden" aria-hidden="true"
+                    onDragStart={(e) => { desde.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const tr = e.currentTarget.closest("tr"); if (tr) e.dataTransfer.setDragImage(tr, 20, 20); setTimeout(() => setArrastra(i), 0); }}
+                    onDragEnd={finArrastre}>⠿</span>
+                  <button disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir">↑</button>
+                  <button disabled={i === orden.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar">↓</button>
+                </> : <span className="sl-muted">{i + 1}</span>}
               </td>
-              <td><b>{r.titulo}</b><br /><small className="sl-muted">{r.lugar} · {r.modo} · {r.actualizado}</small></td>
-              <td>{r.paradas.length}</td><td>{r.fotos || "—"}</td><td>{r.v30}</td><td>{r.autor}</td>
-              <td>
-                <select value={r.estado} onChange={(e) => accion({ accion: "estado", id: r.id, estado: e.target.value })} aria-label="Estado">
-                  {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </td>
-              <td className="bo-acciones">
-                <button className="sl-btn sl-btn-ghost" onClick={() => setEditar(r)}>Editar</button>
-                <a className="sl-btn sl-btn-ghost" href={`/fotografos/rutas/${r.slug}/`} target="_blank" rel="noopener">Ver y fotos ↗</a>
-                {yo.rol === "admin" && r.estado !== "publicada" && <button className="sl-btn sl-btn-ghost" onClick={() => confirm(`¿Borrar «${r.titulo}» y sus fotos? No se puede deshacer.`) && accion({ accion: "borrar", id: r.id })}>Borrar</button>}
-              </td>
-            </tr>
-          ))}
+            );
+            const numeros = <><td>{x.fotos || "—"}</td><td>{x.v30}</td><td>{x.compartidas || "—"}</td></>;
+            if (x.tipo === "u") {
+              const r = x.r;
+              return (
+                <tr key={x.clave} {...fila}>
+                  {celdaOrden}
+                  <td><b>{r.titulo}</b>{r.cambios && <span className="bo-badge" title="Pide publicar cambios: arriba, en Por revisar">cambios</span>}<br /><small className="sl-muted">Comunidad · {r.actualizado}</small></td>
+                  <td>{r.autor}</td><td>{r.paradas}</td>{numeros}<td>Oficial</td>
+                  <td className="bo-acciones">
+                    <a className="sl-btn sl-btn-ghost" href={r.url} target="_blank" rel="noopener">Ver ↗</a>
+                    <button className="sl-btn sl-btn-ghost" onClick={() => revisar(r, "quitar")}>Quitar de oficiales</button>
+                  </td>
+                </tr>
+              );
+            }
+            const r = x.r;
+            return (
+              <tr key={x.clave} title="Clic para editar" {...fila} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, select, input, .bo-asa")) setEditar(r); }}>
+                {celdaOrden}
+                <td><b>{r.titulo}</b><br /><small className="sl-muted">{r.lugar} · {r.modo} · {r.actualizado}</small></td>
+                <td>{r.autor}</td><td>{r.paradas.length}</td>{numeros}
+                <td>
+                  <select value={r.estado} onChange={(e) => accion({ accion: "estado", id: r.id, estado: e.target.value })} aria-label="Estado">
+                    {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </td>
+                <td className="bo-acciones">
+                  <button className="sl-btn sl-btn-ghost" onClick={() => setEditar(r)}>Editar</button>
+                  <a className="sl-btn sl-btn-ghost" href={`/fotografos/rutas/${r.slug}/`} target="_blank" rel="noopener">Ver y fotos ↗</a>
+                  {yo.rol === "admin" && r.estado !== "publicada" && <button className="sl-btn sl-btn-ghost" onClick={() => confirm(`¿Borrar «${r.titulo}» y sus fotos? No se puede deshacer.`) && accion({ accion: "borrar", id: r.id })}>Borrar</button>}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

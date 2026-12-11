@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '30';
+  $VERSION = '31';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -421,14 +421,68 @@ function migrar(PDO $pdo): void {
     WHERE d.creado = (SELECT MIN(x.creado) FROM spot_datos x WHERE x.spot_id = d.spot_id) GROUP BY d.spot_id, d.creado");
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'motivo'")->fetch()) $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN motivo VARCHAR(300) NULL");
   // (antes de recalcular puntos: los logros ya cuentan spot_primero; la tabla de avisos va después, para no avisar lo ya ganado)
+  // v31: rutas en una sola lista. Las oficiales de la comunidad entran al mismo orden que las de Hora Dorada (orden),
+  // guardan la versión aprobada (aprobada: así editarla no la saca del sitio mientras se revisa), cuántas veces se
+  // comparte cada página (compartidos, por dirección) y ajustes del sitio (cómo se ordenan las rutas). Va antes de recalcular puntos: los logros ya cuentan «aprobada».
+  if (!$pdo->query("SHOW COLUMNS FROM rutas_usuario LIKE 'orden'")->fetch()) {
+    $pdo->exec("ALTER TABLE rutas_usuario ADD COLUMN orden INT NULL, ADD COLUMN aprobada LONGTEXT NULL");
+    $fin = (int)$pdo->query('SELECT COALESCE(MAX(orden), -1) + 1 FROM rutas_curadas')->fetchColumn();
+    foreach ($pdo->query("SELECT id, titulo, descripcion, paradas FROM rutas_usuario WHERE estado = 'oficial' ORDER BY actualizado")->fetchAll() as $r)
+      $pdo->prepare('UPDATE rutas_usuario SET orden = ?, aprobada = ? WHERE id = ?')->execute([$fin++, json_encode(['titulo' => $r['titulo'], 'descripcion' => $r['descripcion'], 'paradas' => $r['paradas']], JSON_UNESCAPED_UNICODE), $r['id']]);
+  }
   foreach ($ids as $c) guardar_puntos($pdo, (int)$c);
   $pdo->exec("CREATE TABLE IF NOT EXISTS avisos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL, texto VARCHAR(300) NOT NULL,
     liga VARCHAR(200) NOT NULL DEFAULT '', clave VARCHAR(60) NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, visto DATETIME NULL,
     KEY (cliente_id, creado), UNIQUE KEY (cliente_id, clave)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   // Lo ya ganado antes de que existieran los avisos se anota como visto: nadie recibe de golpe diez «¡ganaste!».
   foreach ($pdo->query('SELECT id FROM clientes WHERE puntos > 0')->fetchAll(PDO::FETCH_COLUMN) as $c) avisar_logros($pdo, (int)$c, true);
+  $pdo->exec("CREATE TABLE IF NOT EXISTS compartidos (destino VARCHAR(120) NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (destino, dia))
+    ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS ajustes (clave VARCHAR(60) NOT NULL PRIMARY KEY, valor VARCHAR(300) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
+
+function ajuste(PDO $pdo, string $clave, string $porDefecto = ''): string {
+  try { $q = $pdo->prepare('SELECT valor FROM ajustes WHERE clave = ?'); $q->execute([$clave]); $v = $q->fetchColumn(); }
+  catch (Throwable) { return $porDefecto; }
+  return $v === false ? $porDefecto : (string)$v;
+}
+function guardar_ajuste(PDO $pdo, string $clave, string $valor): void {
+  $pdo->prepare('INSERT INTO ajustes (clave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)')->execute([$clave, mb_substr($valor, 0, 300)]);
+}
+
+// Rutas de la comunidad que se ven como oficiales: las aprobadas y las que, ya aprobadas, tienen cambios en revisión.
+const SQL_RUTA_U_OFICIAL = "(estado = 'oficial' OR (estado = 'solicitada' AND aprobada IS NOT NULL))";
+
+// Lo que ve quien no es autor de una ruta oficial con cambios en revisión: la versión aprobada.
+function ruta_u_visible(array $r, int $yo): array {
+  if ($r['estado'] !== 'solicitada' || empty($r['aprobada']) || ($yo && (int)$r['cliente_id'] === $yo)) return $r;
+  $a = json_decode((string)$r['aprobada'], true) ?: [];
+  return array_merge($r, array_intersect_key($a, array_flip(['titulo', 'descripcion', 'paradas'])), ['estado' => 'oficial']);
+}
+
+// Números de cada ruta para ordenarlas: vistas de 30 días, veces que se compartió y fotos.
+// Clave: slug (Hora Dorada) o u:codigo (comunidad). Fotos de una ruta de la comunidad = fotos publicadas de sus spots.
+function stats_rutas(PDO $pdo): array {
+  $r = [];
+  $v = $pdo->query("SELECT ruta, SUM(n) FROM ruta_vistas WHERE dia >= CURDATE() - INTERVAL 30 DAY GROUP BY ruta")->fetchAll(PDO::FETCH_KEY_PAIR);
+  $c = [];
+  try { $c = $pdo->query("SELECT destino, SUM(n) FROM compartidos WHERE destino LIKE '/fotografos/rutas/%' GROUP BY destino")->fetchAll(PDO::FETCH_KEY_PAIR); } catch (Throwable) {}
+  $f = $pdo->query("SELECT ruta, COUNT(*) FROM ruta_fotos GROUP BY ruta")->fetchAll(PDO::FETCH_KEY_PAIR);
+  foreach ($pdo->query("SELECT slug FROM rutas_curadas")->fetchAll(PDO::FETCH_COLUMN) as $s)
+    $r[$s] = ['v30' => (int)($v[$s] ?? 0), 'compartidas' => (int)($c["/fotografos/rutas/$s/"] ?? 0), 'fotos' => (int)($f[$s] ?? 0)];
+  $fs = $pdo->query("SELECT spot_id, COUNT(*) FROM spot_fotos WHERE estado = 'publicada' GROUP BY spot_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+  foreach ($pdo->query("SELECT codigo, paradas FROM rutas_usuario WHERE estado <> 'borrada'")->fetchAll() as $u) {
+    $n = 0;
+    foreach (json_decode((string)$u['paradas'], true) ?: [] as $p) $n += (int)($fs[(int)($p['id'] ?? 0)] ?? 0);
+    $k = "u:{$u['codigo']}";
+    $r[$k] = ['v30' => (int)($v[$k] ?? 0), 'compartidas' => (int)($c["/fotografos/rutas/u/{$u['codigo']}/"] ?? 0), 'fotos' => $n];
+  }
+  return $r;
+}
+
+// Cómo se ordenan las rutas en el sitio: a mano (arrastrando en el back) o solas por un criterio.
+const ORDEN_RUTAS = ['manual' => 'Manual (como las acomodes)', 'vistas' => 'Más vistas (30 días)', 'compartidas' => 'Más compartidas', 'fotos' => 'Más fotos', 'recientes' => 'Más recientes'];
 
 // Pasa a la persona (su primer registro de Hora Dorada) lo de comunidad que haya quedado en sus otros registros.
 function unificar_persona(PDO $pdo, string $correo): void {
@@ -537,7 +591,7 @@ function contadores(PDO $pdo, int $id): array {
     'spots' => $n("SELECT COUNT(*) FROM spots WHERE cliente_id = ? AND estado = 'publicado'"),
     'fotos' => $n("SELECT COUNT(*) $fotos"),
     'principales' => $n("SELECT COUNT(*) $fotos AND f.principal = 1"),
-    'rutas' => $n("SELECT COUNT(*) FROM rutas_usuario WHERE cliente_id = ? AND estado = 'oficial'") + $n("SELECT COUNT(*) FROM rutas_curadas WHERE cliente_id = ? AND estado = 'publicada'"),
+    'rutas' => $n("SELECT COUNT(*) FROM rutas_usuario WHERE cliente_id = ? AND (estado = 'oficial' OR (estado = 'solicitada' AND aprobada IS NOT NULL))") + $n("SELECT COUNT(*) FROM rutas_curadas WHERE cliente_id = ? AND estado = 'publicada'"),
     'visitas' => $n('SELECT COUNT(*) FROM visitas_ref WHERE cliente_id = ?'),
     'perfil' => !empty($d['avatar']) && !empty($d['ciudad']) ? 1 : 0,
     'estados' => $n("SELECT COUNT(DISTINCT e) FROM (SELECT s.entidad AS e $fotos UNION SELECT entidad FROM spots WHERE cliente_id = ? AND estado = 'publicado') x WHERE e <> ''"),

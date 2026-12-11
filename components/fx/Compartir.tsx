@@ -199,7 +199,7 @@ export default function Compartir(p: Props) {
   useEffect(() => () => { if (img) URL.revokeObjectURL(img.url); }, [img]);
 
   const abrir = async () => {
-    setAbierto(true); setMsg("");
+    setAbierto(true); setMsg(""); contado.current = false;
     if (!img) {
       // Quien comparte firma la imagen (si tiene sesión); si no, va el autor que se haya pasado.
       const quien: Quien = await fetch("/api/mi-perfil.php", { credentials: "same-origin" })
@@ -209,6 +209,14 @@ export default function Compartir(p: Props) {
       if (b) setImg({ blob: b, url: URL.createObjectURL(b) });
     }
   };
+  // Cuenta que se compartió (una vez por cada vez que se abre el cuadro): sirve para ordenar por «más compartidas».
+  const contado = useRef(false);
+  const contar = () => {
+    if (contado.current) return;
+    contado.current = true;
+    const destino = p.url.split(/[?#]/)[0];
+    if (destino.startsWith("/fotografos/")) fetch("/api/compartido.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destino }) }).catch(() => {});
+  };
   const archivo = () => (img ? new File([img.blob], nombre, { type: "image/jpeg" }) : null);
   const puedeImagen = typeof navigator !== "undefined" && !!img && !!navigator.canShare?.({ files: [archivo()!] });
   const compartirImagen = async () => {
@@ -216,9 +224,10 @@ export default function Compartir(p: Props) {
     if (!f) return;
     // Solo el archivo: si va con texto, WhatsApp en iPhone publica el texto como estado y tira la imagen.
     // La dirección corta ya va impresa en la imagen.
-    try { await navigator.share({ files: [f] }); } catch { /* lo canceló */ }
+    try { await navigator.share({ files: [f] }); contar(); } catch { /* lo canceló */ }
   };
   const copiar = async () => {
+    contar();
     try { await navigator.clipboard.writeText(completo); setMsg("Link copiado"); } catch { setMsg(completo); }
   };
 
@@ -236,7 +245,7 @@ export default function Compartir(p: Props) {
             <div className="fx-comp-acciones">
               <p className="fx-comp-t">Estado, historia, publicación o chat</p>
               {puedeImagen && <button type="button" className="fx-btn fx-btn-light" onClick={compartirImagen}>Compartir imagen</button>}
-              {img && <a className={puedeImagen ? "fx-btn fx-btn-ghost" : "fx-btn fx-btn-light"} href={img.url} download={nombre}>Descargar imagen</a>}
+              {img && <a className={puedeImagen ? "fx-btn fx-btn-ghost" : "fx-btn fx-btn-light"} href={img.url} download={nombre} onClick={contar}>Descargar imagen</a>}
               <button type="button" className="fx-btn fx-btn-ghost" onClick={copiar}>Copiar link</button>
               {msg && <p className="fx-muted fx-small" role="status">{msg}</p>}
               <p className="fx-muted fx-small">Siempre va la imagen: el link ya viene impreso en ella. En WhatsApp elige <b>Mi estado</b> o un chat; en Instagram, Historia o Publicación (en la historia puedes sumar el sticker de enlace).</p>

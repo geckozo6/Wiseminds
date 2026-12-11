@@ -21,9 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   header($equipo ? 'Cache-Control: private, no-store' : 'Cache-Control: public, max-age=120');
   if (!$r) {
     $rutas = [];
-    foreach ($pdo->query('SELECT * FROM rutas_curadas' . ($equipo ? '' : " WHERE estado = 'publicada'") . ' ORDER BY orden, id') as $x) $rutas[] = ruta_curada_publica($x, $equipo);
+    // Con cada ruta, lo que sirve para ordenarlas junto con las oficiales de la comunidad (orden común, vistas, compartidas, fotos).
+    $st = stats_rutas($pdo);
+    foreach ($pdo->query('SELECT * FROM rutas_curadas' . ($equipo ? '' : " WHERE estado = 'publicada'") . ' ORDER BY orden, id') as $x)
+      $rutas[] = ruta_curada_publica($x, $equipo) + ['orden' => (int)$x['orden'], 'actualizado' => substr((string)$x['actualizado'], 0, 10)]
+        + ($st[$x['slug']] ?? ['v30' => 0, 'compartidas' => 0, 'fotos' => 0]);
     $port = array_map(fn($f) => $f[''], fotos_de_rutas($pdo, null, true));
-    responder(200, ['ok' => true, 'rutas' => $rutas, 'portadas' => (object)$port]);
+    responder(200, ['ok' => true, 'rutas' => $rutas, 'portadas' => (object)$port, 'ordenSitio' => ajuste($pdo, 'orden_rutas', 'manual')]);
   }
   header('Cache-Control: private, no-store');
   $ruta = ruta_curada($pdo, $r, $equipo);

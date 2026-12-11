@@ -4,6 +4,9 @@
 //   GET            → todas las rutas (con estado, autor y vistas).
 //   POST accion=guardar {id?, titulo, lugar, modo, resumen, cuando, ojo, estado, autor, paradas: [{nombre, lat, lng, spot?, momento, nota, clave?}]}
 //        accion=estado {id, estado} | orden {ids: [...]} | borrar {id} (admin)
+//        accion=orden {ids: [12, "u:codigo", …]}: un solo orden para las de Hora Dorada (id) y las oficiales de la comunidad (u:codigo)
+//        accion=orden_sitio {valor}: cómo se ordenan en el sitio (ORDEN_RUTAS)
+// La lista trae también «comunidad»: las oficiales de usuarios y las que piden serlo (se aprueban con api/admin/rutas.php).
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';
 
@@ -18,11 +21,24 @@ $lista = function () use ($pdo): array {
       (SELECT COALESCE(SUM(v.n),0) FROM ruta_vistas v WHERE v.ruta = r.slug AND v.dia >= CURDATE() - INTERVAL 30 DAY) AS v30,
       (SELECT COUNT(*) FROM ruta_fotos f WHERE f.ruta = r.slug) AS fotos
     FROM rutas_curadas r LEFT JOIN clientes c ON c.id = r.cliente_id ORDER BY r.orden, r.id")->fetchAll();
-  return ['rutas' => array_map(function ($r) {
+  $st = stats_rutas($pdo);
+  // Rutas de la comunidad: oficiales (entran al mismo orden) y solicitudes por revisar (nuevas o cambios a una oficial).
+  $cu = $pdo->query("SELECT r.*, c.nombre AS autor_nombre, c.datos FROM rutas_usuario r LEFT JOIN clientes c ON c.id = r.cliente_id
+    WHERE r.estado IN ('oficial', 'solicitada') ORDER BY COALESCE(r.orden, 99999), r.actualizado DESC")->fetchAll();
+  $comunidad = array_map(function ($r) use ($st) {
+    $d = json_decode((string)($r['datos'] ?? ''), true) ?: [];
+    $vis = ruta_u_visible($r, 0);
+    return ['codigo' => $r['codigo'], 'titulo' => $vis['titulo'], 'tituloNuevo' => $r['titulo'], 'estado' => $r['estado'], 'cambios' => $r['estado'] === 'solicitada' && !empty($r['aprobada']),
+      'autor' => (string)($d['nombre'] ?? '') ?: (string)$r['autor_nombre'] ?: ANONIMO, 'paradas' => count(json_decode((string)$vis['paradas'], true) ?: []),
+      'orden' => $r['orden'] === null ? null : (int)$r['orden'], 'actualizado' => substr((string)$r['actualizado'], 0, 16), 'url' => "/fotografos/rutas/u/{$r['codigo']}/"]
+      + ($st["u:{$r['codigo']}"] ?? ['v30' => 0, 'compartidas' => 0, 'fotos' => 0]);
+  }, $cu);
+  return ['ordenSitio' => ajuste($pdo, 'orden_rutas', 'manual'), 'criterios' => ORDEN_RUTAS, 'comunidad' => $comunidad, 'rutas' => array_map(function ($r) use ($st) {
     $d = json_decode((string)($r['datos'] ?? ''), true) ?: [];
     return ruta_curada_publica($r, true) + ['id' => (int)$r['id'], 'clienteId' => $r['cliente_id'] ? (int)$r['cliente_id'] : null,
       'autor' => $r['cliente_id'] ? ((string)($d['nombre'] ?? '') ?: (string)$r['autor']) : 'Hora Dorada',
-      'v30' => (int)$r['v30'], 'fotos' => (int)$r['fotos'], 'actualizado' => substr((string)$r['actualizado'], 0, 16)];
+      'v30' => (int)$r['v30'], 'fotos' => (int)$r['fotos'], 'compartidas' => (int)($st[$r['slug']]['compartidas'] ?? 0), 'orden' => (int)$r['orden'],
+      'actualizado' => substr((string)$r['actualizado'], 0, 16)];
   }, $rs)];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $lista());
@@ -117,8 +133,20 @@ if ($accion === 'estado') {
 
 if ($accion === 'orden') {
   $up = $pdo->prepare('UPDATE rutas_curadas SET orden = ? WHERE id = ?');
-  foreach (array_values(array_slice(is_array($d['ids'] ?? null) ? $d['ids'] : [], 0, 500)) as $i => $id) $up->execute([$i, (int)$id]);
+  $upU = $pdo->prepare("UPDATE rutas_usuario SET orden = ? WHERE codigo = ? AND " . SQL_RUTA_U_OFICIAL);
+  foreach (array_values(array_slice(is_array($d['ids'] ?? null) ? $d['ids'] : [], 0, 500)) as $i => $id) {
+    if (is_string($id) && preg_match('/^u:([a-z0-9]{6,12})$/', $id, $m)) $upU->execute([$i, $m[1]]);
+    else $up->execute([$i, (int)$id]);
+  }
   registrar_accion($pdo, $yo, 'Ruta curada: reordenó');
+  responder(200, ['ok' => true] + $lista());
+}
+
+if ($accion === 'orden_sitio') {
+  $v = (string)($d['valor'] ?? '');
+  if (!isset(ORDEN_RUTAS[$v])) responder(400, ['ok' => false, 'error' => 'datos']);
+  guardar_ajuste($pdo, 'orden_rutas', $v);
+  registrar_accion($pdo, $yo, 'Rutas: orden en el sitio', ORDEN_RUTAS[$v]);
   responder(200, ['ok' => true] + $lista());
 }
 

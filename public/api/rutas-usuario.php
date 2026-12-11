@@ -51,6 +51,8 @@ $vistas = function (string $codigo) use ($pdo): array {
 };
 
 $ruta_publica = function (array $r, int $yo, bool $paradas = true) use ($spots_de, $autor): array {
+  // Oficial con cambios en revisión: quien no es su autor sigue viendo la versión aprobada (no se cae del sitio).
+  $r = ruta_u_visible($r, $yo);
   $p = json_decode((string)$r['paradas'], true) ?: [];
   return [
     'codigo' => $r['codigo'], 'titulo' => $r['titulo'], 'descripcion' => $r['descripcion'], 'base' => $r['base'], 'estado' => $r['estado'],
@@ -65,8 +67,10 @@ $yo = $m ? (int)$m['id'] : 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['oficiales'])) {
-    $filas = $pdo->query("SELECT * FROM rutas_usuario WHERE estado = 'oficial' ORDER BY actualizado DESC LIMIT 60")->fetchAll();
-    responder(200, ['ok' => true, 'rutas' => array_map(fn($r) => $ruta_publica($r, 0), $filas)]);
+    $filas = $pdo->query("SELECT * FROM rutas_usuario WHERE " . SQL_RUTA_U_OFICIAL . " ORDER BY COALESCE(orden, 99999), actualizado DESC LIMIT 200")->fetchAll();
+    $st = stats_rutas($pdo);
+    responder(200, ['ok' => true, 'rutas' => array_map(fn($r) => $ruta_publica($r, 0) + ['orden' => $r['orden'] === null ? null : (int)$r['orden']]
+      + ($st["u:{$r['codigo']}"] ?? ['v30' => 0, 'compartidas' => 0, 'fotos' => 0]), $filas)]);
   }
   if (isset($_GET['mias'])) {
     if (!$yo) responder(401, ['ok' => false, 'error' => 'sesion']);
@@ -120,7 +124,9 @@ if ($accion === 'guardar') {
   $r = $mia($codigo_ok($d['codigo'] ?? ''));
   if ($r) {
     // Si ya era oficial y la cambian, vuelve a revisión para que lo publicado no cambie sin que el admin lo vea.
+    // Mientras, en el sitio se sigue viendo la versión aprobada (columna aprobada).
     $estado = $r['estado'] === 'oficial' ? 'solicitada' : $r['estado'];
+    if ($r['estado'] === 'oficial') enviar_correo('contacto@wiseminds.mx', "Cambios en una ruta oficial: {$titulo}", "Quien armó la ruta «{$titulo}» la cambió. Sigue publicada la versión aprobada hasta que revises los cambios.\n\n" . url_base() . "/fotografos/rutas/u/{$r['codigo']}/\n\nRevísala en el backoffice (Rutas): " . url_base() . '/admin/');
     $pdo->prepare('UPDATE rutas_usuario SET titulo = ?, descripcion = ?, paradas = ?, estado = ?, actualizado = NOW() WHERE id = ?')->execute([$titulo, $desc, $json, $estado, $r['id']]);
     $codigo = $r['codigo'];
   } else {
