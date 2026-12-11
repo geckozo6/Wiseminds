@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Migas from "./Migas";
+import Paginacion, { useCelular } from "./Paginacion";
 import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
 
 type SpotMini = Spot & { mini?: string };
 type Perfil = {
   nombre: string; bio: string; slug: string; ligas: Liga[]; insignias: Insignia[]; nivel?: { n: number; nombre: string }; pagina: string; desde: string; vacio: boolean;
   avatar: string; portada: string; sesiones: string[]; ciudad?: string; entidad?: string; disponible?: boolean; favoritos: SpotMini[];
-  spots: SpotMini[]; fotos: (SpotFoto & { spot: string; slug: string })[];
+  spots: SpotMini[]; fotos: (SpotFoto & { spot: string; slug: string })[]; rutas?: RutaPerfil[];
 };
+type RutaPerfil = { codigo: string; titulo: string; base: string; oficial: boolean; n: number; mini: string };
 const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 // Íconos simples de cada red (trazo propio, sin logos de marca).
@@ -37,6 +39,60 @@ function TarjetaSpot({ s }: { s: SpotMini }) {
   );
 }
 
+// Sus spots con buscador y filtro por estado cuando son muchos, por páginas: quien lo visita encuentra rápido lo de su zona.
+function SpotsCompartidos({ spots }: { spots: SpotMini[] }) {
+  const [q, setQ] = useState("");
+  const [ent, setEnt] = useState("");
+  const [pag, setPag] = useState(1);
+  const [porPag, setPorPag] = useState(12);
+  const celular = useCelular();
+  useEffect(() => setPag(1), [q, ent]);
+  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const conteo = new Map<string, number>();
+  for (const s of spots) if (s.entidad) conteo.set(s.entidad, (conteo.get(s.entidad) ?? 0) + 1);
+  const estados = [...conteo.entries()].sort((a, b) => b[1] - a[1]);
+  const vis = spots.filter((s) => (!ent || s.entidad === ent) && (!q.trim() || norm(`${s.nombre} ${s.ciudad} ${s.entidad}`).includes(norm(q.trim()))));
+  const ver = celular ? vis.slice(0, pag * porPag) : vis.slice((pag - 1) * porPag, pag * porPag);
+  return (
+    <section className="fx-perfil-seccion">
+      <h2 className="fx-h3">Spots que compartió <span className="fx-muted">({spots.length})</span></h2>
+      {spots.length > 6 && (
+        <div className="fx-pp-filtros">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar spot o ciudad" aria-label="Buscar en sus spots" />
+          {estados.length > 1 && (
+            <div className="fx-chips" role="group" aria-label="Filtrar por estado">
+              <button type="button" className={!ent ? "is-on" : ""} onClick={() => setEnt("")}>Todos <span>{spots.length}</span></button>
+              {estados.map(([e, n]) => <button key={e} type="button" className={ent === e ? "is-on" : ""} onClick={() => setEnt(ent === e ? "" : e)}>{e} <span>{n}</span></button>)}
+            </div>
+          )}
+        </div>
+      )}
+      {vis.length === 0 ? <p className="fx-muted">Ninguno coincide. <button type="button" className="fx-link-btn" onClick={() => { setQ(""); setEnt(""); }}>Ver todos</button></p>
+        : <div className="fx-spot-grid">{ver.map((s) => <TarjetaSpot key={s.id} s={s} />)}</div>}
+      <Paginacion total={vis.length} pagina={pag} porPagina={porPag} alCambiar={setPag} alCambiarTam={(n) => { setPorPag(n); setPag(1); }} cosa="spots" acumula={celular} />
+    </section>
+  );
+}
+
+function RutasDe({ rutas, nombre }: { rutas: RutaPerfil[]; nombre: string }) {
+  const oficiales = rutas.filter((r) => r.oficial).length;
+  return (
+    <section className="fx-perfil-seccion">
+      <h2 className="fx-h3">Rutas que armó <span className="fx-muted">({rutas.length}{oficiales ? ` · ${oficiales} oficial${oficiales === 1 ? "" : "es"}` : ""})</span></h2>
+      <p className="fx-muted fx-small fx-pp-nota">Recorridos de varios spots que {nombre.split(" ")[0]} propone para un día de fotos.{oficiales ? " Las oficiales las revisó el equipo de Hora Dorada." : ""}</p>
+      <div className="fx-spot-grid">
+        {rutas.map((r) => (
+          <article key={r.codigo} className="fx-spot-card fx-pp-ruta">
+            {r.mini ? <img src={r.mini} alt="" loading="lazy" width={320} height={220} draggable={false} /> : <span className="fx-spot-sinfoto">Ruta</span>}
+            {r.oficial && <span className="fx-pp-ruta-sello">★ Oficial</span>}
+            <div><h3><Link href={`/fotografos/rutas/u/${r.codigo}/`} className="fx-stretch">{r.titulo}</Link></h3><p className="fx-muted fx-small">{r.n} paradas{r.oficial ? " · ruta oficial" : ""}</p></div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // Perfil público de un miembro: el puente de Hora Dorada hacia sus redes, su sitio y su página de reservas.
 export default function PerfilComunidad() {
   const [p, setP] = useState<Perfil | null | undefined>(undefined);
@@ -59,6 +115,7 @@ export default function PerfilComunidad() {
     { n: p.spots.length, t: p.spots.length === 1 ? "spot compartido" : "spots compartidos" },
     { n: p.fotos.length, t: p.fotos.length === 1 ? "foto publicada" : "fotos publicadas" },
     { n: lugares.length, t: lugares.length === 1 ? "estado recorrido" : "estados recorridos" },
+    { n: (p.rutas ?? []).length, t: (p.rutas ?? []).length === 1 ? "ruta armada" : "rutas armadas" },
   ].filter((c) => c.n > 0);
   const destacadas = p.fotos.slice(0, 7);
   const corto = (s: string) => (tiposSesion[s] ?? s).replace(/ \(.*\)$/, "");
@@ -141,12 +198,8 @@ export default function PerfilComunidad() {
           </section>
         )}
 
-        {p.spots.length > 0 && (
-          <section className="fx-perfil-seccion">
-            <h2 className="fx-h3">Spots que compartió <span className="fx-muted">({p.spots.length})</span></h2>
-            <div className="fx-spot-grid">{p.spots.map((s) => <TarjetaSpot key={s.id} s={s} />)}</div>
-          </section>
-        )}
+        {!!p.rutas?.length && <RutasDe rutas={p.rutas} nombre={p.nombre} />}
+        {p.spots.length > 0 && <SpotsCompartidos spots={p.spots} />}
         {p.vacio && <p className="fx-empty">Todavía no comparte spots ni fotos.</p>}
       </div>
     </article>

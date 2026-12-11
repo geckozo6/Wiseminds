@@ -5,7 +5,7 @@ export type ParadaU = { id: number; slug: string; nombre: string; estado: string
 export type Autor = { nombre: string; url: string };
 export type RutaU = {
   codigo: string; titulo: string; descripcion: string; base: string; estado: "link" | "solicitada" | "oficial"; motivo: string;
-  autor: Autor; mia: boolean; actualizado: string; paradas?: ParadaU[]; n?: number; vistas?: { total: number; d30: number };
+  autor: Autor; mia: boolean; actualizado: string; paradas?: ParadaU[]; n?: number; vistas?: { total: number; d30: number }; enPerfil?: boolean;
 };
 
 export const MAX_PARADAS = 12;

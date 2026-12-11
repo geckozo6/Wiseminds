@@ -9,12 +9,33 @@ $id = (int)$c['id'];
 header('Cache-Control: private, no-store');
 guardar_puntos($pdo, $id);
 $n = function (string $sql) use ($pdo, $id): int { $q = $pdo->prepare($sql); $q->execute([$id]); return (int)$q->fetchColumn(); };
-responder(200, ['ok' => true, 'ref' => ref_de($id)] + logros($pdo, $id) + ['impacto' => [
+$lg = logros($pdo, $id);
+responder(200, ['ok' => true, 'ref' => ref_de($id)] + $lg + ['impacto' => [
   // Visitas en los últimos 30 días a los spots donde hay una foto suya publicada.
   'vistasSpots' => $n("SELECT COALESCE(SUM(v.n), 0) FROM spot_vistas v WHERE v.dia >= CURDATE() - INTERVAL 30 DAY AND v.spot_id IN
     (SELECT f.spot_id FROM spot_fotos f WHERE f.cliente_id = ? AND f.estado = 'publicada')"),
   'visitasLiga' => $n('SELECT COUNT(*) FROM visitas_ref WHERE cliente_id = ? AND dia >= CURDATE() - INTERVAL 30 DAY'),
-], 'sugerencias' => sugerencias($pdo, $id)]);
+], 'sugerencias' => sugerencias($pdo, $id), 'yo' => yo_nivel($pdo, $id, $lg['puntos'])]);
+
+// Para la tarjeta de nivel: quién es, su lugar en la comunidad (por puntos) y 3 de sus fotos para la imagen de compartir.
+function yo_nivel(PDO $pdo, int $id, int $puntos): array {
+  $q = $pdo->prepare('SELECT nombre, slug, datos, creado FROM clientes WHERE id = ?');
+  $q->execute([$id]);
+  $c = $q->fetch();
+  $d = json_decode((string)$c['datos'], true) ?: [];
+  $q = $pdo->prepare("SELECT COUNT(*) FROM clientes WHERE puntos > ? AND estado <> 'cancelado'");
+  $q->execute([$puntos]);
+  $antes = (int)$q->fetchColumn();
+  $de = (int)$pdo->query("SELECT COUNT(*) FROM clientes WHERE puntos > 0 AND estado <> 'cancelado'")->fetchColumn();
+  $mirada = array_slice(array_map('intval', $d['mirada'] ?? []), 0, 3);
+  $orden = $mirada ? 'f.id IN (' . implode(',', $mirada) . ') DESC, ' : '';
+  $q = $pdo->prepare("SELECT f.archivo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' ORDER BY {$orden}f.principal DESC, f.id DESC LIMIT 3");
+  $q->execute([$id]);
+  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'slug' => (string)$c['slug'], 'desde' => substr((string)$c['creado'], 0, 7),
+    'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '',
+    'lugar' => $puntos > 0 ? ['posicion' => $antes + 1, 'de' => max($de, $antes + 1)] : null,
+    'fotos' => array_map(fn($a) => '/api/spot-foto.php?m=2&f=' . $a, $q->fetchAll(PDO::FETCH_COLUMN))];
+}
 
 // «Dónde sumar ahora»: spots concretos donde esta persona puede ganar puntos hoy. Primero su estado (donde más ha aportado).
 function sugerencias(PDO $pdo, int $id): array {

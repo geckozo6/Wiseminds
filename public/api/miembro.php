@@ -38,11 +38,28 @@ foreach ($filas as $f) if ((int)$f['id'] === (int)($d['portada'] ?? 0)) $portada
 if (!$portada && $filas) $portada = '/api/spot-foto.php?m=2&f=' . $filas[0]['archivo'];
 $favoritos = favoritos_de($pdo, $id);
 $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
-$hay = $spots || $fotos || ligas_de($pdo, $id);
+// Sus rutas: las oficiales y las que comparte por liga (salvo las que escondió de su perfil). Portada: la foto de la primera parada.
+$ocultas = array_flip(array_map('strval', $d['rutasOcultas'] ?? []));
+$q = $pdo->prepare("SELECT * FROM rutas_usuario WHERE cliente_id = ? AND estado <> 'borrada' ORDER BY (estado = 'oficial') DESC, actualizado DESC LIMIT 60");
+$q->execute([$id]);
+$rutas = [];
+foreach ($q->fetchAll() as $r) {
+  if (isset($ocultas[$r['codigo']])) continue;
+  $r = ruta_u_visible($r, 0);
+  $par = json_decode((string)$r['paradas'], true) ?: [];
+  $rutas[] = ['codigo' => $r['codigo'], 'titulo' => $r['titulo'], 'base' => $r['base'], 'oficial' => $r['estado'] === 'oficial', 'n' => count($par), 'primera' => (int)($par[0]['id'] ?? 0)];
+}
+if ($rutas) {
+  $ids = implode(',', array_filter(array_unique(array_column($rutas, 'primera')))) ?: '0';
+  $minis = [];
+  foreach ($pdo->query("SELECT s.id, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada FROM spots s WHERE s.id IN ($ids)")->fetchAll() as $s) $minis[(int)$s['id']] = mini_portada((string)$s['portada']);
+  $rutas = array_map(function ($r) use ($minis) { $r['mini'] = $minis[$r['primera']] ?? ''; unset($r['primera']); return $r; }, $rutas);
+}
+$hay = $spots || $fotos || $rutas || ligas_de($pdo, $id);
 responder(200, ['ok' => true, 'perfil' => [
   'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''), 'slug' => $c['slug'],
   'ligas' => ligas_de($pdo, $id), 'insignias' => insignias($pdo, $id), 'nivel' => logros($pdo, $id)['nivel'], 'pagina' => $pagina, 'desde' => substr((string)$c['creado'], 0, 7),
   'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'portada' => $portada, 'sesiones' => $sesiones, 'favoritos' => $favoritos,
   'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => $sesiones && !empty($d['disponible']),
-  'spots' => $spots, 'fotos' => $fotos, 'vacio' => !$hay && !$favoritos && !$sesiones,
+  'spots' => $spots, 'fotos' => $fotos, 'rutas' => $rutas, 'vacio' => !$hay && !$favoritos && !$sesiones,
 ]]);

@@ -76,7 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!$yo) responder(401, ['ok' => false, 'error' => 'sesion']);
     $q = $pdo->prepare("SELECT * FROM rutas_usuario WHERE cliente_id = ? AND estado <> 'borrada' ORDER BY actualizado DESC");
     $q->execute([$yo]);
-    responder(200, ['ok' => true, 'rutas' => array_map(fn($r) => $ruta_publica($r, $yo, false) + ['vistas' => $vistas($r['codigo'])], $q->fetchAll())]);
+    $ocultas = array_map('strval', (json_decode((string)($m['datos'] ?? ''), true) ?: [])['rutasOcultas'] ?? []);
+    responder(200, ['ok' => true, 'perfil' => $m['slug'] ?? '', 'rutas' => array_map(fn($r) => $ruta_publica($r, $yo, false) + ['vistas' => $vistas($r['codigo']), 'enPerfil' => !in_array($r['codigo'], $ocultas, true)], $q->fetchAll())]);
   }
   $c = $codigo_ok($_GET['c'] ?? '');
   if (!$c) responder(400, ['ok' => false, 'error' => 'datos']);
@@ -147,6 +148,18 @@ if (!$r) responder(404, ['ok' => false, 'error' => 'ruta']);
 if ($accion === 'borrar') {
   $pdo->prepare("UPDATE rutas_usuario SET estado = 'borrada', actualizado = NOW() WHERE id = ?")->execute([$r['id']]);
   responder(200, ['ok' => true]);
+}
+
+// Mostrarla o no en su perfil público (por defecto sí). Se guarda en sus datos: lista de rutas escondidas.
+if ($accion === 'perfil') {
+  $q = $pdo->prepare('SELECT datos FROM clientes WHERE id = ?');
+  $q->execute([$yo]);
+  $dc = json_decode((string)$q->fetchColumn(), true) ?: [];
+  $ocultas = array_values(array_diff(array_map('strval', $dc['rutasOcultas'] ?? []), [$r['codigo']]));
+  if (empty($d['mostrar'])) $ocultas[] = $r['codigo'];
+  $dc['rutasOcultas'] = $ocultas;
+  $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($dc, JSON_UNESCAPED_UNICODE), $yo]);
+  responder(200, ['ok' => true, 'enPerfil' => !in_array($r['codigo'], $ocultas, true)]);
 }
 
 if ($accion === 'oficializar') {

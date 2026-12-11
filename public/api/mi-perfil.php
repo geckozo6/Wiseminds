@@ -2,6 +2,7 @@
 // Perfil de comunidad de quien tiene sesión: nombre, presentación, firma en sus fotos y sus ligas (que se verifican).
 // POST accion=guardar | agregar_liga (tipo, valor) | quitar_liga (id) | verificar_liga (id)
 declare(strict_types=1);
+const SERVICIOS_INTERES = ['talleres', 'venta'];
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
 header('Cache-Control: private, no-store');
@@ -22,7 +23,7 @@ $estado = function () use ($pdo, $id, $slug): array {
     'portada' => (int)($d['portada'] ?? 0), 'mirada' => array_values(array_intersect(array_map('intval', $d['mirada'] ?? []), array_column($misFotos, 'id'))), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
     'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => !empty($d['disponible']), 'oculto' => !empty($d['oculto']),
     'firma' => !empty($d['firma']), 'textoFirma' => firma_de(['firma' => true], (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], $id, $pdo),
-    'ligas' => $ligas, 'visitas' => array_sum(array_column($ligas, 'clics'))];
+    'ligas' => $ligas, 'visitas' => array_sum(array_column($ligas, 'clics')), 'interes' => array_values(array_intersect($d['interes'] ?? [], SERVICIOS_INTERES))];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, $estado());
 
@@ -64,6 +65,19 @@ if ($accion === 'guardar') {
     $d['mirada'] = array_values(array_filter($pedidas, fn($x) => in_array($x, $validas, true)));
   }
   $pdo->prepare('UPDATE clientes SET datos = ?, nombre = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $nombre, $id]);
+  responder(200, $estado());
+}
+
+// «Me interesa» en un servicio que todavía no existe (talleres, venta de fotos): nos sirve para saber qué abrir primero.
+if ($accion === 'interes') {
+  $serv = (string)($_POST['servicio'] ?? '');
+  if (!in_array($serv, SERVICIOS_INTERES, true)) responder(400, ['ok' => false, 'error' => 'datos']);
+  $d = json_decode((string)$c['datos'], true) ?: [];
+  $ya = array_values(array_intersect($d['interes'] ?? [], SERVICIOS_INTERES));
+  $quiere = ($_POST['valor'] ?? '') === '1';
+  $d['interes'] = $quiere ? array_values(array_unique([...$ya, $serv])) : array_values(array_diff($ya, [$serv]));
+  $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
+  if ($quiere && !in_array($serv, $ya, true)) enviar_correo('contacto@wiseminds.mx', "Interés en {$serv}", "Un miembro de la comunidad marcó «Me interesa» en {$serv}.\n\nPerfil: " . url_base() . "/fotografos/comunidad/{$slug}/");
   responder(200, $estado());
 }
 

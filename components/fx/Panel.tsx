@@ -10,7 +10,7 @@ import MiNivel from "./MiNivel";
 import { IR_NOVEDADES, Novedades } from "./Avisos";
 import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
-import TuSitio from "./TuSitio";
+import ResumenCuenta from "./ResumenCuenta";
 
 type Perfil = Record<string, string>;
 type Foto = { id: number; album: number | null; url: string; mini: string; portada: boolean; ancho: number; alto: number };
@@ -100,53 +100,12 @@ function Entrar({ aviso }: { aviso: string }) {
   );
 }
 
-const estados: Record<string, string> = {
-  nuevo: "En revisión", contactado: "En revisión", pago: "Configurando", configurando: "Configurando",
-  publicado: "Publicada", activo: "Activo", cancelado: "Cancelado",
-};
-
-// Lo que tiene la persona: su membresía (siempre) y lo que activó encima, con el siguiente paso de cada cosa.
-function Membresia({ yo }: { yo: Yo }) {
-  const f = yo.servicios?.fotografos;
-  const l = yo.servicios?.locaciones;
-  const vivo = (x?: Servicio) => x && x.estado !== "cancelado";
-  return (
-    <section className="fx-membresia" aria-label="Tu membresía">
-      <div className="fx-memb fx-memb-base is-on">
-        <span className="fx-memb-t">Tu membresía · Comunidad</span>
-        <b>Miembro ✓</b>
-        <span className="fx-muted fx-small">Tus spots, tus fotos con tu crédito y tus redes verificadas.</span>
-      </div>
-      <p className="fx-memb-extra">Complementos</p>
-      <div className={`fx-memb${vivo(f) ? " is-on" : ""}`}>
-        <span className="fx-memb-t">+ Mi página</span>
-        {vivo(f) ? <>
-          <b>{estados[f!.estado] ?? f!.estado}</b>
-          <span className="fx-muted fx-small">{yo.panel ? "Edítala en las pestañas de abajo." : "Te contactamos para el pago; aquí se habilita tu panel."}</span>
-        </> : <>
-          <b>Sin activar</b>
-          <Link href="/fotografos/empezar/" className="fx-small">Arma tu sitio con dominio y reservas →</Link>
-        </>}
-      </div>
-      <div className={`fx-memb${vivo(l) ? " is-on" : ""}`}>
-        <span className="fx-memb-t">+ Mi espacio en renta</span>
-        {vivo(l) ? <>
-          <b>{estados[l!.estado] ?? l!.estado}{l!.nombre && <span className="fx-muted"> · {l!.nombre}</span>}</b>
-          <span className="fx-muted fx-small">Las solicitudes de reserva te llegan por correo.</span>
-        </> : <>
-          <b>Sin activar</b>
-          <Link href="/fotografos/publicar-locacion/" className="fx-small">Renta tu espacio por hora →</Link>
-        </>}
-      </div>
-    </section>
-  );
-}
-
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
   // La campanita lleva a #novedades: abre la pestaña de nivel, donde está la lista completa.
   const porHash = typeof location !== "undefined" && location.hash === "#novedades" ? "nivel" : null;
-  const [tab, setTabE] = useState<Tab>(porHash ?? (inicial === "rutas" || inicial === "spots" || inicial === "miperfil" || inicial === "nivel" ? inicial : !yo.panel ? "spots" : inicial ?? "resumen"));
+  const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel"];
+  const [tab, setTabE] = useState<Tab>(porHash ?? (inicial && (yo.panel || libres.includes(inicial)) ? inicial : "resumen"));
   // La pestaña queda en la URL (?tab=) para volver a ella al recargar o con «atrás».
   useEffect(() => {
     const ir = () => setTabE("nivel");
@@ -158,7 +117,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
     ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
-    : [["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["miperfil", "Perfil y redes"]];
+    : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -171,7 +130,6 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button className="fx-btn fx-btn-ghost" onClick={salir}>Salir</button>
         </div>
       </div>
-      <Membresia yo={yo} />
       {/* Arriba solo lo nuevo (si hay); la lista completa y el nivel viven en su pestaña, para llegar rápido al menú. */}
       {tab !== "nivel" && <Novedades soloNuevos alVerTodo={() => setTab("nivel")} />}
       <div className="fx-tabs fx-tabs-panel" role="tablist">
@@ -179,9 +137,10 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
-      {tab === "nivel" && <><Novedades /><MiNivel /></>}
+      {tab === "nivel" && <><MiNivel /><Novedades /></>}
       {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
+      {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} venta={yo.perfil.venta === "si"} ir={setTab} />}
       {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
       {tab === "reservas" && <Reservas />}
       {tab === "miperfil" && <MiPerfil />}
@@ -189,7 +148,6 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
       {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
       {tab === "impresiones" && <Impresiones yo={yo} setYo={setYo} />}
-      {!yo.servicios?.fotografos && <TuSitio />}
     </div>
   );
 }

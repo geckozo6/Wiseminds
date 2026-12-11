@@ -7,14 +7,22 @@ import { estadosRuta, urlRutaU, type RutaU } from "@/lib/rutasUsuario";
 
 export default function MisRutas() {
   const [rutas, setRutas] = useState<RutaU[] | null>(null);
+  const [perfil, setPerfil] = useState("");
   const [borrador, setBorrador] = useState<{ clave: string; titulo: string; n: number } | null>(null);
   useEffect(() => {
-    fetch("/api/rutas-usuario.php?mias=1", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setRutas(j.ok ? j.rutas : [])).catch(() => setRutas([]));
+    fetch("/api/rutas-usuario.php?mias=1", { credentials: "same-origin" }).then((r) => r.json()).then((j) => { setRutas(j.ok ? j.rutas : []); setPerfil(j.perfil ?? ""); }).catch(() => setRutas([]));
     try {
       const b = JSON.parse(localStorage.getItem("fx-ruta-borrador") ?? "null");
       if (b?.datos?.paradas?.length) setBorrador({ clave: b.clave ?? "", titulo: b.datos.titulo, n: b.datos.paradas.length });
     } catch { /* nada */ }
   }, []);
+  // Todas salen en tu perfil público (oficiales o no); aquí escondes las que no quieras mostrar.
+  const enPerfil = async (r: RutaU, mostrar: boolean) => {
+    setRutas((xs) => xs && xs.map((x) => (x.codigo === r.codigo ? { ...x, enPerfil: mostrar } : x)));
+    const f = new FormData(); f.append("accion", "perfil"); f.append("codigo", r.codigo); f.append("mostrar", mostrar ? "1" : "");
+    const ok = await fetch("/api/rutas-usuario.php", { method: "POST", body: f, credentials: "same-origin" }).then((x) => x.ok).catch(() => false);
+    if (!ok) { alert("No se pudo cambiar."); setRutas((xs) => xs && xs.map((x) => (x.codigo === r.codigo ? { ...x, enPerfil: !mostrar } : x))); }
+  };
   return (
     <section className="fx-mr">
       <div className="fx-mr-cabeza">
@@ -32,6 +40,7 @@ export default function MisRutas() {
                 <Link href={urlRutaU(r.codigo)}><b>{r.titulo}</b></Link>
                 <small className="fx-muted">{r.n} paradas · {estadosRuta[r.estado]} · actualizada {r.actualizado}</small>
                 {r.motivo && r.estado === "link" && <small>Para ser oficial le falta: {r.motivo}</small>}
+                <label className="fx-check fx-small"><input type="checkbox" checked={r.enPerfil !== false} onChange={(e) => enPerfil(r, e.target.checked)} /> Mostrarla en {perfil ? <Link href={`/fotografos/comunidad/${perfil}/`}>mi perfil</Link> : "mi perfil"}</label>
               </div>
               <span className="fx-mr-vistas"><b>{r.vistas?.total ?? 0}</b> vistas<small className="fx-muted">{r.vistas?.d30 ?? 0} en 30 días</small></span>
               <span className="fx-mr-acciones"><CompartirRutaU ruta={r} clase="fx-btn fx-btn-ghost fx-compartir-btn" /><Link href={urlRutaU(r.codigo)} className="fx-link-sutil">Ver</Link><Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-link-sutil">Editar</Link></span>
