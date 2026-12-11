@@ -120,7 +120,7 @@ if (!empty($parada['spot'])) {
     case 'aprobar':
       // Publica una foto pendiente, o regresa una que se acaba de ocultar (deshacer).
       $deEste();
-      $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada' WHERE id = ?")->execute([$fid]);
+      foto_publicada($pdo, $fid, isset($yo['cliente_id']) ? (int)$yo['cliente_id'] : null);
       registrar_accion($pdo, $yo, 'Foto: publicó', "foto $fid de $donde");
       break;
     case 'ocultar':

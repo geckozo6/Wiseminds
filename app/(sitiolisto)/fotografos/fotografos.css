@@ -623,7 +623,23 @@ label.fx-check { display: flex !important; gap: 10px; align-items: flex-start; c
 .fx-subida .fx-h3 { color: #8fd3b0; }
 @media (max-width: 560px) { .fx-subida { grid-template-columns: 1fr; } }
 .fx-pendientes { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--sl-accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--sl-accent) 45%, transparent); font-size: .9rem; }
-.fx-pendientes img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; vertical-align: middle; margin-left: 6px; }
+.fx-pendientes p { margin: 0 0 8px; }
+.fx-pendientes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.fx-pendientes li { display: grid; grid-template-columns: 56px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; }
+.fx-pendientes li img { grid-row: span 2; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.fx-pendientes .fx-link { justify-self: start; font-size: .85rem; }
+.fx-subida .fx-pendientes { margin: 10px 0 14px; }
+/* Qué sigue después de subir: recibida → en revisión → publicada */
+.fx-pasos { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; counter-reset: paso; }
+.fx-pasos li { flex: 1 1 120px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--sl-line, rgba(255,255,255,.15)); font-size: .85rem; opacity: .6; }
+.fx-pasos li b { display: block; }
+.fx-pasos li span { font-size: .78rem; }
+.fx-pasos li.is-hecho { opacity: 1; border-color: #2f7a5b; }
+.fx-pasos li.is-hecho b::before { content: "✓ "; color: #8fd3b0; }
+.fx-pasos li.is-ahora { opacity: 1; border-color: var(--sl-accent); }
+.fx-pasos li.is-ahora b::before { content: "● "; color: var(--sl-accent); }
+.fx-avance { height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+.fx-avance span { display: block; height: 100%; background: var(--sl-accent); transition: width .2s; }
 .fx-error-subir { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #b3473a 20%, transparent); border: 1px solid #b3473a; font-size: .9rem; }
 .fx-pasos-spot { display: grid; gap: 12px; padding-left: 20px; margin: 0; color: var(--sl-muted); }
 .fx-pasos-spot b { color: var(--sl-ink); font-weight: 500; }

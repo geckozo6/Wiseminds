@@ -381,6 +381,10 @@ function migrar(PDO $pdo): void {
   if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'huella'")->fetch()) {
     $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN huella CHAR(64) NULL, ADD KEY huella (spot_id, huella)");
   }
+  // v28 (también): cuándo se revisó cada foto, para decir con datos cuánto tarda la revisión.
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'revisada'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN revisada DATETIME NULL");
+  }
   // v28: la portada de una ruta puede ser una foto de uno de sus spots, por referencia (spot_foto_id) y no copia.
   // Las portadas que se eligieron como copia (byte por byte iguales a una foto de spot de la ruta) pasan a referencia.
   if (!$pdo->query("SHOW COLUMNS FROM ruta_fotos LIKE 'spot_foto_id'")->fetch()) {
@@ -424,6 +428,30 @@ function unificar_persona(PDO $pdo, string $correo): void {
     foreach (['bio', 'firma'] as $k) if (empty($dp[$k]) && !empty($dr[$k])) $dp[$k] = $dr[$k];
   }
   $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($dp, JSON_UNESCAPED_UNICODE), $pid]);
+}
+
+// Publica una foto de spot. Si estaba en revisión: anota cuándo se revisó y le avisa por correo a quien la subió
+// (salvo que la apruebe la misma persona o que el spot aún no esté publicado: ese aviso lo manda la aprobación del spot).
+function foto_publicada(PDO $pdo, int $foto, ?int $quien = null): void {
+  $q = $pdo->prepare('SELECT f.estado, f.cliente_id, s.nombre, s.slug, s.estado AS spot_estado, c.correo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id
+    LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.id = ?');
+  $q->execute([$foto]);
+  $f = $q->fetch();
+  if (!$f) return;
+  $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada', revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([$foto]);
+  if ($f['estado'] !== 'pendiente' || !$f['correo'] || $f['spot_estado'] !== 'publicado' || ($quien && (int)$f['cliente_id'] === $quien)) return;
+  evento($pdo, (int)$f['cliente_id'], 'spot_foto_publicada', (string)$f['nombre']);
+  enviar_correo((string)$f['correo'], 'Tu foto ya está publicada', "Hola:\n\nTu foto de «{$f['nombre']}» ya está publicada en Hora Dorada, con tu nombre:\n\n"
+    . url_base() . "/fotografos/spots/{$f['slug']}/\n\nCompártela: cada visita que llegue por tu liga cuenta para tu siguiente insignia.\n\nHora Dorada", 'contacto@wiseminds.mx');
+}
+
+// Cuánto tarda la revisión de una foto, con las últimas 30 revisadas (si hay menos de 5, una promesa prudente).
+function tiempo_revision(PDO $pdo): string {
+  $h = $pdo->query("SELECT TIMESTAMPDIFF(MINUTE, creado, revisada) / 60 FROM spot_fotos WHERE revisada IS NOT NULL AND revisada >= creado ORDER BY revisada DESC LIMIT 30")->fetchAll(PDO::FETCH_COLUMN);
+  if (count($h) < 5) return 'menos de 48 horas';
+  sort($h);
+  $p = (float)$h[(int)floor(count($h) * 0.8)]; // 8 de cada 10 se revisan en este tiempo o menos
+  return $p <= 3 ? 'unas horas' : ($p <= 12 ? 'menos de 12 horas' : ($p <= 24 ? 'menos de un día' : ($p <= 48 ? 'menos de 48 horas' : 'unos días')));
 }
 
 function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): void {

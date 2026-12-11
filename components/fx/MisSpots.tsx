@@ -13,7 +13,7 @@ const etiqueta: Record<string, string> = { pendiente: "En revisión", publicado:
 const MAX = 6; // fotos por persona en cada spot (igual que el servidor)
 
 type MiFoto = { id: number; spotId: number; mini: string; url: string; encuadre: string | null; estado: string; spot: string; slug: string };
-type Datos = { spots: Spot[]; fotos: MiFoto[] };
+type Datos = { spots: Spot[]; fotos: MiFoto[]; revision?: string };
 
 async function mandar(campos: Record<string, string | Blob>): Promise<{ ok: boolean; j: (Datos & { error?: string }) | null }> {
   const f = new FormData();
@@ -97,6 +97,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
       )}
       <Guardados />
       <h3 className="fx-h4">Tus fotos ({datos.fotos.length})</h3>
+      {datos.fotos.some((f) => f.estado === "pendiente") && <p className="fx-pendientes">Las fotos <b>en revisión</b> normalmente se revisan en {datos.revision ?? "menos de 48 horas"} y te avisamos por correo cuando se publiquen. Mientras, puedes ajustar su miniatura o borrarlas.</p>}
       <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
       {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
         [...grupos.entries()].map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)

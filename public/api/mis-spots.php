@@ -23,7 +23,7 @@ $mios = function () use ($pdo, $id): array {
   $fotos = array_map(fn($f) => ['id' => (int)$f['id'], 'spotId' => (int)$f['spot_id'], 'mini' => mini_spot($f['archivo'], $f['encuadre']),
     'url' => '/api/spot-foto.php?f=' . $f['archivo'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'encuadre' => $f['encuadre'], 'estado' => $f['estado'],
     'spot' => $f['nombre'], 'slug' => $f['spot_estado'] === 'publicado' ? $f['slug'] : ''], $q->fetchAll());
-  return ['spots' => $spots, 'fotos' => $fotos];
+  return ['spots' => $spots, 'fotos' => $fotos, 'revision' => tiempo_revision($pdo)];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $mios());
 

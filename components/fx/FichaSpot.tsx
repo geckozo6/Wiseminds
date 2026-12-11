@@ -26,7 +26,7 @@ export default function FichaSpot() {
   const [sesion, setSesion] = useState(false);
   const [grande, setGrande] = useState<number | null>(null);
   // Lo que es de quien ve: si agregó el spot o tiene fotos publicadas aquí (cambia la frase de la imagen para compartir).
-  const [mio, setMio] = useState<{ spots: number[]; fotos: { spotId: number; url: string; estado: string }[] }>({ spots: [], fotos: [] });
+  const [mio, setMio] = useState<{ spots: number[]; fotos: MiFoto[]; revision?: string }>({ spots: [], fotos: [] });
   const cargar = async (slug: string) => {
     const r = await fetch(`/api/spots.php?s=${encodeURIComponent(slug)}`).catch(() => null);
     const j = r?.ok ? await r.json() : null;
@@ -42,7 +42,7 @@ export default function FichaSpot() {
     fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => {
       setSesion(r.ok);
       if (r.ok) fetch("/api/mis-spots.php", { credentials: "same-origin" }).then((x) => x.json())
-        .then((j) => j.ok && setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos ?? [] })).catch(() => {});
+        .then((j) => j.ok && setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos ?? [], revision: j.revision })).catch(() => {});
     }).catch(() => {});
   }, []);
 
@@ -104,7 +104,7 @@ export default function FichaSpot() {
               {conPagina && <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>}
             </div>
           )}
-          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} pendientes={mio.fotos.filter((f) => f.spotId === s.id && f.estado === "pendiente")} alSubir={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos }); }} /></div>
+          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} revision={mio.revision ?? "menos de 48 horas"} pendientes={mio.fotos.filter((f) => f.spotId === s.id && f.estado === "pendiente")} alSubir={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos, revision: j.revision }); }} /></div>
         </div>
         <aside className="fx-spot-lado">
           {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
@@ -126,7 +126,7 @@ export default function FichaSpot() {
 }
 
 // Frase según lo que la persona hizo aquí: lo agregó ella, tiene fotos suyas publicadas o solo lo quiere compartir.
-function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio: { spots: number[]; fotos: { spotId: number; url: string; estado: string }[] }; lugar: string }) {
+function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio: { spots: number[]; fotos: MiFoto[] }; lugar: string }) {
   const mias = mio.fotos.filter((f) => f.spotId === s.id && f.estado === "publicada");
   const agrego = mio.spots.includes(s.id);
   const frase = agrego ? "Agregué este spot" : mias.length ? (mias.length === 1 ? "Mi foto en" : "Mis fotos en") : "Spot para fotografiar";
@@ -136,8 +136,66 @@ function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio
     geo={s.lat !== null ? { lat: s.lat, lng: s.lng!, entidad: s.entidad } : undefined} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
 }
 
-type MiFoto = { spotId: number; url: string; mini?: string; estado: string };
-function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: boolean; pendientes: MiFoto[]; alSubir: (j: { spots?: { id: number }[]; fotos?: MiFoto[] }) => void }) {
+type MiFoto = { id: number; spotId: number; url: string; mini?: string; encuadre?: string | null; estado: string };
+type RespMio = { spots?: { id: number }[]; fotos?: MiFoto[]; revision?: string };
+
+// Lo que pasa con una foto después de subirla: así nadie se queda con la duda de si llegó ni cuánto falta.
+function Pasos({ revision }: { revision: string }) {
+  return (
+    <ol className="fx-pasos" aria-label="Qué sigue">
+      <li className="is-hecho"><b>Recibida</b></li>
+      <li className="is-ahora"><b>En revisión</b><span>normalmente {revision}</span></li>
+      <li><b>Publicada</b><span>te avisamos por correo</span></li>
+    </ol>
+  );
+}
+
+// Sus fotos de este spot que esperan revisión: las puede reencuadrar o quitar ahí mismo, sin ir al panel.
+function MisPendientes({ fotos, alCambiar }: { fotos: MiFoto[]; alCambiar: (j: RespMio) => void }) {
+  const [ajustar, setAjustar] = useState<MiFoto | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState("");
+  const mandar = async (datos: Record<string, string>) => {
+    setOcupado(true); setMsg("");
+    const f = new FormData();
+    Object.entries(datos).forEach(([k, v]) => f.append(k, v));
+    const j = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).then((r) => r.json()).catch(() => null);
+    setOcupado(false);
+    if (j?.ok) alCambiar(j); else setMsg("No se pudo guardar. Intenta de nuevo.");
+  };
+  if (!fotos.length) return null;
+  return (
+    <div className="fx-pendientes">
+      <p>Tienes {fotos.length} foto{fotos.length > 1 ? "s" : ""} de este spot <b>en revisión</b>. Mientras tanto puedes ajustarla{fotos.length > 1 ? "s" : ""} o quitarla{fotos.length > 1 ? "s" : ""}:</p>
+      <ul>
+        {fotos.map((f) => (
+          <li key={f.id}>
+            <img src={f.mini || f.url} alt="" />
+            <button type="button" className="fx-link" disabled={ocupado} onClick={() => setAjustar(f)}>Encuadre</button>
+            <button type="button" className="fx-link" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto? Se borra y ya no se revisa.") && mandar({ accion: "borrar_foto", id: String(f.id) })}>Quitar</button>
+          </li>
+        ))}
+      </ul>
+      {msg && <p role="alert" className="fx-error-subir">{msg}</p>}
+      {ajustar && <Encuadre src={ajustar.url} inicial={ajustar.encuadre} alCancelar={() => setAjustar(null)}
+        alListo={({ encuadre }) => { const id = ajustar.id; setAjustar(null); mandar({ accion: "encuadre", id: String(id), encuadre: encuadre ?? "" }); }} />}
+    </div>
+  );
+}
+
+// Sube con avance visible (en el celular, con datos móviles, una foto puede tardar).
+function enviarConAvance(url: string, datos: FormData, avance: (p: number) => void): Promise<RespMio & { ok?: boolean; error?: string } | null> {
+  return new Promise((ok) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url); x.withCredentials = true;
+    x.upload.onprogress = (e) => e.lengthComputable && avance(Math.round((e.loaded / e.total) * 100));
+    x.onload = () => { try { ok(JSON.parse(x.responseText)); } catch { ok(null); } };
+    x.onerror = () => ok(null);
+    x.send(datos);
+  });
+}
+
+function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot; sesion: boolean; pendientes: MiFoto[]; revision: string; alSubir: (j: RespMio) => void }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState({ url: "", encuadre: null as string | null, vista: "" });
   const [ajustando, setAjustando] = useState(false);
@@ -145,6 +203,7 @@ function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: 
   const [msg, setMsg] = useState("");
   const [subiendo, setSubiendo] = useState(false);
   const [lista, setLista] = useState(""); // miniatura de la que se acaba de subir: confirma que sí llegó
+  const [avance, setAvance] = useState(0);
   const elegir = (a?: File) => {
     if (previa.url) URL.revokeObjectURL(previa.url);
     setArchivo(a ?? null); setMsg("");
@@ -154,17 +213,16 @@ function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: 
   const subir = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!archivo || subiendo) return;
-    setSubiendo(true); setMsg("");
+    setSubiendo(true); setMsg(""); setAvance(0);
     const f = new FormData();
     f.append("accion", "foto"); f.append("spot", String(spot.id)); f.append("derechos", derechos ? "1" : "0");
     f.append("huella", await huella(archivo));
     f.append("foto", await reducir(archivo, 2000).catch(() => archivo), "foto.jpg");
     if (previa.encuadre) f.append("encuadre", previa.encuadre);
-    const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
-    const j = r ? await r.json().catch(() => null) : null;
+    const j = await enviarConAvance("/api/mis-spots.php", f, setAvance);
     setSubiendo(false);
     if (j?.ok) { setLista(previa.vista || previa.url); setArchivo(null); setPrevia({ url: "", encuadre: null, vista: "" }); alSubir(j); }
-    else setMsg(errSpot[j?.error] ?? "No se pudo subir. Intenta de nuevo.");
+    else setMsg(errSpot[j?.error ?? ""] ?? "No se pudo subir. Intenta de nuevo.");
   };
   // Recién subida: confirmación grande, con la foto y su estado, en lugar del formulario (así no se vuelve a mandar por error).
   if (lista) return (
@@ -172,8 +230,9 @@ function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: 
       <img src={lista} alt="" />
       <div>
         <h2 className="fx-h3">✓ Tu foto ya se subió</h2>
-        <p>Está <b>esperando revisión</b>. En cuanto la aprobemos aparece en este spot con tu nombre; no hace falta subirla otra vez.</p>
-        {pendientes.length > 0 && <p className="fx-muted fx-small">Tienes {pendientes.length} foto{pendientes.length > 1 ? "s" : ""} de este spot esperando revisión. Las ves (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>}
+        <p>Llegó bien; no hace falta subirla otra vez. En cuanto la aprobemos sale en este spot con tu nombre.</p>
+        <Pasos revision={revision} />
+        <MisPendientes fotos={pendientes} alCambiar={alSubir} />
         <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { URL.revokeObjectURL(lista); setLista(""); }}>Subir otra foto distinta</button>
       </div>
     </div>
@@ -181,7 +240,7 @@ function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: 
   return (
     <form className="fx-subir-spot" onSubmit={subir}>
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
-      {pendientes.length > 0 && <p className="fx-pendientes">Ya tienes {pendientes.length} foto{pendientes.length > 1 ? "s" : ""} de este spot <b>esperando revisión</b>: {pendientes.map((f, i) => <img key={i} src={f.mini || f.url} alt="" />)}</p>}
+      <MisPendientes fotos={pendientes} alCambiar={alSubir} />
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => elegir(f[0])} />
       {previa.url && (
         <ul className="fx-previas">
@@ -198,7 +257,9 @@ function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: 
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
         <TusDerechos />
       {msg && <p role="alert" className="fx-error-subir">{msg}</p>}
-      <button className="fx-btn fx-btn-accent" disabled={!archivo || subiendo}>{subiendo ? "Subiendo…" : "Subir foto"}</button>
+      {subiendo && <div className="fx-avance" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100} aria-label="Subiendo"><span style={{ width: `${avance}%` }} /></div>}
+      <button className="fx-btn fx-btn-accent" disabled={!archivo || subiendo}>{subiendo ? (avance < 100 ? `Subiendo… ${avance}%` : "Guardando…") : "Subir foto"}</button>
+      <p className="fx-muted fx-small">La revisamos en {revision} y te avisamos por correo cuando se publique.</p>
       <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
     </form>
   );

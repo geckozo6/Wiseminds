@@ -131,7 +131,7 @@ if ($accion === 'editar') {
   $estado = ['aprobar' => 'publicado', 'rechazar' => 'rechazado', 'ocultar' => 'oculto'][$accion];
   $motivo = mb_substr(trim((string)($d['motivo'] ?? '')), 0, 1000);
   $pdo->prepare('UPDATE spots SET estado = ?, motivo = ? WHERE id = ?')->execute([$estado, $motivo ?: null, $s['id']]);
-  if ($accion === 'aprobar') $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada' WHERE spot_id = ? AND estado = 'pendiente' AND cliente_id <=> ?")->execute([$s['id'], $s['cliente_id']]);
+  if ($accion === 'aprobar') $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada', revisada = COALESCE(revisada, NOW()) WHERE spot_id = ? AND estado = 'pendiente' AND cliente_id <=> ?")->execute([$s['id'], $s['cliente_id']]);
   if ($s['correo'] && $s['estado'] === 'pendiente' && $accion !== 'ocultar') {
     $txt = $accion === 'aprobar'
       ? "Tu spot «{$s['nombre']}» ya está en el mapa de Hora Dorada:\n\n" . url_base() . "/fotografos/spots/{$s['slug']}/\n\nGracias por compartirlo."
@@ -154,7 +154,8 @@ if ($accion === 'editar') {
   registrar_accion($pdo, $yo, $ocultar ? 'Spot: ocultó (lo pidió su autor)' : 'Spot: negó solicitud de borrado', "«{$s['nombre']}»");
 } elseif ($accion === 'foto') {
   $estado = ($d['estado'] ?? '') === 'publicada' ? 'publicada' : 'rechazada';
-  $pdo->prepare("UPDATE spot_fotos SET estado = ?, principal = IF(? = 'rechazada', 0, principal) WHERE id = ?")->execute([$estado, $estado, (int)($d['id'] ?? 0)]);
+  if ($estado === 'publicada') foto_publicada($pdo, (int)($d['id'] ?? 0), isset($yo['cliente_id']) ? (int)$yo['cliente_id'] : null);
+  else $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0, revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([(int)($d['id'] ?? 0)]);
   registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0));
 } elseif ($accion === 'principal') {
   // La foto que sale primero en el mapa, en la ficha del spot y en las rutas que lo usan.
