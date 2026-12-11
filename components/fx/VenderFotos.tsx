@@ -44,12 +44,12 @@ const tamano = (cm: number) => (cm >= 90 ? "para una pared grande" : cm >= 60 ? 
 export default function VenderFotos() {
   const [d, setD] = useState<Datos | null>(null);
   const [estado, setEstado] = useState("");
-  const [muestra, setMuestra] = useState("");
+  const [mias, setMias] = useState<string[]>([]);
   const cargar = () => fetch("/api/venta.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.ok && setD(j)).catch(() => {});
   useEffect(() => {
     cargar();
     // Para el cuadro de muestra usamos una foto tuya, si ya subiste alguna a un spot.
-    fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.misFotos?.[0]?.mini && setMuestra(j.misFotos[0].mini)).catch(() => {});
+    fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setMias((j?.misFotos ?? []).slice(0, 3).map((f: { mini: string }) => f.mini))).catch(() => {});
   }, []);
   if (!d) return <p className="fx-muted">Cargando…</p>;
   const { reglas } = d;
@@ -83,7 +83,7 @@ export default function VenderFotos() {
   const enRevision = d.fotos.filter((f) => f.estado === "revision").length;
   const paso = !d.declaracion ? 1 : !d.fotos.length ? 2 : 3;
   const cuadro = d.fotos.find((f) => f.estado !== "rechazada");
-  const img = cuadro?.mini || muestra;
+  const img = cuadro?.mini || mias[0];
   const ir = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
@@ -93,11 +93,11 @@ export default function VenderFotos() {
           <p className="fx-vt-eyebrow">Vender mis fotos · la tienda abre pronto</p>
           <h2>Tu foto, colgada en la sala de alguien.</h2>
           <p className="fx-vt-lead">Estamos armando la tienda de Hora Dorada. Subes el original una vez y quien compre elige cómo se la lleva:</p>
-          <div className="fx-vt-formas">
-            <div><b>Impresión</b><span>Para colgarla. Nosotros la mandamos imprimir y la enviamos; tú no tocas un paquete.</span></div>
-            <div><b>Archivo con licencia</b><span>Para su web, su revista o su campaña. Se descarga en alta, con tu crédito.</span></div>
-            <div className="fx-vt-ambas"><b>O las dos</b><span>El cliente decide al comprar.</span></div>
-          </div>
+          <ul className="fx-vt-formas">
+            <li><i aria-hidden="true">▣</i><span><b>Impresión</b> para colgarla. Nosotros la mandamos imprimir y la enviamos.</span></li>
+            <li><i aria-hidden="true">↓</i><span><b>Archivo con licencia</b> para su web, revista o campaña, en alta y con tu crédito.</span></li>
+            <li><i aria-hidden="true">+</i><span><b>O las dos.</b> Eso lo decide el cliente al comprar; tú no tienes que elegir nada.</span></li>
+          </ul>
           <div className="fx-vt-cta">
             <button className="fx-btn fx-btn-accent" onClick={() => ir(paso === 1 ? "vt-firma" : "vt-subir")}>{paso === 1 ? "Empezar mi catálogo" : "Subir originales"}</button>
             <span className="fx-small fx-muted">Lo que revisemos antes de abrir sale a la venta el primer día.</span>
@@ -105,7 +105,7 @@ export default function VenderFotos() {
         </div>
         <div className="fx-vt-pared" aria-hidden="true">
           <div className="fx-vt-marco"><div className="fx-vt-paspartu">{img ? <img src={img} alt="" /> : <i />}</div></div>
-          <div className="fx-vt-mueble" />
+          <div className="fx-vt-luz" />
           <span className="fx-vt-medida">{cuadro ? `Hasta ${cuadro.maxCm[0]}×${cuadro.maxCm[1]} cm` : "Así se vería en una sala"}</span>
         </div>
       </section>
@@ -141,7 +141,24 @@ export default function VenderFotos() {
               <div><h3>Tu catálogo</h3><p>{d.fotos.length ? `${enCatalogo} lista${enCatalogo === 1 ? "" : "s"} para vender · ${enRevision} en revisión` : "Aquí van a vivir tus fotos a la venta."}</p></div>
             </header>
             {d.fotos.length === 0 ? (
-              <div className="fx-vt-vacio">{[0, 1, 2].map((i) => <div key={i} className="fx-vt-print is-fantasma"><div className="fx-vt-paspartu"><i /></div><span>{i === 0 ? "Tu primera foto" : ""}</span></div>)}</div>
+              <div className="fx-vt-vacio">
+                {mias.length > 0 ? (
+                  <>
+                    <div className="fx-vt-vacio-fotos">{mias.map((m) => <div key={m} className="fx-vt-print"><div className="fx-vt-paspartu"><img src={m} alt="" loading="lazy" /></div></div>)}</div>
+                    <div className="fx-vt-vacio-txt">
+                      <b>Empieza por las que ya compartiste.</b>
+                      <p>Estas ya las ve la comunidad en tus spots. Si tienes su original en alta, son las primeras candidatas para tu catálogo.</p>
+                      <button className="fx-btn fx-btn-ghost fx-btn-chico" onClick={() => ir("vt-subir")}>Subir sus originales</button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="fx-vt-vacio-txt">
+                    <b>Tu primera foto va aquí.</b>
+                    <p>Piensa en la que te han pedido más veces, o la que tú colgarías en tu casa. Con una basta para empezar.</p>
+                    <button className="fx-btn fx-btn-ghost fx-btn-chico" onClick={() => ir("vt-subir")}>Subir mi primer original</button>
+                  </div>
+                )}
+              </div>
             ) : (
               <ul className="fx-vt-grid">
                 {d.fotos.map((f) => {

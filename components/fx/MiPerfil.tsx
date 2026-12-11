@@ -34,7 +34,9 @@ export default function MiPerfil() {
   const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
+  const [nivel, setNivel] = useState<{ n: number; nombre: string } | null>(null);
   const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, mirada: j.mirada ?? [], ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
+  useEffect(() => { fetch("/api/logros.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.nivel && setNivel(j.nivel)).catch(() => {}); }, []);
   useEffect(() => { fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j && tomar(j)).catch(() => {}); }, []);
   if (!p) return null;
 
@@ -94,6 +96,7 @@ export default function MiPerfil() {
           <div className="fx-pr-cuerpo">
             <div className="fx-pr-avatar">{p.avatar ? <img src={p.avatar} alt="" /> : <span>{(form.nombre || "?").slice(0, 1)}</span>}</div>
             <b className="fx-pr-nombre">{form.nombre || "Tu nombre"}</b>
+            {nivel && nivel.n > 1 && <span className="fx-nivel-chip fx-pr-nivel" title="Así sale en tu perfil público. Sube con spots, fotos, rutas y visitas.">Nivel {nivel.n} · {nivel.nombre}</span>}
             <small className="fx-muted">{[form.ciudad, form.entidad].filter(Boolean).join(", ") || "¿De dónde eres?"}</small>
             <p className={form.bio ? "" : "fx-pr-vacio"}>{form.bio || "Aquí va una frase sobre lo que fotografías."}</p>
             {form.sesiones.length > 0 && <div className="fx-pr-mini-chips">{form.sesiones.slice(0, 3).map((k) => <span key={k}>{(tiposSesion[k] ?? k).replace(/ \(.*\)/, "")}</span>)}{form.sesiones.length > 3 && <span>+{form.sesiones.length - 3}</span>}</div>}
