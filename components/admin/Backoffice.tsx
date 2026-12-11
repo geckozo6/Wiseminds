@@ -11,6 +11,7 @@ import VentaBo from "./VentaBo";
 import RutasBo from "./RutasBo";
 import EquipoBo from "./EquipoBo";
 import Avisos from "./Avisos";
+import HoyBo, { cargarResumen, type Resumen } from "./HoyBo";
 import { cargarYo, type Yo } from "./SelectorAutor";
 
 type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
@@ -19,6 +20,14 @@ type Detalle = { cliente: Cliente & { datos: Record<string, string>; notas: stri
 const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { credentials: "same-origin", ...init });
 const post = (ruta: string, body: unknown) => api(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const sectores: Record<string, string> = { fotografos: "Fotógrafos", locaciones: "Espacios en renta", comunidad: "Comunidad", consultorio: "Salud", legal: "Legal" };
+const CONTRATO: Record<string, string> = { fotografos: "Sitio de fotógrafo", locaciones: "Espacio en renta", comunidad: "Miembro de la comunidad", consultorio: "Sitio de consultorio", legal: "Sitio legal" };
+// Los estados internos en palabras de qué tiene el cliente y qué sigue.
+const ETIQUETA: Record<string, string> = {
+  nuevo: "Pidió info", contactado: "En plática", pago: "Pagó · falta armar su sitio", configurando: "Armando su sitio",
+  publicado: "Sitio publicado", activo: "Activo", cancelado: "Canceló",
+};
+// Un miembro de la comunidad no es un prospecto: no cuenta como «pidió info».
+const estadoDe = (c: { sector: string; estado: string }) => (c.sector === "comunidad" && c.estado === "nuevo" ? "miembro" : c.estado);
 const fecha = (s: string) => new Date(s.replace(" ", "T")).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // Quién entra decide qué ve: el admin todo; el moderador, spots, rutas y vistas (revisar, aprobar, alta, edición y ocultar).
@@ -61,35 +70,84 @@ function Entrar() {
   );
 }
 
+// El back en tres áreas, como se trabaja: atender clientes, cuidar el contenido del sitio y ver cómo va.
+// «Hoy» va primero: junta lo pendiente de las tres. Cada pestaña lleva su contador de pendientes.
 const PESTANAS = [
-  { id: "clientes", nombre: "Clientes", mod: false }, { id: "reservas", nombre: "Reservas", mod: false },
-  { id: "spots", nombre: "Spots", mod: true }, { id: "rutas", nombre: "Rutas", mod: true },
-  { id: "portada", nombre: "Portada", mod: false }, { id: "guias", nombre: "Guías", mod: false }, { id: "calendario", nombre: "Calendario", mod: false },
-  { id: "vistas", nombre: "Vistas y comunidad", mod: true }, { id: "completar", nombre: "Completar spots", mod: false }, { id: "venta", nombre: "Fotos para vender", mod: false },
-  { id: "equipo", nombre: "Equipo", mod: true },
+  { id: "hoy", nombre: "Hoy", mod: true, area: "" },
+  { id: "clientes", nombre: "Clientes", mod: false, area: "clientes" }, { id: "reservas", nombre: "Reservas", mod: false, area: "clientes" },
+  { id: "venta", nombre: "Fotos para vender", mod: false, area: "clientes" },
+  { id: "spots", nombre: "Spots", mod: true, area: "contenido" }, { id: "completar", nombre: "Completar spots", mod: false, area: "contenido" },
+  { id: "rutas", nombre: "Rutas", mod: true, area: "contenido" }, { id: "guias", nombre: "Guías", mod: false, area: "contenido" },
+  { id: "portada", nombre: "Portada", mod: false, area: "contenido" }, { id: "calendario", nombre: "Calendario", mod: false, area: "contenido" },
+  { id: "vistas", nombre: "Vistas", mod: true, area: "trafico" },
+  { id: "equipo", nombre: "Equipo y accesos", mod: true, area: "ajustes" },
 ] as const;
 type Vista = (typeof PESTANAS)[number]["id"];
+const AREAS: { id: string; nombre: string; ayuda: string }[] = [
+  { id: "clientes", nombre: "Clientes", ayuda: "Quiénes son, qué contrataron y qué piden" },
+  { id: "contenido", nombre: "Contenido del sitio", ayuda: "Lo que se publica y cómo se ve" },
+  { id: "trafico", nombre: "Tráfico", ayuda: "Qué se ve y qué jala" },
+  { id: "ajustes", nombre: "Ajustes", ayuda: "" },
+];
 
 function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
   const pestanas = PESTANAS.filter((p) => yo.rol === "admin" || p.mod);
   const [vista, setVistaE] = useState<Vista>(() => {
     const t = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tab") : null;
-    return (pestanas.find((p) => p.id === t)?.id ?? pestanas[0].id) as Vista;
+    return (pestanas.find((p) => p.id === t)?.id ?? "hoy") as Vista;
   });
-  const setVista = (v: Vista) => { setVistaE(v); const u = new URL(location.href); u.searchParams.set("tab", v); if (v !== "rutas") u.searchParams.delete("r"); history.replaceState(null, "", u); };
+  const [resumen, setResumen] = useState<Resumen | null | undefined>(undefined);
+  // Los contadores se refrescan al cambiar de pestaña (lo que atendiste deja de contar).
+  useEffect(() => { cargarResumen().then(setResumen); }, [vista]);
+  const setVista = (v: Vista) => {
+    setVistaE(v); const u = new URL(location.href); u.searchParams.set("tab", v); if (v !== "rutas") u.searchParams.delete("r"); history.replaceState(null, "", u);
+    window.scrollTo({ top: 0 });
+  };
+  const pend = (id: string) => (resumen?.pendientes ?? []).filter((p) => p.tab === id).reduce((s, p) => s + p.cuantos, 0);
+  const actual = PESTANAS.find((p) => p.id === vista)!;
+  const area = AREAS.find((a) => a.id === actual.area);
+  useEffect(() => { if (vista !== "hoy") document.title = `${actual.nombre} · Back office`; }, [vista, actual.nombre]);
+  const nombre = yo.perfil?.nombre?.split(" ")[0] ?? "";
+
   return (
-    <div className="bo">
+    <div className="bo bo-con-menu">
       <Avisos />
-      <div className="bo-top">
-        <div className="bo-vistas" role="tablist">
-          {pestanas.map((p) => <button key={p.id} role="tab" aria-selected={vista === p.id} onClick={() => setVista(p.id)}>{p.nombre}</button>)}
+      <nav className="bo-menu" aria-label="Secciones del back office">
+        <p className="bo-menu-marca">Hora Dorada<small>Back office</small></p>
+        <button type="button" className={`bo-menu-hoy${vista === "hoy" ? " is-activo" : ""}`} aria-current={vista === "hoy" ? "page" : undefined} onClick={() => setVista("hoy")}>
+          Hoy{resumen && resumen.pendientes.length > 0 && <span className="bo-menu-num">{resumen.pendientes.reduce((s, p) => s + p.cuantos, 0)}</span>}
+        </button>
+        {AREAS.map((a) => {
+          const items = pestanas.filter((p) => p.area === a.id);
+          if (!items.length) return null;
+          return (
+            <div key={a.id} className={`bo-menu-grupo${a.id === "ajustes" ? " is-ajustes" : ""}`}>
+              {a.id !== "ajustes" && <p className="bo-menu-area">{a.nombre}</p>}
+              {items.map((p) => (
+                <button key={p.id} type="button" className={vista === p.id ? "is-activo" : ""} aria-current={vista === p.id ? "page" : undefined} onClick={() => setVista(p.id)}>
+                  {p.nombre}{pend(p.id) > 0 && <span className="bo-menu-num">{pend(p.id)}</span>}
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        <div className="bo-menu-pie">
+          <a href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
+          <span title={yo.correo}>{yo.correo}<small>{yo.dueno ? "dueño" : yo.rol}</small></span>
+          <button type="button" onClick={salir}>Salir</button>
         </div>
-        <a className="sl-btn sl-btn-ghost" href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
-        <span className="sl-muted">{yo.correo} · {yo.dueno ? "dueño" : yo.rol}</span>
-        <button className="sl-btn sl-btn-ghost" onClick={salir}>Salir</button>
-      </div>
-      {vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
-        : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+      </nav>
+      <main className="bo-principal">
+        {vista !== "hoy" && (
+          <header className="bo-principal-cabeza">
+            <p className="bo-migas">{area && area.id !== "ajustes" ? <><button type="button" onClick={() => setVista("hoy")}>Hoy</button> › {area.nombre}</> : <><button type="button" onClick={() => setVista("hoy")}>Hoy</button></>}</p>
+            <h1>{actual.nombre}</h1>
+          </header>
+        )}
+        {vista === "hoy" ? <HoyBo ir={(t) => setVista(t as Vista)} nombre={nombre} resumen={resumen} />
+          : vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
+          : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+      </main>
     </div>
   );
 }
@@ -99,16 +157,16 @@ function Clientes({ estados, clientes, recargar }: { estados: string[]; clientes
   const [sector, setSector] = useState("");
   const [buscar, setBuscar] = useState("");
   const [abierto, setAbierto] = useState<number | null>(null);
-  const conteo = (e: string) => clientes.filter((c) => c.estado === e && (!sector || c.sector === sector)).length;
+  const conteo = (e: string) => clientes.filter((c) => estadoDe(c) === e && (!sector || c.sector === sector)).length;
   const lista = useMemo(() => clientes.filter((c) =>
-    (!estado || c.estado === estado) && (!sector || c.sector === sector) &&
+    (!estado || estadoDe(c) === estado) && (!sector || c.sector === sector) &&
     (!buscar || `${c.nombre} ${c.correo} ${c.ciudad}`.toLowerCase().includes(buscar.toLowerCase()))), [clientes, estado, sector, buscar]);
 
   return (
     <div>
       <div className="bo-filtros">
         <button className={!estado ? "is-on" : ""} onClick={() => setEstado("")}>Todos <b>{clientes.filter((c) => !sector || c.sector === sector).length}</b></button>
-        {estados.map((e) => <button key={e} className={estado === e ? "is-on" : ""} onClick={() => setEstado(e)}>{e} <b>{conteo(e)}</b></button>)}
+        {estados.map((e) => <button key={e} className={estado === e ? "is-on" : ""} onClick={() => setEstado(e)}>{ETIQUETA[e] ?? e} <b>{conteo(e)}</b></button>)}
       </div>
       <div className="bo-filtros">
         <select value={sector} onChange={(e) => setSector(e.target.value)}>
@@ -119,13 +177,13 @@ function Clientes({ estados, clientes, recargar }: { estados: string[]; clientes
       </div>
       <div className={`bo-cuerpo ${abierto ? "con-detalle" : ""}`}>
         <table className="bo-tabla">
-          <thead><tr><th>Nombre</th><th>Sector</th><th>Estado</th><th>Ciudad</th><th>Actualizado</th></tr></thead>
+          <thead><tr><th>Quién</th><th>Qué contrató</th><th>Dónde va</th><th>Ciudad</th><th>Último movimiento</th></tr></thead>
           <tbody>
             {lista.map((c) => (
               <tr key={c.id} className={abierto === c.id ? "is-on" : ""} onClick={() => setAbierto(c.id)}>
                 <td><b>{c.nombre || "Sin nombre"}</b>{c.listo && !["publicado", "activo"].includes(c.estado) && <span className="bo-listo">pide publicar</span>}<small>{c.correo}</small></td>
-                <td>{sectores[c.sector] ?? c.sector}</td>
-                <td><span className={`bo-estado bo-${c.estado}`}>{c.estado}</span></td>
+                <td>{CONTRATO[c.sector] ?? sectores[c.sector] ?? c.sector}</td>
+                <td><span className={`bo-estado bo-${c.sector === "comunidad" && c.estado === "nuevo" ? "activo" : c.estado}`}>{c.sector === "comunidad" && c.estado === "nuevo" ? "Miembro" : ETIQUETA[c.estado] ?? c.estado}</span></td>
                 <td>{c.ciudad ?? "—"}</td>
                 <td>{fecha(c.actualizado)}</td>
               </tr>

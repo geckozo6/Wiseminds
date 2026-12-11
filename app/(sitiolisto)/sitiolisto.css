@@ -432,3 +432,76 @@ h3 > .bo-badge:first-child { margin: 0 6px 0 0; }
 .bo-exif dt { display: inline; color: #777; margin-right: 4px; }
 .bo-exif dd { display: inline; margin: 0; }
 .bo-venta .bo-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+/* Back office: menú lateral en tres áreas (clientes, contenido, tráfico) con «Hoy» arriba */
+.bo-main:has(.bo-con-menu) { max-width: none; padding: 0; }
+.bo-con-menu { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.bo-menu { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; background: #fff; border-right: 1px solid var(--sl-line); }
+.bo-menu-marca { margin: 0 8px 14px; font-weight: 700; font-size: 1.05rem; display: grid; }
+.bo-menu-marca small { font-weight: 400; font-size: .78rem; color: var(--sl-muted); }
+.bo-menu button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: .93rem; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--sl-ink); cursor: pointer; }
+.bo-menu button:hover { background: var(--sl-soft); }
+.bo-menu button.is-activo { background: var(--sl-accent-2); color: var(--sl-accent); font-weight: 600; box-shadow: inset 3px 0 0 var(--sl-accent); }
+.bo-menu-hoy { font-weight: 600 !important; font-size: 1rem !important; }
+.bo-menu-grupo { display: grid; gap: 2px; margin-top: 14px; }
+.bo-menu-area { margin: 0 10px 4px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sl-muted); }
+.bo-menu-grupo.is-ajustes { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--sl-line); }
+.bo-menu-num { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 99px; background: #c2410c; color: #fff; font-size: .72rem; font-weight: 700; text-align: center; }
+.bo-menu-pie { display: grid; gap: 6px; margin-top: 12px; padding: 12px 10px 0; border-top: 1px solid var(--sl-line); font-size: .82rem; }
+.bo-menu-pie a { color: var(--sl-accent); font-weight: 600; }
+.bo-menu-pie span { display: grid; color: var(--sl-ink); overflow: hidden; text-overflow: ellipsis; }
+.bo-menu-pie small { color: var(--sl-muted); }
+.bo-menu-pie button { padding: 4px 0; color: var(--sl-muted); font-size: .82rem; }
+.bo-menu-pie button:hover { background: none; color: var(--sl-ink); }
+.bo-principal { min-width: 0; padding: 28px 36px 80px; max-width: 1320px; }
+.bo-principal-cabeza { margin-bottom: 18px; }
+.bo-principal-cabeza h1 { margin: 2px 0 0; font-size: 1.7rem; }
+.bo-migas { margin: 0; font-size: .82rem; color: var(--sl-muted); }
+.bo-migas button { font: inherit; padding: 0; border: 0; background: none; color: var(--sl-accent); cursor: pointer; }
+@media (max-width: 900px) {
+  .bo-con-menu { grid-template-columns: 1fr; }
+  .bo-menu { position: sticky; z-index: 20; height: auto; flex-direction: row; overflow-x: auto; gap: 6px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--sl-line); }
+  .bo-menu-marca, .bo-menu-area, .bo-menu-pie { display: none; }
+  .bo-menu-grupo { display: flex; gap: 6px; margin: 0; padding: 0 0 0 6px; border-left: 1px solid var(--sl-line); }
+  .bo-menu-grupo.is-ajustes { margin: 0; padding: 0 0 0 6px; border-top: 0; }
+  .bo-menu button { width: auto; white-space: nowrap; }
+  .bo-principal { padding: 20px 16px 60px; }
+}
+
+/* Hoy */
+.bo-hoy { display: grid; gap: 28px; }
+.bo-hoy-cabeza h1 { margin: 2px 0 6px; font-size: 2rem; }
+.bo-hoy-fecha { margin: 0; font-size: .85rem; color: var(--sl-muted); }
+.bo-hoy-fecha::first-letter { text-transform: uppercase; }
+.bo-hoy-lead { margin: 0; font-size: 1.05rem; color: var(--sl-muted); max-width: 60ch; }
+.bo-hoy-lead b { color: var(--sl-ink); }
+.bo-hoy-bloque h2 { font-size: 1.15rem; margin: 0 0 12px; }
+.bo-hoy-bloque h2 small { font-size: .8rem; font-weight: 400; color: var(--sl-muted); margin-left: 6px; }
+.bo-hoy-area { margin-bottom: 14px; }
+.bo-hoy-area h3, .bo-hoy-top h3 { margin: 0 0 6px; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sl-muted); }
+.bo-hoy-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--sl-line); border-radius: 12px; background: #fff; overflow: hidden; }
+.bo-hoy-lista li + li { border-top: 1px solid var(--sl-line); }
+.bo-hoy-lista button { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; font: inherit; text-align: left; border: 0; background: none; cursor: pointer; color: var(--sl-ink); }
+.bo-hoy-lista button:hover { background: var(--sl-accent-2); }
+.bo-hoy-lista b { font-size: 1.4rem; font-variant-numeric: tabular-nums; color: #c2410c; }
+.bo-hoy-lista i { font-style: normal; font-size: .85rem; font-weight: 600; color: var(--sl-accent); }
+.bo-hoy-vacio { margin: 0; padding: 16px; border-radius: 12px; background: #e6f5f2; color: #0c6b61; }
+.bo-hoy-vacio button { font: inherit; padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.bo-hoy-numeros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.bo-hoy-numeros button { display: grid; gap: 4px; width: 100%; height: 100%; padding: 14px 16px; font: inherit; text-align: left; border: 1px solid var(--sl-line); border-radius: 12px; background: #fff; cursor: pointer; color: var(--sl-ink); }
+.bo-hoy-numeros button:hover { border-color: var(--sl-accent); }
+.bo-hoy-numeros span { font-size: .85rem; color: var(--sl-muted); }
+.bo-hoy-numeros b { font-size: 1.8rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.bo-hoy-delta { font-size: .78rem; color: var(--sl-muted); }
+.bo-hoy-delta.is-sube { color: #15803d; }
+.bo-hoy-delta.is-baja { color: #b91c1c; }
+.bo-hoy-top { margin-top: 16px; max-width: 520px; }
+.bo-hoy-top ol { margin: 0; padding: 0 0 0 20px; display: grid; gap: 4px; }
+.bo-hoy-top li { display: list-item; }
+.bo-hoy-top li span { float: right; color: var(--sl-muted); font-variant-numeric: tabular-nums; }
+.bo-hoy-top a { color: var(--sl-ink); }
+@media (max-width: 600px) {
+  .bo-hoy-lista button { grid-template-columns: 34px minmax(0, 1fr) auto; padding: 12px; }
+  .bo-hoy-numeros { grid-template-columns: 1fr 1fr; }
+  .bo-hoy-numeros b { font-size: 1.5rem; }
+}
