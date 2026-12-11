@@ -54,6 +54,18 @@ export default function RutasBo({ yo }: { yo: Yo }) {
     setRutas(n);
     accion({ accion: "orden", ids: n.map((r) => r.id) });
   };
+  // Arrastrar la fila por su asa (⠿) para ordenar; se guarda al soltar. Mismo patrón que las paradas del editor.
+  const desde = useRef<number | null>(null);
+  const [arrastra, setArrastra] = useState<number | null>(null);
+  const [sobre, setSobre] = useState<number | null>(null);
+  const finArrastre = () => { desde.current = null; setArrastra(null); setSobre(null); };
+  const soltarEn = (i: number) => {
+    const a = desde.current;
+    if (!rutas || a === null || a === i) return;
+    const n = [...rutas]; const [x] = n.splice(a, 1); n.splice(i, 0, x);
+    setRutas(n);
+    accion({ accion: "orden", ids: n.map((r) => r.id) });
+  };
 
   if (!rutas) return <p className="sl-muted">Cargando…</p>;
   if (editar) return <Editor key={editar === "nueva" ? "nueva" : `${editar.id}-${vuelta}`} yo={yo} ruta={editar === "nueva" ? null : editar}
@@ -69,8 +81,14 @@ export default function RutasBo({ yo }: { yo: Yo }) {
         <thead><tr><th>Orden</th><th>Ruta</th><th>Paradas</th><th>Fotos</th><th>Vistas 30 d</th><th>Firma</th><th>Estado</th><th /></tr></thead>
         <tbody>
           {rutas.map((r, i) => (
-            <tr key={r.id} title="Clic para editar" onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, select, input")) setEditar(r); }}>
+            <tr key={r.id} title="Clic para editar" className={`${arrastra === i ? "is-arrastra" : ""}${sobre === i && arrastra !== null && arrastra !== i ? " is-sobre" : ""}`}
+              onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, select, input, .bo-asa")) setEditar(r); }}
+              onDragOver={(e) => { if (desde.current !== null) { e.preventDefault(); if (sobre !== i) setSobre(i); } }}
+              onDrop={(e) => { if (desde.current !== null) { e.preventDefault(); soltarEn(i); finArrastre(); } }}>
               <td className="bo-orden">
+                <span className="bo-asa" draggable title="Arrastra para cambiar el orden" aria-hidden="true"
+                  onDragStart={(e) => { desde.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const tr = e.currentTarget.closest("tr"); if (tr) e.dataTransfer.setDragImage(tr, 20, 20); setTimeout(() => setArrastra(i), 0); }}
+                  onDragEnd={finArrastre}>⠿</span>
                 <button disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir">↑</button>
                 <button disabled={i === rutas.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar">↓</button>
               </td>
