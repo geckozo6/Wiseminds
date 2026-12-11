@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { coordsDeLiga } from "@/lib/coordsGoogle";
 import { luces } from "@/lib/spots";
 import ImgEncuadre from "@/components/fx/ImgEncuadre";
+import { relleno } from "@/components/fx/Encuadre";
 import Encuadre from "@/components/fx/Encuadre";
 import { medir, type Momento, type ParadaCurada, type RutaCurada } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
@@ -304,10 +305,10 @@ function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { r
   const ver = foto?.url;
   return (
     <div className="bo-rf">
-      {ver ? <span className="bo-rf-marco"><ImgEncuadre src={ver} alt="" encuadre={foto?.encuadre} /></span> : <span className="bo-rf-vacia" />}
+      {ver ? <span className="bo-rf-marco"><ImgEncuadre src={ver} alt="" encuadre={parada === "" && relleno(foto?.encuadre) ? null : foto?.encuadre} /></span> : <span className="bo-rf-vacia" />}
       <small className="sl-muted">{foto ? `Foto: ${foto.credito}` : "Sin foto"}{estado && ` · ${estado}`}</small>
       {ver && <button type="button" className="bo-link bo-rf-ajustar" onClick={() => setAjustar(true)}>Ajustar encuadre</button>}
-      {ajustar && ver && <Encuadre estilo="sl" src={ver} inicial={foto?.encuadre} titulo="Qué parte de la foto se ve" alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => encuadrar(encuadre)} />}
+      {ajustar && ver && <Encuadre estilo="sl" src={ver} inicial={foto?.encuadre} sinCompleta={parada === ""} titulo="Qué parte de la foto se ve" alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => encuadrar(encuadre)} />}
       {opciones.length > 0 && (<>
         <small className="sl-muted">Elige una de las fotos de la ruta:</small>
         <div className="bo-rf-grupos" role="group" aria-label="Elegir portada de las fotos de la ruta">

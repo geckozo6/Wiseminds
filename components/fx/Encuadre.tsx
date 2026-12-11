@@ -20,15 +20,15 @@ export function relleno(e?: string | null): Relleno | null {
 }
 const COLOR: Record<Relleno, string> = { d: "#1d1a16", b: "#ffffff", n: "#0e0b09" };
 
-export default function Encuadre({ src, inicial, alListo, alCancelar, estilo: tema = "fx", razon: RAZON = 1.5, titulo = "Ajusta cómo se ve en la miniatura", ayuda }: {
-  src: string; inicial?: string | null; alListo: (r: Resultado) => void; alCancelar: () => void; estilo?: "fx" | "sl"; razon?: number; titulo?: string; ayuda?: string;
+export default function Encuadre({ src, inicial, alListo, alCancelar, estilo: tema = "fx", razon: RAZON = 1.5, titulo = "Ajusta cómo se ve en la miniatura", ayuda, sinCompleta = false }: {
+  src: string; inicial?: string | null; alListo: (r: Resultado) => void; alCancelar: () => void; estilo?: "fx" | "sl"; razon?: number; titulo?: string; ayuda?: string; sinCompleta?: boolean;
 }) {
   const btn = (tipo: "ghost" | "accent") => (tema === "fx" ? `fx-btn fx-btn-${tipo}` : `sl-btn sl-btn-${tipo === "accent" ? "primary" : "ghost"}`);
   const marco = useRef<HTMLDivElement>(null);
   const foto = useRef<HTMLImageElement>(null);
   const [tam, setTam] = useState<{ iw: number; ih: number; F: number } | null>(null);
   const [[x, y, z], setE] = useState(() => leer(inicial));
-  const [completa, setCompleta] = useState<Relleno | null>(() => relleno(inicial));
+  const [completa, setCompleta] = useState<Relleno | null>(() => (sinCompleta ? null : relleno(inicial)));
   const dedos = useRef(new Map<number, { x: number; y: number }>());
   const pellizco = useRef<{ d: number; z: number } | null>(null);
 
@@ -164,7 +164,7 @@ export default function Encuadre({ src, inicial, alListo, alCancelar, estilo: te
           <span aria-hidden="true">+</span>
         </label>}
         <div className="fx-encuadre-botones">
-          {RAZON !== 1 ? <button type="button" className={btn("ghost")} onClick={() => setCompleta(completa ? null : "d")}>{completa ? "Recortar" : "Ver completa"}</button> : <span />}
+          {RAZON !== 1 && !sinCompleta ? <button type="button" className={btn("ghost")} onClick={() => setCompleta(completa ? null : "d")}>{completa ? "Recortar" : "Ver completa"}</button> : <span />}
           <span />
           <button type="button" className={btn("ghost")} onClick={alCancelar}>Cancelar</button>
           <button type="button" className={btn("accent")} onClick={guardar} disabled={!tam}>Listo</button>

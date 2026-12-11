@@ -177,6 +177,7 @@ switch ((string)($d['accion'] ?? '')) {
   case 'encuadre':
     // Portada o foto propia de la parada: si es una foto de spot, el encuadre es el de esa foto (también cambia su miniatura).
     $e = leer_encuadre((string)($d['encuadre'] ?? ''));
+    if ($p === '' && $e && preg_match('/,[dbn]$/', $e)) responder(400, ['ok' => false, 'error' => 'datos']); // la portada siempre llena su marco
     $ref = $pdo->prepare('SELECT f.id, f.archivo FROM ruta_fotos r JOIN spot_fotos f ON f.id = r.spot_foto_id WHERE r.ruta = ? AND r.parada = ?');
     $ref->execute([$r, $p]);
     if ($sf = $ref->fetch()) {

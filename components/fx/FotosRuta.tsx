@@ -9,6 +9,7 @@ import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/Selecto
 import { reducir } from "./reducir";
 import { huella } from "@/lib/huella";
 import ImgEncuadre from "./ImgEncuadre";
+import { relleno } from "./Encuadre";
 import Encuadre from "./Encuadre";
 
 type Foto = { spotFotoId?: number; encuadre?: string | null; url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
@@ -70,7 +71,10 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const propia = deSpot ? undefined : c.fotos[parada];
   const principal = deSpot && (deSpot.find((x) => x.principal) ?? deSpot.find((x) => x.estado === "publicada"));
   const url = principal?.url ?? propia?.url ?? (spot ? c.minis[spot] : undefined);
-  const encuadre = principal ? principal.encuadre : propia?.encuadre;
+  const guardado = principal ? principal.encuadre : propia?.encuadre;
+  // La portada de la ruta siempre llena su marco: si la foto solo luce «completa» con relleno, no es foto de portada.
+  // (Es la misma foto del spot por referencia: ahí se queda su relleno; aquí se recorta al centro.)
+  const encuadre = parada === "" && relleno(guardado) ? null : guardado;
   // Portada: el equipo la puede tomar de cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
   const opciones = parada === "" && c.admin ? Object.values(c.spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada")).sort((a, b) => Number(!!b.principal) - Number(!!a.principal)) : [];
 
@@ -153,7 +157,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
             onClick={() => mandar({ accion: "autor", ...autoria, ...(principal ? { foto_id: String(principal.id) } : {}) }).then(() => setCambio(false))}>
             {principal ? "Guardar firma de la principal" : "Guardar firma"}</button>}
           {(principal || propia) && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => setAjustar(true)}>Ajustar encuadre</button>}
-          {ajustar && (principal || propia) && <Encuadre src={(principal ?? propia)!.url} inicial={principal ? principal.encuadre : propia?.encuadre} titulo="Qué parte de la foto se ve"
+          {ajustar && (principal || propia) && <Encuadre src={(principal ?? propia)!.url} inicial={encuadre} sinCompleta={parada === ""} titulo="Qué parte de la foto se ve"
             ayuda={principal ? "Es el mismo encuadre en la ruta, en el mapa y en la ficha del spot." : undefined} alCancelar={() => setAjustar(false)}
             alListo={({ encuadre }) => { setAjustar(false); mandar({ accion: "encuadre", encuadre: encuadre ?? "", ...(principal ? { foto_id: String(principal.id) } : {}) }); }} />}
           {deSpot && <small>{deSpot.length ? `${deSpot.length} foto${deSpot.length > 1 ? "s" : ""} del spot · la ★ sale aquí y en el spot` : "El spot aún no tiene fotos."}</small>}
