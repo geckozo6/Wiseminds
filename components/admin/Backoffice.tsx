@@ -84,9 +84,9 @@ const PESTANAS = [
 ] as const;
 type Vista = (typeof PESTANAS)[number]["id"];
 const AREAS: { id: string; nombre: string; ayuda: string }[] = [
-  { id: "clientes", nombre: "Clientes", ayuda: "Quiénes son, qué contrataron y qué piden" },
-  { id: "contenido", nombre: "Contenido del sitio", ayuda: "Lo que se publica y cómo se ve" },
+  { id: "clientes", nombre: "Atención", ayuda: "Clientes, reservas y lo que te piden" },
   { id: "trafico", nombre: "Tráfico", ayuda: "Qué se ve y qué jala" },
+  { id: "contenido", nombre: "Contenido", ayuda: "Lo que se publica en el sitio" },
   { id: "ajustes", nombre: "Ajustes", ayuda: "" },
 ];
 
@@ -121,8 +121,8 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
           const items = pestanas.filter((p) => p.area === a.id);
           if (!items.length) return null;
           return (
-            <div key={a.id} className={`bo-menu-grupo${a.id === "ajustes" ? " is-ajustes" : ""}`}>
-              {a.id !== "ajustes" && <p className="bo-menu-area">{a.nombre}</p>}
+            <div key={a.id} className={`bo-menu-grupo bo-area-${a.id}${a.id === "ajustes" ? " is-ajustes" : ""}`}>
+              {a.id !== "ajustes" && <p className="bo-menu-area"><i aria-hidden />{a.nombre}<small>{a.ayuda}</small></p>}
               {items.map((p) => (
                 <button key={p.id} type="button" className={vista === p.id ? "is-activo" : ""} aria-current={vista === p.id ? "page" : undefined} onClick={() => setVista(p.id)}>
                   {p.nombre}{pend(p.id) > 0 && <span className="bo-menu-num">{pend(p.id)}</span>}
@@ -140,7 +140,7 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
       <main className="bo-principal">
         {vista !== "hoy" && (
           <header className="bo-principal-cabeza">
-            <p className="bo-migas">{area && area.id !== "ajustes" ? <><button type="button" onClick={() => setVista("hoy")}>Hoy</button> › {area.nombre}</> : <><button type="button" onClick={() => setVista("hoy")}>Hoy</button></>}</p>
+            <p className={`bo-migas bo-area-${area?.id ?? ""}`}>{area && area.id !== "ajustes" ? <><button type="button" onClick={() => setVista("hoy")}>Hoy</button> › {area.nombre}</> : <><button type="button" onClick={() => setVista("hoy")}>Hoy</button></>}</p>
             <h1>{actual.nombre}</h1>
           </header>
         )}
