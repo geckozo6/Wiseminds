@@ -12,6 +12,7 @@ const CALLE = 1.3; // la distancia real por calles es ~30% más que en línea re
 const A_PIE = 5; // km por calle hasta los que se camina
 const MAX = 6;
 
+const mismoNombre = (a: string, b: string) => { const n = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); return n(a) === n(b); };
 const conCoords = (s: SpotRuta[]) => s.filter((x): x is SpotRuta & { lat: number; lng: number } => x.lat != null && x.lng != null);
 
 // Arma la ruta alrededor de un spot ancla con los más cercanos dentro del radio (primero los que tienen foto).
@@ -23,7 +24,8 @@ export function rutaDesde(ancla: { lat: number; lng: number }, spots: SpotRuta[]
     .slice(0, 14)
     .sort((a, b) => Number(!!b.mini) - Number(!!a.mini) || a.d - b.d)
     // Si hay dos casi en el mismo punto (el mismo lugar subido dos veces), cuenta solo uno.
-    .filter((s, i, arr) => !arr.slice(0, i).some((o) => km(o, s) < 0.08))
+    // Ni dos con el mismo nombre (el mismo lugar con el pin en otro lado): se queda el primero.
+    .filter((s, i, arr) => !arr.slice(0, i).some((o) => km(o, s) < 0.08 || mismoNombre(o.nombre, s.nombre)))
     .slice(0, MAX);
   if (cerca.length < 3) return null;
   // Por momento del día y, dentro de cada momento, siempre al más cercano del anterior. Se arranca en un extremo

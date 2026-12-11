@@ -9,6 +9,11 @@ if ($slug !== '') {
   $q = $pdo->prepare("SELECT s.*, c.nombre AS autor, c.datos, c.slug AS autor_slug, c.estado AS autor_estado, c.sector AS autor_sector, " . SQL_PAGINA . " AS pagina_slug FROM spots s LEFT JOIN clientes c ON c.id = s.cliente_id WHERE s.slug = ?");
   $q->execute([$slug]);
   $s = $q->fetch();
+  if (!$s) { // dirección vieja de un spot al que se le cambió
+    $v = $pdo->prepare('SELECT s.slug FROM spot_slugs v JOIN spots s ON s.id = v.spot_id WHERE v.slug = ?');
+    $v->execute([$slug]);
+    if ($nuevo = $v->fetchColumn()) { $q->execute([$nuevo]); $s = $q->fetch(); }
+  }
   // El admin puede ver la vista previa de un spot que aún no se publica.
   $admin = $s && $s['estado'] !== 'publicado' && admin_actual($pdo);
   if (!$s || ($s['estado'] !== 'publicado' && !$admin)) responder(404, ['ok' => false, 'error' => 'spot']);

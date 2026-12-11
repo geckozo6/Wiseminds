@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '31';
+  $VERSION = '32';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -439,6 +439,14 @@ function migrar(PDO $pdo): void {
   $pdo->exec("CREATE TABLE IF NOT EXISTS compartidos (destino VARCHAR(120) NOT NULL, dia DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (destino, dia))
     ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("CREATE TABLE IF NOT EXISTS ajustes (clave VARCHAR(60) NOT NULL PRIMARY KEY, valor VARCHAR(300) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v32: correcciones de nombre y ubicación que propone la comunidad (pasan por revisión) y las URL viejas de un spot
+  // al que el equipo le cambió la dirección (redirigen a la nueva, para no romper lo que ya se compartió).
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_correcciones (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, spot_id INT UNSIGNED NOT NULL, cliente_id INT UNSIGNED NOT NULL,
+    nombre VARCHAR(120) NULL, lat DECIMAL(9,6) NULL, lng DECIMAL(9,6) NULL, google VARCHAR(500) NULL, nota VARCHAR(300) NOT NULL DEFAULT '',
+    estado VARCHAR(12) NOT NULL DEFAULT 'pendiente', motivo VARCHAR(300) NOT NULL DEFAULT '', creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, revisado DATETIME NULL,
+    KEY (estado), KEY (spot_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS spot_slugs (slug VARCHAR(120) NOT NULL PRIMARY KEY, spot_id INT UNSIGNED NOT NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)
+    ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1021,13 +1029,31 @@ const NOMBRE_FX = 'Hora Dorada';
 // Rutas que ya usa el sitio bajo /fotografos/spots/: un spot no puede llamarse así.
 const SLUGS_RESERVADOS = ['agregar', 'ficha', 'en', 'tipo', 'top'];
 
+// Cambia la dirección de un spot a la de su nombre actual: la vieja queda redirigiendo y las rutas que lo usan se actualizan.
+function renombrar_slug_spot(PDO $pdo, array $s): string {
+  $viejo = (string)$s['slug'];
+  if (slug_de((string)$s['nombre']) === preg_replace('/-\\d+$/', '', $viejo)) return $viejo;
+  $nuevo = slug_libre($pdo, (string)$s['nombre']);
+  $pdo->prepare('UPDATE spots SET slug = ? WHERE id = ?')->execute([$nuevo, $s['id']]);
+  $pdo->prepare('INSERT INTO spot_slugs (slug, spot_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE spot_id = VALUES(spot_id)')->execute([$viejo, $s['id']]);
+  $pdo->prepare('DELETE FROM spot_slugs WHERE slug = ?')->execute([$nuevo]);
+  // Las paradas de las rutas guardan el spot por su slug.
+  $buscar = '"spot":' . json_encode($viejo); $poner = '"spot":' . json_encode($nuevo);
+  foreach (['rutas_curadas' => ['paradas'], 'rutas_usuario' => ['paradas', 'aprobada']] as $t => $cols) foreach ($cols as $c) {
+    $pdo->prepare("UPDATE $t SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?")->execute([$buscar, $poner, '%' . $buscar . '%']);
+    $pdo->prepare("UPDATE $t SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?")->execute([str_replace(':', ': ', $buscar), str_replace(':', ': ', $poner), '%' . str_replace(':', ': ', $buscar) . '%']);
+  }
+  return $nuevo;
+}
+
 function slug_libre(PDO $pdo, string $nombre): string {
   $base = slug_de($nombre);
   if (in_array($base, SLUGS_RESERVADOS, true)) $base .= '-spot';
-  $q = $pdo->prepare('SELECT COUNT(*) FROM spots WHERE slug = ?');
+  // Tampoco una dirección vieja (de un spot al que se le cambió): esa sigue redirigiendo a su spot.
+  $q = $pdo->prepare('SELECT (SELECT COUNT(*) FROM spots WHERE slug = ?) + (SELECT COUNT(*) FROM spot_slugs WHERE slug = ?)');
   for ($i = 1; ; $i++) {
     $s = $i === 1 ? $base : "$base-$i";
-    $q->execute([$s]);
+    $q->execute([$s, $s]);
     if ((int)$q->fetchColumn() === 0) return $s;
   }
 }

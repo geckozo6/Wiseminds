@@ -413,3 +413,9 @@ h3 > .bo-badge:first-child { margin: 0 6px 0 0; }
 .bo-rutas-sol-fila { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #f6d3b3; }
 .bo-orden-sitio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
 .bo-tabla tr.is-comunidad td:nth-child(3) { color: #7c3aed; font-weight: 600; }
+/* Spots: correcciones de la comunidad y dirección de la ficha */
+.bo-correccion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 14px; align-items: start; border: 1px solid #f0b37e; background: #fff7ed; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.bo-correccion ul { margin: 6px 0 10px; padding-left: 18px; }
+.bo-correccion p { margin: 0; }
+@media (max-width: 800px) { .bo-correccion { grid-template-columns: 1fr; } }
+.bo-url-spot code { font-size: 12px; background: #eef2f1; padding: 1px 5px; border-radius: 4px; }

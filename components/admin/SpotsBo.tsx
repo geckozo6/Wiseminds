@@ -7,6 +7,7 @@ import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from 
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
 import { huella } from "@/lib/huella";
+import { km } from "@/lib/horaDorada";
 import Encuadre from "@/components/fx/Encuadre";
 import SelectorAutor, { type Autoria, type Yo } from "./SelectorAutor";
 
@@ -17,7 +18,8 @@ const post = (body: unknown) => api("spots.php", { method: "POST", headers: { "C
 type FotoSpotBo = SpotFoto & { clienteId?: number | null; credito?: string };
 type SpotBo = Spot & { correo: string; google: string; clienteId?: number | null; fotos: FotoSpotBo[] };
 type FotoBo = SpotFoto & { spot: string };
-type Datos = { spots: SpotBo[]; fotos: FotoBo[] };
+type Correccion = { id: number; spotId: number; nombre: string | null; lat: number | null; lng: number | null; google: string; nota: string; autor: string; creado: string };
+type Datos = { spots: SpotBo[]; fotos: FotoBo[]; correcciones?: Correccion[] };
 
 // Datos y acciones del back de spots (los usan la pestaña Spots y el editor que se abre desde una ruta).
 function useSpotsBo() {
@@ -36,7 +38,7 @@ function useSpotsBo() {
   const accion = async (body: Record<string, unknown>) => {
     const r = await post(body).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
-    if (j?.ok) setD(j); else alert(j?.error === "ubicacion" ? "Primero ponle ubicación (pin en el mapa)." : j?.error === "permiso" ? "Eso solo lo puede hacer un admin." : "No se pudo guardar.");
+    if (j?.ok) setD(j); else alert(j?.error === "ubicacion" ? "Primero ponle ubicación (pin en el mapa)." : j?.error === "permiso" ? "Eso solo lo puede hacer un admin." : j?.error === "igual" ? "La dirección ya corresponde al nombre: guarda primero el nombre nuevo." : "No se pudo guardar.");
     return !!j?.ok;
   };
   return { d, setD, subir, accion };
@@ -55,13 +57,33 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
   const { d, setD, subir, accion } = useSpotsBo();
   const [vista, setVista] = useState<"revisar" | "todos" | "nuevo" | "importar">("revisar");
   const [abierto, setAbierto] = useState<number | null>(null);
+  // Desde la ficha del spot («Editar este spot en el back») llega ?s=<slug>: se abre solo ese spot.
+  const [solo, setSolo] = useState<string | null>(() => (typeof location !== "undefined" ? new URLSearchParams(location.search).get("s") : null));
+  const cerrarSolo = () => { setSolo(null); const u = new URL(location.href); u.searchParams.delete("s"); history.replaceState(null, "", u); };
+  // Se sigue por id: si se le cambia la dirección (slug) desde el editor, no se pierde.
+  const [soloId, setSoloId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!d || !solo) return;
+    const x = d.spots.find((y) => y.id === soloId) ?? d.spots.find((y) => y.slug === solo);
+    if (!x) return;
+    if (x.id !== soloId) setSoloId(x.id);
+    if (x.slug !== solo) { setSolo(x.slug); const u = new URL(location.href); u.searchParams.set("s", x.slug); history.replaceState(null, "", u); }
+  }, [d, solo, soloId]);
   if (!d) return <p className="sl-muted">Cargando…</p>;
+  const unico = solo ? d.spots.find((x) => x.id === soloId) ?? d.spots.find((x) => x.slug === solo) : null;
+  if (solo) return (
+    <div>
+      <div className="bo-filtros"><button onClick={cerrarSolo}>← Todos los spots</button></div>
+      {unico ? <Editor key={unico.id} s={unico} accion={accion} subir={subir} esAdmin={esAdmin} /> : <p className="sl-muted">No encontré ese spot.</p>}
+    </div>
+  );
+  const correcciones = d.correcciones ?? [];
   const pendientes = d.spots.filter((s) => s.estado === "pendiente" || s.borrarPedido || (s.reportes ?? 0) > 0);
 
   return (
     <div>
       <div className="bo-filtros">
-        <button className={vista === "revisar" ? "is-on" : ""} onClick={() => setVista("revisar")}>Por revisar <b>{pendientes.length + d.fotos.length}</b></button>
+        <button className={vista === "revisar" ? "is-on" : ""} onClick={() => setVista("revisar")}>Por revisar <b>{pendientes.length + d.fotos.length + correcciones.length}</b></button>
         <button className={vista === "todos" ? "is-on" : ""} onClick={() => setVista("todos")}>Todos <b>{d.spots.length}</b></button>
         <button className={vista === "nuevo" ? "is-on" : ""} onClick={() => setVista("nuevo")}>+ Nuevo spot</button>
         {esAdmin && <button className={vista === "importar" ? "is-on" : ""} onClick={() => setVista("importar")}>Importar lista de Google</button>}
@@ -71,7 +93,8 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
       {vista === "revisar" && (
         <>
           <LigasPorVerificar />
-          {pendientes.length === 0 && d.fotos.length === 0 && <p className="sl-muted">Nada pendiente.</p>}
+          {pendientes.length === 0 && d.fotos.length === 0 && correcciones.length === 0 && <p className="sl-muted">Nada pendiente.</p>}
+          {correcciones.length > 0 && <Correcciones lista={correcciones} spots={d.spots} accion={accion} />}
           {pendientes.map((s) => <Editor key={s.id} s={s} accion={accion} subir={subir} esAdmin={esAdmin} />)}
           {d.fotos.length > 0 && <h3>Fotos nuevas en spots publicados</h3>}
           <div className="bo-spot-fotos">
@@ -243,6 +266,10 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
           {ligaMsg && <p className="sl-muted" role="status">{ligaMsg}</p>}
           <Mapa pin={pin} onPin={(lat, lng) => setPin([lat, lng])} alto={300} ajustar={false} />
           <p className="sl-muted">{pin ? `${pin[0].toFixed(5)}, ${pin[1].toFixed(5)} · arrastra el pin para corregir` : "Sin ubicación: toca el mapa para ponerla"}</p>
+          {s.estado === "publicado" && (
+            <p className="sl-muted bo-url-spot">Dirección: <code>/fotografos/spots/{s.slug}/</code>{" "}
+              <button type="button" className="bo-link" onClick={() => confirm(`¿Cambiar la dirección al nombre «${s.nombre}»? La vieja seguirá funcionando (redirige) y las rutas que lo usan se actualizan. Si cambiaste el nombre, guárdalo primero.`) && accion({ accion: "url_nombre", id: s.id })}>cambiarla al nombre</button></p>
+          )}
         </div>
       </div>
       <div className="bo-acciones">
@@ -551,4 +578,37 @@ function LigasPorVerificar() {
 function motivoFoto(que: string): string | null {
   const m = prompt(`${que} esta foto. ¿Por qué? Se lo decimos a quien la subió (ej. «Está borrosa», «No es de este lugar», «Tiene marca de agua»). Puedes dejarlo vacío.`, "");
   return m === null ? null : m.trim().slice(0, 300);
+}
+
+// Correcciones de nombre o ubicación que propone la comunidad: se ve lo actual junto a lo propuesto y se aplica o no.
+function Correcciones({ lista, spots, accion }: { lista: Correccion[]; spots: SpotBo[]; accion: (b: Record<string, unknown>) => Promise<boolean> }) {
+  return (
+    <>
+      <h3>Correcciones de la comunidad</h3>
+      {lista.map((k) => {
+        const s = spots.find((x) => x.id === k.spotId);
+        if (!s) return null;
+        const dist = k.lat !== null && s.lat !== null ? km({ lat: s.lat, lng: s.lng! }, { lat: k.lat, lng: k.lng! }) : null;
+        return (
+          <div key={k.id} className="bo-correccion">
+            <div>
+              <p><b>{s.nombre}</b> <small className="sl-muted">· propone {k.autor || "alguien"} · {k.creado}</small></p>
+              <ul>
+                {k.nombre && <li>Nombre: «{s.nombre}» → <b>«{k.nombre}»</b></li>}
+                {k.lat !== null && <li>Pin: se mueve {dist === null ? "" : dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`} <a href={`https://www.google.com/maps?q=${k.lat},${k.lng}`} target="_blank" rel="noopener">ver propuesto ↗</a></li>}
+                {k.google && <li>Liga: <a href={k.google} target="_blank" rel="noopener">{k.google.slice(0, 60)}</a></li>}
+                {k.nota && <li>Nota: {k.nota}</li>}
+              </ul>
+              <div className="bo-acciones">
+                <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "correccion", id: k.id, aplicar: true })}>Aplicar</button>
+                <button className="sl-btn sl-btn-ghost" onClick={() => { const m = prompt("¿Por qué no? (le llega a quien la propuso)"); if (m !== null) accion({ accion: "correccion", id: k.id, aplicar: false, motivo: m }); }}>No aplicar</button>
+                <a className="sl-btn sl-btn-ghost" href={`/fotografos/spots/${s.slug}/`} target="_blank" rel="noopener">Ficha ↗</a>
+              </div>
+            </div>
+            {k.lat !== null && <Mapa puntos={s.lat !== null ? [{ id: "actual", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: `Actual: ${s.nombre}`, href: `/fotografos/spots/${s.slug}/` }] : []} pin={[k.lat, k.lng!]} alto={220} ajustar={false} />}
+          </div>
+        );
+      })}
+    </>
+  );
 }

@@ -15,6 +15,14 @@ if ($pdo) {
   $q->execute([$slug]);
   $s = $q->fetch() ?: null;
 }
+if (!$s && $pdo) {
+  // Dirección vieja de un spot al que se le cambió: redirige a la nueva (permanente, para Google y los links compartidos).
+  try {
+    $q = $pdo->prepare("SELECT s.slug FROM spot_slugs v JOIN spots s ON s.id = v.spot_id WHERE v.slug = ? AND s.estado = 'publicado'");
+    $q->execute([$slug]);
+    if ($nuevo = $q->fetchColumn()) { header('Location: ' . url_base() . "/fotografos/spots/$nuevo/", true, 301); exit; }
+  } catch (Throwable) {}
+}
 if (!$s) {
   // La plantilla muestra «No encontramos este spot» (o la vista previa si es el admin).
   http_response_code(404);

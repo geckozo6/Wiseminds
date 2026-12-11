@@ -12,6 +12,7 @@ import { DatosComunidad, MarcasSpot } from "./ComunidadSpot";
 import Credito from "./Credito";
 import Compartir from "./Compartir";
 import CompletarSpot from "./CompletarSpot";
+import CorregirSpot from "./CorregirSpot";
 import Encuadre from "./Encuadre";
 import { horasDelSol, hora, hoyEn, mediodiaDe, zonaDe } from "@/lib/horaDorada";
 
@@ -120,6 +121,7 @@ export default function FichaSpot() {
             {s.acceso && <><dt>Acceso</dt><dd>{accesos[s.acceso]}{s.costo && ` · ${s.costo}`}</dd></>}
             {lugar && <><dt>Dónde</dt><dd>{lugar}</dd></>}
           </dl>
+          {!previa && <CorregirSpot key={s.id} s={s} />}
           {!previa && <DatosComunidad spot={s.id} />}
         </aside>
       </div>

@@ -25,6 +25,9 @@ $lista = function () use ($pdo): array {
       'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'], 'reportes' => (int)$s['reportes'],
       'clienteId' => $s['cliente_id'] ? (int)$s['cliente_id'] : null, 'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
     'fotos' => array_map(fn($f) => foto_spot($f, true) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
+    'correcciones' => array_map(fn($k) => ['id' => (int)$k['id'], 'spotId' => (int)$k['spot_id'], 'nombre' => $k['nombre'], 'lat' => $k['lat'] === null ? null : (float)$k['lat'],
+      'lng' => $k['lng'] === null ? null : (float)$k['lng'], 'google' => (string)$k['google'], 'nota' => (string)$k['nota'], 'autor' => (string)$k['autor'], 'creado' => substr((string)$k['creado'], 0, 16)],
+      $pdo->query("SELECT k.*, c.nombre AS autor FROM spot_correcciones k LEFT JOIN clientes c ON c.id = k.cliente_id WHERE k.estado = 'pendiente' ORDER BY k.id")->fetchAll()),
   ];
 };
 if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(200, ['ok' => true] + $lista());
@@ -114,6 +117,32 @@ if ($accion === 'editar') {
   $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=?, google=? WHERE id=?')
     ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g, $s['id']]);
   registrar_accion($pdo, $yo, 'Spot: editó', "«{$n['nombre']}»");
+} elseif ($accion === 'url_nombre') {
+  // Botón puntual: la dirección del spot pasa a la de su nombre; la vieja redirige (no se pierden links ni Google).
+  $s = $spot((int)($d['id'] ?? 0));
+  $nuevo = renombrar_slug_spot($pdo, $s);
+  if ($nuevo === $s['slug']) responder(400, ['ok' => false, 'error' => 'igual']);
+  registrar_accion($pdo, $yo, 'Spot: cambió su dirección', "«{$s['nombre']}»: /fotografos/spots/{$s['slug']}/ → /fotografos/spots/$nuevo/");
+} elseif ($accion === 'correccion') {
+  // Corrección de nombre o ubicación que propuso alguien de la comunidad: se aplica tal cual o se rechaza con motivo.
+  $q = $pdo->prepare("SELECT k.*, c.correo FROM spot_correcciones k LEFT JOIN clientes c ON c.id = k.cliente_id WHERE k.id = ? AND k.estado = 'pendiente'");
+  $q->execute([(int)($d['id'] ?? 0)]);
+  if (!$k = $q->fetch()) responder(404, ['ok' => false, 'error' => 'correccion']);
+  $s = $spot((int)$k['spot_id']);
+  $url = url_base() . "/fotografos/spots/{$s['slug']}/";
+  $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300);
+  if (!empty($d['aplicar'])) {
+    $pdo->prepare('UPDATE spots SET nombre = COALESCE(?, nombre), lat = COALESCE(?, lat), lng = COALESCE(?, lng), google = COALESCE(?, google) WHERE id = ?')
+      ->execute([$k['nombre'] ?: null, $k['lat'], $k['lng'], $k['google'] ?: null, $s['id']]);
+    $pdo->prepare("UPDATE spot_correcciones SET estado = 'aplicada', revisado = NOW() WHERE id = ?")->execute([$k['id']]);
+    avisar($pdo, (int)$k['cliente_id'], "Aplicamos tu corrección a «{$s['nombre']}». ¡Gracias!", "/fotografos/spots/{$s['slug']}/");
+    if ($k['correo']) enviar_correo((string)$k['correo'], "Aplicamos tu corrección a «{$s['nombre']}»", "Hola:\n\nYa quedó tu corrección al spot «{$s['nombre']}»:\n\n$url\n\nGracias por ayudar a que el mapa esté bien.\n\nHora Dorada", 'contacto@wiseminds.mx');
+    registrar_accion($pdo, $yo, 'Spot: aplicó corrección de la comunidad', "«{$s['nombre']}»");
+  } else {
+    $pdo->prepare("UPDATE spot_correcciones SET estado = 'rechazada', motivo = ?, revisado = NOW() WHERE id = ?")->execute([$motivo, $k['id']]);
+    avisar($pdo, (int)$k['cliente_id'], "No aplicamos tu corrección a «{$s['nombre']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/spots/{$s['slug']}/");
+    registrar_accion($pdo, $yo, 'Spot: no aplicó corrección de la comunidad', "«{$s['nombre']}»" . ($motivo ? ": $motivo" : ''));
+  }
 } elseif ($accion === 'destacar') {
   $soloAdmin();
   // Spot destacado: sale primero en el mapa y en la portada. Solo uno a la vez.
