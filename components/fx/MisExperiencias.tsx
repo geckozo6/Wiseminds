@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Compartir from "./Compartir";
 import { reducir } from "./reducir";
+import ZonaArchivos from "./ZonaArchivos";
+import Encuadre from "./Encuadre";
+import ImgEncuadre from "./ImgEncuadre";
 import { diaCorto, pesos, type Experiencia } from "./experiencias";
 
 type Inscrito = { fecha: string; hora: string; nombre: string; correo: string; whatsapp: string; lugares: number; total: number; neto: number; pago: string; estado: string; creado: string };
@@ -34,6 +37,8 @@ export default function MisExperiencias() {
   const [f, setF] = useState<Form | null>(null);
   const [abierta, setAbierta] = useState("");
   const [msg, setMsg] = useState("");
+  const [nueva, setNueva] = useState<{ file: File; url: string } | null>(null);
+  const [ajustar, setAjustar] = useState(false);
   const [nf, setNf] = useState({ f: "", h: "" });
   const tomar = (j: { ok?: boolean; experiencias?: Mia[]; comision?: number; tipos?: Record<string, string>; niveles?: Record<string, string>; error?: string; faltan?: string[] } | null, ok = "") => {
     if (!j?.ok) {
@@ -57,13 +62,19 @@ export default function MisExperiencias() {
     if (siguiente === "enviar" && tomar(await post({ accion: "enviar", codigo }), "Enviada a revisión ✓ Te avisamos por correo.")) setF(null);
     return codigo;
   };
-  const foto = async (a?: File) => {
-    if (!a || !f) return;
+  // Foto: se suelta o se elige, se encuadra (qué parte sale en la tarjeta 4:3) y hasta entonces se sube.
+  const foto = async (a: File, encuadre: string | null) => {
+    if (!f) return;
     setMsg("Subiendo foto…");
     const codigo = f.codigo || (await guardar());
     if (!codigo) return;
-    const fd = new FormData(); fd.append("accion", "foto"); fd.append("codigo", codigo); fd.append("foto", await reducir(a, 2000).catch(() => a), "foto.jpg");
+    const fd = new FormData(); fd.append("accion", "foto"); fd.append("codigo", codigo); fd.append("encuadre", encuadre ?? ""); fd.append("foto", await reducir(a, 2000).catch(() => a), "foto.jpg");
     tomar(await api({ method: "POST", body: fd }), "Foto lista ✓");
+  };
+  const listoEncuadre = async (encuadre: string | null) => {
+    const n = nueva; setNueva(null); setAjustar(false);
+    if (n) { await foto(n.file, encuadre); URL.revokeObjectURL(n.url); }
+    else if (f?.codigo) tomar(await post({ accion: "encuadre", codigo: f.codigo, encuadre: encuadre ?? "" }), "Encuadre guardado ✓");
   };
   const accion = async (a: "enviar" | "pausar" | "borrar", e: Mia) => {
     if (a === "borrar" && !confirm(`¿Borrar «${e.titulo}»?`)) return;
@@ -90,9 +101,14 @@ export default function MisExperiencias() {
         </div>
         <div className="fx-me-col">
           <div className="fx-me-foto">
-            {enEdicion?.foto ? <img src={enEdicion.foto} alt="" /> : <span>Sin foto</span>}
-            <label className="fx-btn fx-btn-ghost">{enEdicion?.foto ? "Cambiar foto" : "Subir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => foto(e.target.files?.[0])} /></label>
+            {enEdicion?.foto && <div className="fx-me-foto-vista"><ImgEncuadre src={enEdicion.foto} alt="" encuadre={enEdicion.encuadre} /></div>}
+            <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta={!!enEdicion?.foto} titulo={enEdicion?.foto ? "Cambiar foto: arrastra otra o haz clic" : "Arrastra aquí la foto o haz clic"}
+              ayuda="JPG, PNG o WebP · mínimo 800 px de ancho" onArchivos={([a]) => setNueva({ file: a, url: URL.createObjectURL(a) })} />
+            {enEdicion?.foto && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => setAjustar(true)}>Ajustar encuadre</button>}
           </div>
+          {(nueva || (ajustar && enEdicion?.foto)) && <Encuadre src={nueva?.url ?? enEdicion!.foto} inicial={nueva ? null : enEdicion?.encuadre} razon={4 / 3} sinCompleta
+            titulo="Qué parte de la foto se ve en la tarjeta" ayuda="Arrastra la foto y usa el zoom. En la ficha se ve más ancha, centrada en el mismo punto."
+            alListo={(r) => listoEncuadre(r.encuadre)} alCancelar={() => { if (nueva) URL.revokeObjectURL(nueva.url); setNueva(null); setAjustar(false); }} />}
           <div className="fx-me-dos">
             <label>Modalidad<select value={f.modalidad} onChange={set("modalidad")}><option value="presencial">Presencial</option><option value="en_linea">En línea</option></select></label>
             <label>Cupo por fecha<input type="number" min={1} max={500} value={f.cupo} onChange={set("cupo")} /></label>

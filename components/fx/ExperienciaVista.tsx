@@ -2,6 +2,7 @@
 // Ficha de una experiencia (/fotografos/experiencias/ver/?c=…): qué es, quién la da, fechas con cupo e inscripción con pago.
 // El pago está en MODO PRUEBA: no se cobra nada; queda registrado como si se hubiera pagado, para probar todo el flujo
 // (correos, panel de quien organiza, comisión en el back) antes de conectar el proveedor de pagos.
+import ImgEncuadre from "./ImgEncuadre";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Migas from "./Migas";
@@ -49,7 +50,7 @@ export default function ExperienciaVista() {
       {e.publicada === false && <p className="fx-exp-aviso">Vista previa: esta experiencia todavía no está publicada ({e.estado ?? "borrador"}).</p>}
       <div className="fx-exp-grid">
         <div className="fx-exp-info">
-          <div className="fx-exp-portada">{e.foto ? <img src={e.foto} alt="" /> : <i />}</div>
+          <div className="fx-exp-portada">{e.foto ? <ImgEncuadre src={e.foto} alt="" encuadre={e.encuadre} /> : <i />}</div>
           <p className="fx-eyebrow">{e.tipoTexto} · {e.nivelTexto}</p>
           <h1 className="fx-h1">{e.titulo}</h1>
           <p className="fx-exp-datos">

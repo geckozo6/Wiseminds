@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '37';
+  $VERSION = '38';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -532,6 +532,8 @@ function migrar(PDO $pdo): void {
     total INT UNSIGNED NOT NULL DEFAULT 0, comision INT UNSIGNED NOT NULL DEFAULT 0, neto INT UNSIGNED NOT NULL DEFAULT 0, pct DECIMAL(4,1) NOT NULL DEFAULT 0,
     pago VARCHAR(20) NOT NULL DEFAULT 'prueba', pago_ref VARCHAR(40) NOT NULL DEFAULT '', estado VARCHAR(12) NOT NULL DEFAULT 'pagada',
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (experiencia_id, fecha), KEY (correo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v38: encuadre de la foto de cada experiencia («x,y,z» como en spots; NULL = al centro). El original no se toca.
+  if (!$pdo->query("SHOW COLUMNS FROM experiencias LIKE 'encuadre'")->fetch()) $pdo->exec("ALTER TABLE experiencias ADD COLUMN encuadre VARCHAR(24) NULL");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1911,7 +1913,7 @@ function experiencia_publica(PDO $pdo, array $e, bool $duena = false): array {
   return ['codigo' => $e['codigo'], 'tipo' => $e['tipo'], 'tipoTexto' => TIPOS_EXP[$e['tipo']] ?? 'Experiencia', 'titulo' => $e['titulo'], 'descripcion' => (string)$e['descripcion'],
     'incluye' => (string)$e['incluye'], 'nivel' => $e['nivel'], 'nivelTexto' => NIVELES_EXP[$e['nivel']] ?? '', 'modalidad' => $e['modalidad'], 'lugar' => $e['lugar'],
     'ciudad' => $e['ciudad'], 'entidad' => $e['entidad'], 'spot' => $e['spot_slug'], 'duracion' => $e['duracion'], 'precio' => (int)$e['precio'], 'cupo' => (int)$e['cupo'],
-    'foto' => $e['foto'] === '' ? '' : url_imagen('experiencias', $e['foto']), 'fechas' => fechas_exp($pdo, $e, $duena), 'quien' => $quien]
+    'foto' => $e['foto'] === '' ? '' : url_imagen('experiencias', $e['foto']), 'encuadre' => $e['encuadre'] ?? null, 'fechas' => fechas_exp($pdo, $e, $duena), 'quien' => $quien]
     + ($duena ? ['estado' => $e['estado'], 'motivo' => $e['motivo'], 'actualizado' => substr((string)$e['actualizado'], 0, 10)] : []);
 }
 

@@ -129,6 +129,21 @@ for (const m of sitemap.matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)) {
   if (!fs.existsSync(path.join(OUT, m[1], "index.html"))) falla(`sitemap.xml apunta a una página que no existe: /${m[1]}`);
 }
 
+// Subir fotos: todo componente que suba imágenes debe dejar arrastrar y soltar (ZonaArchivos u onDrop) y encuadrar
+// (Encuadre / enfoque). Si una foto de verdad no necesita encuadre (p. ej. galería que se ve completa), el archivo lo dice
+// con un comentario «sin-encuadre: motivo». Así nada nuevo se publica con solo un botón de «Subir foto».
+// Pendientes conocidos (se van quitando de esta lista conforme se arreglan; no agregar nuevos):
+const FOTOS_PENDIENTES = new Set(["components/admin/GuiasBo.tsx", "components/fx/GuiasEditable.tsx", "components/fx/PerfilPublico.tsx", "components/fx/Panel.tsx"]);
+const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const recorrer = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? recorrer(path.join(d, x.name)) : /\.tsx$/.test(x.name) ? [path.join(d, x.name)] : []));
+for (const archivo of [...recorrer(path.join(RAIZ, "components")), ...recorrer(path.join(RAIZ, "app"))]) {
+  const rel = path.relative(RAIZ, archivo), src = fs.readFileSync(archivo, "utf8");
+  const sube = /accept="image\//.test(src);
+  if (!sube || rel === "components/fx/ZonaArchivos.tsx" || FOTOS_PENDIENTES.has(rel)) continue;
+  if (!/ZonaArchivos|onDrop/.test(src)) falla(`${rel}: sube fotos sin arrastrar y soltar (usa ZonaArchivos)`);
+  if (!/Encuadre|enfoque|sin-encuadre:/.test(src)) falla(`${rel}: sube fotos sin encuadre (usa Encuadre, o explica con «sin-encuadre: motivo»)`);
+}
+
 if (errores.length) {
   console.error(`✗ ${errores.length} inconsistencia(s):\n- ${errores.join("\n- ")}`);
   if (process.env.GITHUB_ACTIONS) for (const e of errores) console.log(`::error title=Verificación de datos::${e}`);

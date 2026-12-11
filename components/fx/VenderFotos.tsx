@@ -1,6 +1,7 @@
 "use client";
 // «Vender mis fotos»: sección propia. Todavía no hay pedidos ni cobros; aquí se arma el catálogo con lo que se necesita
 // para vender con tranquilidad: la declaración de que las fotos son tuyas, el original en alta y la revisión del equipo.
+// sin-encuadre: las fotos a la venta se muestran completas (es lo que se compra), no se recortan.
 import { useEffect, useState } from "react";
 import ZonaArchivos from "./ZonaArchivos";
 import { reducir } from "./reducir";

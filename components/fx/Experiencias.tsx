@@ -1,5 +1,6 @@
 "use client";
 // /fotografos/experiencias/: talleres, salidas fotográficas, workshops y cursos en línea de la comunidad, con su próxima fecha y cupo.
+import ImgEncuadre from "./ImgEncuadre";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TIPOS_EXP, diaCorto, donde, pesos, type Experiencia } from "./experiencias";
@@ -56,7 +57,7 @@ export default function Experiencias() {
             return (
               <li key={e.codigo}>
                 <Link href={`/fotografos/experiencias/ver/?c=${e.codigo}`} className="fx-exp-card">
-                  <span className="fx-exp-foto">{e.foto ? <img src={e.foto} alt="" loading="lazy" /> : <i />}<b>{e.tipoTexto}</b>
+                  <span className="fx-exp-foto">{e.foto ? <ImgEncuadre src={e.foto} alt="" loading="lazy" encuadre={e.encuadre} /> : <i />}<b>{e.tipoTexto}</b>
                     {f && quedan <= 3 && <em>{quedan ? `Quedan ${quedan}` : "Lleno"}</em>}</span>
                   <span className="fx-exp-cuerpo">
                     <span className="fx-exp-fecha">{f ? `${diaCorto(f.fecha)}${f.hora ? ` · ${f.hora}` : ""}` : "Fechas por anunciar"}{e.fechas.length > 1 && ` · +${e.fechas.length - 1} fecha${e.fechas.length > 2 ? "s" : ""}`}</span>

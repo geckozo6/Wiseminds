@@ -3,7 +3,7 @@ export type FechaExp = { fecha: string; hora: string; inscritos: number; quedan:
 export type Experiencia = {
   codigo: string; tipo: string; tipoTexto: string; titulo: string; descripcion: string; incluye: string; nivel: string; nivelTexto: string;
   modalidad: "presencial" | "en_linea"; lugar: string; ciudad: string; entidad: string; spot: string; duracion: string; precio: number; cupo: number;
-  foto: string; fechas: FechaExp[]; quien: { nombre: string; slug: string; avatar: string };
+  foto: string; encuadre?: string | null; fechas: FechaExp[]; quien: { nombre: string; slug: string; avatar: string };
   estado?: string; motivo?: string; publicada?: boolean;
 };
 export const TIPOS_EXP: Record<string, string> = { salida: "Salida fotográfica", taller: "Taller presencial", workshop: "Workshop", curso: "Curso en línea", otro: "Experiencia" };

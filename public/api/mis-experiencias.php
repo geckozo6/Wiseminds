@@ -3,7 +3,7 @@
 //   GET → experiencias propias con fechas (todas), inscritos y totales; la comisión vigente.
 //   POST (JSON) accion=guardar (codigo?, tipo, titulo, descripcion, incluye, nivel, modalidad, lugar, ciudad, entidad, spot, duracion, precio, cupo, fechas[{f,h}])
 //               | enviar (codigo: pasa a revisión) | pausar (codigo) | borrar (codigo)
-//   POST (FormData) accion=foto, codigo, foto
+//   POST (FormData) accion=foto, codigo, foto, encuadre? · (JSON) accion=encuadre, codigo, encuadre (solo cómo se recorta: no pasa a revisión)
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
@@ -95,7 +95,11 @@ if ($accion === 'foto') {
   if ($r[1] < 800) { @unlink(dir_datos() . '/experiencias/' . $r[0]); responder(400, ['ok' => false, 'error' => 'chica']); }
   if ($e['foto']) @unlink(dir_datos() . '/experiencias/' . $e['foto']);
   // Una foto nueva en algo ya publicado también la revisa el equipo.
-  $pdo->prepare("UPDATE experiencias SET foto = ?, estado = IF(estado IN ('publicada', 'pausada'), 'revision', estado) WHERE id = ?")->execute([$r[0], (int)$e['id']]);
+  $pdo->prepare("UPDATE experiencias SET foto = ?, encuadre = ?, estado = IF(estado IN ('publicada', 'pausada'), 'revision', estado) WHERE id = ?")
+    ->execute([$r[0], leer_encuadre((string)($d['encuadre'] ?? '')), (int)$e['id']]);
+} elseif ($accion === 'encuadre') {
+  if (!$e['foto']) responder(400, ['ok' => false, 'error' => 'foto']);
+  $pdo->prepare('UPDATE experiencias SET encuadre = ? WHERE id = ?')->execute([leer_encuadre((string)($d['encuadre'] ?? '')), (int)$e['id']]);
 } elseif ($accion === 'enviar') {
   $faltan = [];
   if (!$e['foto']) $faltan[] = 'foto';
