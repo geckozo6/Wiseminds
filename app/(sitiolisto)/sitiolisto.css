@@ -374,3 +374,7 @@ body:has(.sl-fotografos) { background: #0b0b0c; }
 .bo-modal-caja { width: min(1100px, 100%); background: #fff; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
 .bo-modal-caja .bo-acciones { justify-content: space-between; align-items: center; }
 @media (max-width: 800px) { .bo-rf-cabeza, .bo-parada-cuerpo { grid-template-columns: 1fr; } }
+
+/* Aviso de guardado en el back (arriba a la derecha, se va solo). */
+.bo-aviso { position: fixed; top: 18px; right: 18px; z-index: 1000; padding: 12px 18px; border-radius: 12px; background: #1f6b4c; color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: bo-aviso-entra .2s ease-out; }
+@keyframes bo-aviso-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

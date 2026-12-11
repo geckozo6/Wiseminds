@@ -9,6 +9,7 @@ import VistasBo from "./VistasBo";
 import CompletarBo from "./CompletarBo";
 import RutasBo from "./RutasBo";
 import EquipoBo from "./EquipoBo";
+import Avisos from "./Avisos";
 import { cargarYo, type Yo } from "./SelectorAutor";
 
 type Cliente = { id: number; sector: string; estado: string; nombre: string | null; correo: string; whatsapp: string | null; ciudad: string | null; slug: string | null; creado: string; actualizado: string; envios: number; fotos: number; listo?: string | null };
@@ -77,6 +78,7 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
   const setVista = (v: Vista) => { setVistaE(v); const u = new URL(location.href); u.searchParams.set("tab", v); if (v !== "rutas") u.searchParams.delete("r"); history.replaceState(null, "", u); };
   return (
     <div className="bo">
+      <Avisos />
       <div className="bo-top">
         <div className="bo-vistas" role="tablist">
           {pestanas.map((p) => <button key={p.id} role="tab" aria-selected={vista === p.id} onClick={() => setVista(p.id)}>{p.nombre}</button>)}
