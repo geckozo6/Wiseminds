@@ -45,8 +45,9 @@ if (!isset($validas[$r]) || ($p !== '' && !in_array($p, $validas[$r], true))) re
 $credito = mb_substr(trim(strip_tags((string)($d['credito'] ?? ''))), 0, 120);
 $autor = $credito !== '' ? null : autor_elegido($pdo, $yo, $d['autor'] ?? '');
 $parada = $p === '' ? null : parada_de_ruta($pdo, $r, $p);
-$listo = fn() => responder(200, ['ok' => true, 'admin' => true, 'rol' => $yo['rol'], 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? []),
-  'spotFotos' => (object)fotos_spots_de_ruta($pdo, ruta_curada($pdo, $r, true))]);
+$extra = [];
+$listo = function () use ($pdo, $r, $yo, &$extra) { responder(200, $extra + ['ok' => true, 'admin' => true, 'rol' => $yo['rol'], 'fotos' => (object)(fotos_de_rutas($pdo, $r)[$r] ?? []),
+  'spotFotos' => (object)fotos_spots_de_ruta($pdo, ruta_curada($pdo, $r, true))]); };
 
 // Parada ligada a un spot: todo va a las fotos del spot.
 if (!empty($parada['spot'])) {
@@ -66,21 +67,24 @@ if (!empty($parada['spot'])) {
     case 'subir':
       $a = $_FILES['fotos'] ?? null;
       $archivos = is_array($a['name'] ?? null)
-        ? array_map(fn($i) => ['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]], array_keys(array_slice($a['name'], 0, 12)))
-        : (isset($_FILES['foto']) ? [$_FILES['foto']] : []);
+        ? array_map(fn($i) => ['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i], 'huella' => $d['huella'][$i] ?? null], array_keys(array_slice($a['name'], 0, 12)))
+        : (isset($_FILES['foto']) ? [$_FILES['foto'] + ['huella' => $d['huella'] ?? null]] : []);
       $o = $pdo->prepare('SELECT COALESCE(MAX(orden), -1) + 1 FROM spot_fotos WHERE spot_id = ?');
       $o->execute([$sid]);
       $orden = (int)$o->fetchColumn();
-      $ok = 0; $chica = false;
+      $ok = 0; $chica = false; $repetidas = 0;
       foreach ($archivos as $f) {
+        $h = huella_foto($f['huella'], (string)$f['tmp_name']);
+        if (foto_repetida($pdo, $sid, $h)) { $repetidas++; continue; }
         $g = guardar_foto_spot($f);
         if (!is_array($g)) continue;
         if ($g[1] < 1000 && $g[2] < 1000) { $chica = true; @unlink(dir_datos() . "/spots/{$g[0]}"); @unlink(dir_datos() . "/spots/{$g[0]}-t"); continue; }
-        $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?)")
-          ->execute([$sid, $autor, $credito ?: null, $g[0], $g[1], $g[2], $orden + $ok]);
+        $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden, huella) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?, ?)")
+          ->execute([$sid, $autor, $credito ?: null, $g[0], $g[1], $g[2], $orden + $ok, $h]);
         $ok++;
       }
-      if (!$ok) responder(400, ['ok' => false, 'error' => $chica ? 'chica' : 'tipo']);
+      if (!$ok) responder(400, ['ok' => false, 'error' => $repetidas ? 'repetida' : ($chica ? 'chica' : 'tipo')]);
+      $extra = ['subidas' => $ok, 'repetidas' => $repetidas];
       registrar_accion($pdo, $yo, 'Spot: subió fotos', "$ok foto(s) a $donde");
       break;
     case 'principal':

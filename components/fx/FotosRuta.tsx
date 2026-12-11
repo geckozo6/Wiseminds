@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import Compartir from "./Compartir";
 import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/SelectorAutor";
 import { reducir } from "./reducir";
+import { huella } from "@/lib/huella";
 
 type Foto = { url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
 type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string; url?: string }; clienteId?: number | null; credito?: string };
@@ -15,7 +16,7 @@ const Ctx = createContext<Estado | null>(null);
 
 const errores: Record<string, string> = {
   chica: "La foto es muy chica: súbela de al menos 1,000 px por lado (ideal 2,000 o más).",
-  tipo: "Usa JPG, PNG o WebP.", sesion: "Tu sesión de admin se venció: vuelve a entrar.", origen: "No se pudo guardar desde aquí.",
+  tipo: "Usa JPG, PNG o WebP.", repetida: "Esa foto ya está en el spot: no se subió otra vez.", sesion: "Tu sesión de admin se venció: vuelve a entrar.", origen: "No se pudo guardar desde aquí.",
 };
 
 export function FotosRuta({ ruta, conSpots = true, children }: { ruta: string; conSpots?: boolean; children: React.ReactNode }) {
@@ -73,12 +74,13 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
     Object.entries({ ruta: c.ruta, parada, ...datos }).forEach(([k, v]) => f.append(k, v));
     // Las fotos grandes se reducen en el navegador (el servidor las deja en 2,400 px de todos modos).
     for (const a of archivos) {
+      f.append(deSpot ? "huella[]" : "huella", await huella(a));
       const b = new File([await reducir(a, 2400).catch(() => a)], "foto.jpg", { type: "image/jpeg" });
       f.append(deSpot ? "fotos[]" : "foto", b);
     }
     const j = await fetch("/api/rutas.php", { method: "POST", body: f }).then((r) => r.json()).catch(() => null);
     setOcupado(false);
-    if (j?.ok) { c.tomar(j); setMsg("Guardado."); } else setMsg(errores[j?.error] ?? "No se pudo guardar.");
+    if (j?.ok) { c.tomar(j); setMsg(j.subidas ? `✓ ${j.subidas === 1 ? "Foto subida" : `${j.subidas} fotos subidas`} al spot.${j.repetidas ? ` ${j.repetidas} ya estaba${j.repetidas > 1 ? "n" : ""} y no se repitió.` : ""}` : "✓ Guardado."); } else setMsg(errores[j?.error] ?? "No se pudo guardar.");
     return !!j?.ok;
   };
   const subir = async (lista: File[]) => {

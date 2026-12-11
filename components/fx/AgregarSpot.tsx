@@ -5,6 +5,7 @@ import { useState } from "react";
 import { accesos, categorias, entidades, errSpot, luces } from "@/lib/spots";
 import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { reducir } from "./reducir";
+import { huella } from "@/lib/huella";
 import ZonaArchivos from "./ZonaArchivos";
 import TusDerechos from "./TusDerechos";
 import Encuadre from "./Encuadre";
@@ -59,6 +60,7 @@ export default function AgregarSpot({ alTerminar }: { alTerminar: () => void }) 
     f.append("derechos", derechos ? "1" : "0");
     f.append("anonimo", anonimo ? "1" : "0");
     for (const p of fotos.slice(0, 6)) {
+      f.append("huella[]", await huella(p.archivo));
       f.append("fotos[]", await reducir(p.archivo, 2000).catch(() => p.archivo), "foto.jpg");
       f.append("encuadre[]", p.encuadre ?? "");
     }

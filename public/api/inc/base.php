@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '26';
+  $VERSION = '27';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -377,6 +377,10 @@ function migrar(PDO $pdo): void {
   // datos completos en semilla/spots-paradas.json) o se ligan al que ya esté en ese punto.
   paradas_a_spots($pdo);
   fotos_ruta_a_spots($pdo);
+  // v27: huella (SHA-256 del archivo original) para no aceptar la misma foto dos veces en un spot.
+  if (!$pdo->query("SHOW COLUMNS FROM spot_fotos LIKE 'huella'")->fetch()) {
+    $pdo->exec("ALTER TABLE spot_fotos ADD COLUMN huella CHAR(64) NULL, ADD KEY huella (spot_id, huella)");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1245,6 +1249,20 @@ function leer_spot(array $d, bool $admin = false): array {
   if (!$admin && mb_strlen($s['descripcion']) < 40) return [null, 'descripcion'];
   $s['lat'] = $lat; $s['lng'] = $lng;
   return [$s, ''];
+}
+
+// Huella de una foto: la que calcula el navegador sobre el archivo original (sha-256) o, si no llega, la del archivo recibido.
+function huella_foto(mixed $enviada, string $tmp): ?string {
+  if (is_string($enviada) && preg_match('/^[a-f0-9]{64}$/', $enviada)) return $enviada;
+  return is_file($tmp) ? hash_file('sha256', $tmp) : null;
+}
+
+// ¿Esa misma foto ya está en el spot (publicada o pendiente)?
+function foto_repetida(PDO $pdo, int $spot, ?string $huella): bool {
+  if (!$huella) return false;
+  $q = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND huella = ? AND estado <> 'rechazada'");
+  $q->execute([$spot, $huella]);
+  return (int)$q->fetchColumn() > 0;
 }
 
 // Guarda una foto subida para un spot (re-codificada, sin EXIF). Devuelve [archivo, ancho, alto] o un error.

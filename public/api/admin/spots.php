@@ -50,11 +50,13 @@ $subirFotos = function (int $sid) use ($pdo, $credito, $autor, $d): int {
   $o = (int)$orden->fetchColumn();
   $ok = 0;
   for ($i = 0; $i < $n; $i++) {
+    $h = huella_foto($d['huella'][$i] ?? null, (string)$a['tmp_name'][$i]);
+    if (foto_repetida($pdo, $sid, $h)) { $GLOBALS['repetidas'] = ($GLOBALS['repetidas'] ?? 0) + 1; continue; }
     $r = guardar_foto_spot(['error' => $a['error'][$i], 'tmp_name' => $a['tmp_name'][$i]]);
     if (!is_array($r)) continue;
     $e = leer_encuadre((string)($d['encuadre'][$i] ?? ''));
-    $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden, encuadre) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?, ?)")
-      ->execute([$sid, $autor, $credito ?: null, $r[0], $r[1], $r[2], $o + $i, $e]);
+    $pdo->prepare("INSERT INTO spot_fotos (spot_id, cliente_id, credito, archivo, ancho, alto, estado, orden, encuadre, huella) VALUES (?, ?, ?, ?, ?, ?, 'publicada', ?, ?, ?)")
+      ->execute([$sid, $autor, $credito ?: null, $r[0], $r[1], $r[2], $o + $i, $e, $h]);
     if ($e) miniatura_spot($r[0], $e);
     $ok++;
   }
@@ -174,7 +176,7 @@ if ($accion === 'editar') {
   // Suma fotos a un spot, con el autor elegido (por omisión, quien sube).
   $s = $spot((int)($d['id'] ?? 0));
   $ok = $subirFotos((int)$s['id']);
-  if (!$ok) responder(400, ['ok' => false, 'error' => 'tipo']);
+  if (!$ok) responder(400, ['ok' => false, 'error' => !empty($GLOBALS['repetidas']) ? 'repetida' : 'tipo']);
   registrar_accion($pdo, $yo, 'Spot: subió fotos', "$ok foto(s) a «{$s['nombre']}»");
 } elseif ($accion === 'completar') {
   $soloAdmin();
@@ -208,4 +210,4 @@ if ($accion === 'editar') {
 } else {
   responder(400, ['ok' => false, 'error' => 'accion']);
 }
-responder(200, ['ok' => true] + $lista());
+responder(200, ['ok' => true, 'repetidas' => (int)($GLOBALS['repetidas'] ?? 0)] + $lista());

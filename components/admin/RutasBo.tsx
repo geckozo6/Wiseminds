@@ -13,11 +13,12 @@ import SelectorAutor, { type Autoria, type Yo } from "./SelectorAutor";
 import { EditorSpot } from "./SpotsBo";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
+import { huella } from "@/lib/huella";
 
 type FotoR = { url: string; credito: string };
 type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string } };
 type Respuesta = { fotos?: Record<string, FotoR>; spotFotos?: Record<string, SFoto[]> };
-const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos." };
+const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos.", repetida: "Esa foto ya está en el spot: no se subió otra vez." };
 
 const MapaRutaCurada = dynamic(() => import("@/components/fx/MapaRutaCurada"), { ssr: false });
 const api = (init?: RequestInit) => fetch("/api/admin/rutas-curadas.php", { credentials: "same-origin", ...init });
@@ -266,9 +267,10 @@ function FotosSpotBo({ ruta, parada, fotos, autoria, alCambiar }: { ruta: string
   const mandar = async (datos: Record<string, string>, archivos: File[] = []) => {
     const f = new FormData();
     Object.entries({ ruta, parada, ...datos }).forEach(([k, v]) => f.append(k, v));
+    for (const a of archivos.slice(0, 12)) f.append("huella[]", await huella(a));
     for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2400).catch(() => a), "foto.jpg");
     const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
-    if (j?.ok) { alCambiar(j); setEstado("Listo."); } else setEstado(ERR_FOTO[j?.error] ?? "No se pudo guardar.");
+    if (j?.ok) { alCambiar(j); setEstado(j.subidas ? `✓ ${j.subidas} subida${j.subidas > 1 ? "s" : ""}${j.repetidas ? `, ${j.repetidas} repetida${j.repetidas > 1 ? "s" : ""} omitida${j.repetidas > 1 ? "s" : ""}` : ""}` : "✓ Listo."); } else setEstado(ERR_FOTO[j?.error] ?? "No se pudo guardar.");
   };
   const principal = (fotos.find((x) => x.principal) ?? fotos.find((x) => x.estado === "publicada"))?.id;
   const vista = fotos.find((x) => x.id === principal);

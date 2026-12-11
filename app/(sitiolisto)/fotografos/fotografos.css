@@ -616,6 +616,15 @@ label.fx-check { display: flex !important; gap: 10px; align-items: flex-start; c
 .fx-datos-spot dd { margin: 0; }
 .fx-subir-spot { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--sl-line); border-radius: 16px; background: var(--sl-surface); margin-top: 20px; }
 .fx-subir-spot .fx-h3 { margin: 0; }
+/* Confirmación de foto subida: grande y en verde, en lugar del formulario. */
+.fx-subida { grid-template-columns: 140px minmax(0, 1fr); align-items: start; gap: 18px; border-color: #2f7a5b; background: color-mix(in srgb, #2f7a5b 18%, var(--sl-surface)); }
+.fx-subida img { width: 140px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.fx-subida p { margin: 6px 0 12px; }
+.fx-subida .fx-h3 { color: #8fd3b0; }
+@media (max-width: 560px) { .fx-subida { grid-template-columns: 1fr; } }
+.fx-pendientes { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--sl-accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--sl-accent) 45%, transparent); font-size: .9rem; }
+.fx-pendientes img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; vertical-align: middle; margin-left: 6px; }
+.fx-error-subir { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #b3473a 20%, transparent); border: 1px solid #b3473a; font-size: .9rem; }
 .fx-pasos-spot { display: grid; gap: 12px; padding-left: 20px; margin: 0; color: var(--sl-muted); }
 .fx-pasos-spot b { color: var(--sl-ink); font-weight: 500; }
 .fx-registro .fx-h3 { margin: 0; }

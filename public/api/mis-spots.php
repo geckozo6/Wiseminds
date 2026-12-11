@@ -56,11 +56,15 @@ if ($accion === 'crear') {
     ->execute([slug_libre($pdo, $s['nombre']), $id, $s['nombre'], $s['lat'], $s['lng'], $s['ciudad'], $s['entidad'], $s['categoria'], $s['luz'], $s['acceso'], $s['costo'], $s['descripcion'], ($_POST['anonimo'] ?? '') === '1' ? 1 : 0]);
   $spot = (int)$pdo->lastInsertId();
   $subidas = 0;
+  $vistas = [];
   for ($i = 0; $i < min($n, MAX_FOTOS_SPOT); $i++) {
+    $h = huella_foto($_POST['huella'][$i] ?? null, (string)$archivos['tmp_name'][$i]);
+    if ($h && isset($vistas[$h])) continue; // la misma foto elegida dos veces
     $r = guardar_foto_spot(['error' => $archivos['error'][$i], 'tmp_name' => $archivos['tmp_name'][$i]]);
     if (!is_array($r)) continue;
+    if ($h) $vistas[$h] = true;
     $e = leer_encuadre((string)($_POST['encuadre'][$i] ?? ''));
-    $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden, encuadre) VALUES (?,?,?,?,?,?,?)')->execute([$spot, $id, $r[0], $r[1], $r[2], $i, $e]);
+    $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden, encuadre, huella) VALUES (?,?,?,?,?,?,?,?)')->execute([$spot, $id, $r[0], $r[1], $r[2], $i, $e, $h]);
     if ($e) miniatura_spot($r[0], $e);
     $subidas++;
   }
@@ -80,10 +84,12 @@ if ($accion === 'foto') {
   $n = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND cliente_id = ? AND estado <> 'rechazada'");
   $n->execute([$s['id'], $id]);
   if ((int)$n->fetchColumn() >= MAX_FOTOS_SPOT) responder(400, ['ok' => false, 'error' => 'maximo']);
+  $h = huella_foto($_POST['huella'] ?? null, (string)($_FILES['foto']['tmp_name'] ?? ''));
+  if (foto_repetida($pdo, (int)$s['id'], $h)) responder(409, ['ok' => false, 'error' => 'repetida']);
   $r = guardar_foto_spot($_FILES['foto'] ?? []);
   if (!is_array($r)) responder(400, ['ok' => false, 'error' => $r]);
   $e = leer_encuadre((string)($_POST['encuadre'] ?? ''));
-  $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden, encuadre) VALUES (?,?,?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2], time(), $e]);
+  $pdo->prepare('INSERT INTO spot_fotos (spot_id, cliente_id, archivo, ancho, alto, orden, encuadre, huella) VALUES (?,?,?,?,?,?,?,?)')->execute([$s['id'], $id, $r[0], $r[1], $r[2], time(), $e, $h]);
   if ($e) miniatura_spot($r[0], $e);
   evento($pdo, $id, 'spot_foto', $s['nombre']);
   responder(200, ['ok' => true] + $mios());

@@ -6,6 +6,7 @@ import { coordsDeLiga, enMexico } from "@/lib/coordsGoogle";
 import { accesos, categorias, entidades, luces, type Spot, type SpotFoto } from "@/lib/spots";
 import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
+import { huella } from "@/lib/huella";
 import Encuadre from "@/components/fx/Encuadre";
 import SelectorAutor, { type Autoria, type Yo } from "./SelectorAutor";
 
@@ -26,10 +27,11 @@ function useSpotsBo() {
   const subir = async (id: number, autoria: Autoria, archivos: File[]) => {
     const f = new FormData();
     f.append("accion", "subir"); f.append("id", String(id)); f.append("autor", autoria.autor); f.append("credito", autoria.credito);
-    for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg");
+    for (const a of archivos.slice(0, 12)) { f.append("huella[]", await huella(a)); f.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg"); }
     const r = await api("spots.php", { method: "POST", body: f }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
-    if (j?.ok) setD(j); else alert("No se pudieron subir (solo JPG, PNG o WebP).");
+    if (j?.ok) { setD(j); if (j.repetidas) alert(`${j.repetidas === 1 ? "Una foto ya estaba" : `${j.repetidas} fotos ya estaban`} en el spot y no se repitió.`); }
+    else alert(j?.error === "repetida" ? "Esas fotos ya están en el spot: no se subieron otra vez." : "No se pudieron subir (solo JPG, PNG o WebP).");
   };
   const accion = async (body: Record<string, unknown>) => {
     const r = await post(body).catch(() => null);
@@ -262,7 +264,7 @@ function NuevoSpot({ alTerminar }: { alTerminar: (d: Datos, id: number) => void 
     const fd = new FormData();
     fd.append("accion", "crear");
     Object.entries({ ...f, lat: String(pin[0]), lng: String(pin[1]), google, autor: autoria.autor, credito: autoria.credito, forzar: forzar ? "1" : "" }).forEach(([k, v]) => fd.append(k, v));
-    for (const a of fotos.slice(0, 12)) fd.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg");
+    for (const a of fotos.slice(0, 12)) { fd.append("huella[]", await huella(a)); fd.append("fotos[]", await reducir(a, 2000).catch(() => a), "foto.jpg"); }
     const j = await api("spots.php", { method: "POST", body: fd }).then((r) => r.json()).catch(() => null);
     setEnviando(false);
     if (j?.ok) return alTerminar(j, j.creado);

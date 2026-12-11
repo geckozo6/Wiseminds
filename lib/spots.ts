@@ -25,7 +25,7 @@ export const errSpot: Record<string, string> = {
   descripcion: "Cuéntanos un poco más (mínimo 40 caracteres): qué se fotografía, cómo llegar, tips.", fotos: "Sube al menos una foto tuya del lugar.",
   derechos: "Confirma que las fotos son tuyas.", duplicado: "Ya hay un spot casi en el mismo punto.", tipo: "Solo fotos JPG, PNG o WebP.",
   limite: "Demasiados intentos seguidos. Espera unos minutos.", liga: "No pudimos leer esa liga. Marca el punto en el mapa.", fuera: "Esa liga apunta fuera de México.",
-  maximo: "Ya subiste el máximo de 6 fotos a este spot.", sesion: "Tu sesión se cerró. Vuelve a entrar.",
+  maximo: "Ya subiste el máximo de 6 fotos a este spot.", repetida: "Esa foto ya está en este spot (publicada o esperando revisión). No hace falta subirla otra vez.", sesion: "Tu sesión se cerró. Vuelve a entrar.",
 };
 
 export const comoLlegar = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import TusDerechos from "./TusDerechos";
 import { useEffect, useState } from "react";
+import { huella } from "@/lib/huella";
 import { accesos, categorias, comoLlegar, contarSalida, errSpot, luces, slugDe, type Spot, type SpotFoto } from "@/lib/spots";
 import { reducir } from "./reducir";
 import ZonaArchivos from "./ZonaArchivos";
@@ -103,7 +104,7 @@ export default function FichaSpot() {
               {conPagina && <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>}
             </div>
           )}
-          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} alSubir={() => cargar(s.slug)} /></div>
+          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} pendientes={mio.fotos.filter((f) => f.spotId === s.id && f.estado === "pendiente")} alSubir={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos }); }} /></div>
         </div>
         <aside className="fx-spot-lado">
           {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
@@ -135,33 +136,52 @@ function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio
     geo={s.lat !== null ? { lat: s.lat, lng: s.lng!, entidad: s.entidad } : undefined} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
 }
 
-function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alSubir: () => void }) {
+type MiFoto = { spotId: number; url: string; mini?: string; estado: string };
+function SubirFoto({ spot, sesion, pendientes, alSubir }: { spot: Spot; sesion: boolean; pendientes: MiFoto[]; alSubir: (j: { spots?: { id: number }[]; fotos?: MiFoto[] }) => void }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState({ url: "", encuadre: null as string | null, vista: "" });
   const [ajustando, setAjustando] = useState(false);
   const [derechos, setDerechos] = useState(false);
   const [msg, setMsg] = useState("");
+  const [subiendo, setSubiendo] = useState(false);
+  const [lista, setLista] = useState(""); // miniatura de la que se acaba de subir: confirma que sí llegó
   const elegir = (a?: File) => {
     if (previa.url) URL.revokeObjectURL(previa.url);
-    setArchivo(a ?? null);
+    setArchivo(a ?? null); setMsg("");
     setPrevia({ url: a ? URL.createObjectURL(a) : "", encuadre: null, vista: "" });
   };
   if (!sesion) return <p className="fx-nota-panel">¿Fotografiaste aquí? <Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para subir tus fotos a este spot.</p>;
   const subir = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!archivo) return;
+    if (!archivo || subiendo) return;
+    setSubiendo(true); setMsg("");
     const f = new FormData();
     f.append("accion", "foto"); f.append("spot", String(spot.id)); f.append("derechos", derechos ? "1" : "0");
+    f.append("huella", await huella(archivo));
     f.append("foto", await reducir(archivo, 2000).catch(() => archivo), "foto.jpg");
     if (previa.encuadre) f.append("encuadre", previa.encuadre);
     const r = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
-    setMsg(j?.ok ? "¡Gracias! Tu foto aparece aquí cuando la revisemos." : errSpot[j?.error] ?? "No se pudo subir.");
-    if (j?.ok) { elegir(); alSubir(); }
+    setSubiendo(false);
+    if (j?.ok) { setLista(previa.vista || previa.url); setArchivo(null); setPrevia({ url: "", encuadre: null, vista: "" }); alSubir(j); }
+    else setMsg(errSpot[j?.error] ?? "No se pudo subir. Intenta de nuevo.");
   };
+  // Recién subida: confirmación grande, con la foto y su estado, en lugar del formulario (así no se vuelve a mandar por error).
+  if (lista) return (
+    <div className="fx-subir-spot fx-subida" role="status">
+      <img src={lista} alt="" />
+      <div>
+        <h2 className="fx-h3">✓ Tu foto ya se subió</h2>
+        <p>Está <b>esperando revisión</b>. En cuanto la aprobemos aparece en este spot con tu nombre; no hace falta subirla otra vez.</p>
+        {pendientes.length > 0 && <p className="fx-muted fx-small">Tienes {pendientes.length} foto{pendientes.length > 1 ? "s" : ""} de este spot esperando revisión. Las ves (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>}
+        <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { URL.revokeObjectURL(lista); setLista(""); }}>Subir otra foto distinta</button>
+      </div>
+    </div>
+  );
   return (
     <form className="fx-subir-spot" onSubmit={subir}>
       <h2 className="fx-h3">Sube tu foto de este spot</h2>
+      {pendientes.length > 0 && <p className="fx-pendientes">Ya tienes {pendientes.length} foto{pendientes.length > 1 ? "s" : ""} de este spot <b>esperando revisión</b>: {pendientes.map((f, i) => <img key={i} src={f.mini || f.url} alt="" />)}</p>}
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda="Sale con tu nombre, junto a las de los demás." onArchivos={(f) => elegir(f[0])} />
       {previa.url && (
         <ul className="fx-previas">
@@ -177,9 +197,9 @@ function SubirFoto({ spot, sesion, alSubir }: { spot: Spot; sesion: boolean; alS
       )}
       <label className="fx-check"><input type="checkbox" checked={derechos} onChange={(e) => setDerechos(e.target.checked)} /> La foto es mía y doy permiso de mostrarla con mi nombre.</label>
         <TusDerechos />
-      <button className="fx-btn fx-btn-accent" disabled={!archivo}>Subir foto</button>
+      {msg && <p role="alert" className="fx-error-subir">{msg}</p>}
+      <button className="fx-btn fx-btn-accent" disabled={!archivo || subiendo}>{subiendo ? "Subiendo…" : "Subir foto"}</button>
       <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
-      {msg && <p role="status" className="fx-small">{msg}</p>}
     </form>
   );
 }
