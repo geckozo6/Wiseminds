@@ -6,6 +6,7 @@ import HeroBo from "./HeroBo";
 import CalendarioBo from "./CalendarioBo";
 import GuiasBo from "./GuiasBo";
 import VistasBo from "./VistasBo";
+import DestacadoBo from "./DestacadoBo";
 import CompletarBo from "./CompletarBo";
 import VentaBo from "./VentaBo";
 import RutasBo from "./RutasBo";
@@ -145,8 +146,8 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
           </header>
         )}
         {vista === "hoy" ? <HoyBo ir={(t) => setVista(t as Vista)} nombre={nombre} resumen={resumen} />
-          : vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <HeroBo /> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
-          : vista === "vistas" ? <VistasBo /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
+          : vista === "clientes" ? <ClientesBo /> : vista === "reservas" ? <ReservasBo /> : vista === "portada" ? <><DestacadoBo /><HeroBo /></> : vista === "guias" ? <GuiasBo /> : vista === "calendario" ? <CalendarioBo />
+          : vista === "vistas" ? <VistasBo yo={yo} ir={(t) => setVista(t as Vista)} /> : vista === "completar" ? <CompletarBo /> : vista === "venta" ? <VentaBo /> : vista === "rutas" ? <RutasBo yo={yo} /> : vista === "equipo" ? <EquipoBo /> : <SpotsBo yo={yo} />}
       </main>
     </div>
   );

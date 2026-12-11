@@ -6,6 +6,7 @@ import SpotsPortada from "./SpotsPortada";
 import ComunidadPortada from "./ComunidadPortada";
 import Cifras from "./Cifras";
 import HeroFotos from "./HeroFotos";
+import Destacado from "./Destacado";
 import AnclaEstable from "./AnclaEstable";
 import { Ejemplo, Encabezado, Pie } from "./Marco";
 import { fx, locaciones, plantillas } from "@/lib/fotografos";
@@ -72,6 +73,8 @@ export default function FotografosPage() {
             ))}
           </div>
         </section>
+
+        <Destacado />
 
         <section id="comunidad" className="fx-section fx-claro">
           <div className="fx-wrap">

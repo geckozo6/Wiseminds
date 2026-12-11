@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '35';
+  $VERSION = '36';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -509,6 +509,13 @@ function migrar(PDO $pdo): void {
     ];
     foreach ($semilla as $sec => $ts) foreach ($ts as $i => $t) $q->execute([$sec, $t[0], $t[1], $t[2], $g($t[3]), $t[4], $t[5], $i]);
   }
+  // v36: el «Destacado» de la portada: un solo contenido grande que el admin elige (spot, ruta, perfil, locación, experiencia
+  // o una tarjeta libre). Se guarda como foto (la de la pieza) para que no dependa de cómo esté armado cada tipo.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS portada_destacado (id TINYINT UNSIGNED NOT NULL PRIMARY KEY, activo TINYINT(1) NOT NULL DEFAULT 1,
+    etiqueta VARCHAR(40) NOT NULL DEFAULT '', titulo VARCHAR(120) NOT NULL DEFAULT '', sub VARCHAR(120) NOT NULL DEFAULT '', texto VARCHAR(400) NOT NULL DEFAULT '',
+    foto VARCHAR(200) NOT NULL DEFAULT '', enfoque VARCHAR(7) NOT NULL DEFAULT '50,50', href VARCHAR(300) NOT NULL DEFAULT '', boton VARCHAR(30) NOT NULL DEFAULT '',
+    ref_tipo VARCHAR(20) NOT NULL DEFAULT '', ref_id VARCHAR(90) NOT NULL DEFAULT '', actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)
+    ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1710,7 +1717,7 @@ function miniatura_spot(string $archivo, ?string $encuadre): bool {
 }
 
 // Imágenes públicas que no son fotos de spots (foto de perfil, hero). Se re-codifican (sin EXIF) en dir_datos()/<carpeta>/.
-const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas', 'guias'];
+const CARPETAS_IMG = ['venta', 'avatares', 'hero', 'rutas', 'guias', 'destacado'];
 function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = null, ?string $encuadre = null): array|string {
   if (!in_array($carpeta, CARPETAS_IMG, true)) return 'carpeta';
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'archivo';
@@ -1841,3 +1848,15 @@ function venta_mismo_nombre(string $a, string $b): bool {
   $n = fn($x) => array_filter(preg_split('/[^a-z0-9]+/', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $x) ?: $x)) ?: [], fn($w) => strlen($w) > 2);
   return (bool)array_intersect($n($a), $n($b));
 }
+
+// El destacado de la portada tal como lo ve el sitio (null si no hay o está apagado).
+function destacado_publico(PDO $pdo, bool $equipo = false): ?array {
+  try { $d = $pdo->query('SELECT * FROM portada_destacado WHERE id = 1')->fetch(); } catch (Throwable) { return null; }
+  if (!$d || (!$equipo && (!$d['activo'] || $d['titulo'] === ''))) return null;
+  $f = (string)$d['foto'];
+  return ['etiqueta' => $d['etiqueta'], 'titulo' => $d['titulo'], 'sub' => $d['sub'], 'texto' => $d['texto'],
+    'foto' => $f === '' ? '' : (str_starts_with($f, '/') ? $f : url_imagen('destacado', $f)), 'enfoque' => $d['enfoque'],
+    'href' => $d['href'], 'boton' => $d['boton'] ?: 'Ver más', 'ref' => ['tipo' => $d['ref_tipo'], 'id' => $d['ref_id']]]
+    + ($equipo ? ['activo' => (bool)$d['activo'], 'actualizado' => $d['actualizado']] : []);
+}
+

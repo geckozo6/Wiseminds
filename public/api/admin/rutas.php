@@ -10,12 +10,14 @@ $yo = exigir_equipo($pdo); // el moderador también revisa y aprueba
 header('Cache-Control: private, no-store');
 
 // Vistas en 7 días, 30 días y totales, con subconsultas (sin GROUP BY, para no depender del modo SQL del servidor).
-$sqlv = fn(string $tabla, string $cond) => implode(', ', array_map(fn($k, $f) => "(SELECT COALESCE(SUM(v.n),0) FROM $tabla v WHERE $cond$f) AS $k", ['v7', 'v30', 'total'],
-  [' AND v.dia >= CURDATE() - INTERVAL 7 DAY', ' AND v.dia >= CURDATE() - INTERVAL 30 DAY', '']));
-$num = fn(array $r) => ['v7' => (int)$r['v7'], 'v30' => (int)$r['v30'], 'total' => (int)$r['total']];
+// p7 = los 7 días anteriores a esos 7 (para ver qué sube y qué baja).
+$sqlv = fn(string $tabla, string $cond) => implode(', ', array_map(fn($k, $f) => "(SELECT COALESCE(SUM(v.n),0) FROM $tabla v WHERE $cond$f) AS $k", ['v7', 'p7', 'v30', 'total'],
+  [' AND v.dia >= CURDATE() - INTERVAL 6 DAY', ' AND v.dia BETWEEN CURDATE() - INTERVAL 13 DAY AND CURDATE() - INTERVAL 7 DAY', ' AND v.dia >= CURDATE() - INTERVAL 29 DAY', '']));
+$num = fn(array $r) => ['v7' => (int)$r['v7'], 'p7' => (int)$r['p7'], 'v30' => (int)$r['v30'], 'total' => (int)$r['total']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-  $spots = $pdo->query("SELECT s.id, s.slug, s.nombre, s.estado, s.ciudad, s.entidad, s.categoria,
+  $spots = $pdo->query("SELECT s.id, s.slug, s.nombre, s.estado, s.ciudad, s.entidad, s.categoria, s.lat, s.lng,
+      (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada,
       (SELECT COUNT(*) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada') AS fotos, " . $sqlv('spot_vistas', 'v.spot_id = s.id') . "
     FROM spots s WHERE s.estado <> 'rechazado'")->fetchAll();
   $curadas = [];
@@ -27,9 +29,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $usuario = $pdo->query("SELECT r.codigo, r.titulo, r.estado, r.aprobada IS NOT NULL AS aprobada, r.descripcion, r.paradas, r.motivo, r.actualizado, c.nombre AS autor, c.correo, " . $sqlv('ruta_vistas', "v.ruta = CONCAT('u:', r.codigo) COLLATE utf8mb4_unicode_ci") . "
     FROM rutas_usuario r LEFT JOIN clientes c ON c.id = r.cliente_id
     WHERE r.estado <> 'borrada' ORDER BY r.estado = 'solicitada' DESC, r.actualizado DESC LIMIT 1000")->fetchAll();
+  // Vistas por día de los últimos 60 días, por tipo (para la gráfica y comparar contra el periodo anterior).
+  $serie = [];
+  for ($k = 59; $k >= 0; $k--) $serie[date('Y-m-d', strtotime("-$k day"))] = ['spot' => 0, 'oficial' => 0, 'comunidad' => 0];
+  foreach ($pdo->query("SELECT dia, SUM(n) AS n FROM spot_vistas WHERE dia >= CURDATE() - INTERVAL 59 DAY GROUP BY dia")->fetchAll() as $r) if (isset($serie[$r['dia']])) $serie[$r['dia']]['spot'] = (int)$r['n'];
+  foreach ($pdo->query("SELECT dia, ruta LIKE 'u:%' AS u, SUM(n) AS n FROM ruta_vistas WHERE dia >= CURDATE() - INTERVAL 59 DAY GROUP BY dia, ruta LIKE 'u:%'")->fetchAll() as $r)
+    if (isset($serie[$r['dia']])) $serie[$r['dia']][$r['u'] ? 'comunidad' : 'oficial'] += (int)$r['n'];
+  // Cuántas veces se compartió cada página en 30 días (botón Compartir).
+  $comp = [];
+  try { foreach ($pdo->query("SELECT destino, SUM(n) AS n FROM compartidos WHERE dia >= CURDATE() - INTERVAL 29 DAY GROUP BY destino")->fetchAll() as $r) $comp[$r['destino']] = (int)$r['n']; } catch (Throwable $e) {}
   responder(200, ['ok' => true,
+    'serie' => array_map(fn($d, $v) => ['dia' => $d] + $v, array_keys($serie), $serie),
+    'compartidos' => (object)$comp,
     'spots' => array_map(fn($s) => ['id' => (int)$s['id'], 'slug' => $s['slug'], 'nombre' => $s['nombre'], 'estado' => $s['estado'], 'lugar' => implode(', ', array_filter([(string)$s['ciudad'], (string)$s['entidad']])),
-      'categoria' => (string)$s['categoria'], 'fotos' => (int)$s['fotos']] + $num($s), $spots),
+      'categoria' => (string)$s['categoria'], 'fotos' => (int)$s['fotos'], 'foto' => mini_portada((string)$s['portada']),
+      'lat' => $s['lat'] === null ? null : (float)$s['lat'], 'lng' => $s['lng'] === null ? null : (float)$s['lng']] + $num($s), $spots),
     'curadas' => (object)$curadas,
     'usuario' => array_map(fn($r) => ['codigo' => $r['codigo'], 'titulo' => $r['titulo'], 'estado' => $r['estado'], 'cambios' => $r['estado'] === 'solicitada' && $r['aprobada'], 'descripcion' => $r['descripcion'], 'motivo' => $r['motivo'],
       'paradas' => count(json_decode((string)$r['paradas'], true) ?: []), 'autor' => (string)$r['autor'], 'correo' => (string)$r['correo'], 'actualizado' => substr((string)$r['actualizado'], 0, 10)] + $num($r), $usuario),
