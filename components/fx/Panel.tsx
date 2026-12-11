@@ -105,18 +105,26 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   // La campanita lleva a #novedades: abre la pestaña de nivel, donde está la lista completa.
   const porHash = typeof location !== "undefined" && location.hash === "#novedades" ? "nivel" : null;
   const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel"];
-  const [tab, setTabE] = useState<Tab>(porHash ?? (inicial && (yo.panel || libres.includes(inicial)) ? inicial : "resumen"));
+  // Fotos, Diseño e Impresiones viven dentro de «Mi página»: sus ligas viejas (?tab=fotos…) abren esa sección.
+  const ini: Tab = porHash ?? (inicial && (yo.panel || libres.includes(inicial)) ? inicial : "resumen");
+  const [tab, setTabE] = useState<Tab>(SECCIONES[ini] ? "perfil" : ini);
+  const [seccion, setSeccion] = useState<Seccion | null>(SECCIONES[ini] && ini !== "perfil" ? SECCIONES[ini] : null);
   // La pestaña queda en la URL (?tab=) para volver a ella al recargar o con «atrás».
   useEffect(() => {
     const ir = () => setTabE("nivel");
     addEventListener(IR_NOVEDADES, ir);
     return () => removeEventListener(IR_NOVEDADES, ir);
   }, []);
-  const setTab = (t: Tab) => { setTabE(t); const u = new URL(location.href); u.searchParams.set("tab", t); u.hash = ""; history.replaceState(null, "", u); };
+  const setTab = (t: Tab) => {
+    const sec = t !== "perfil" ? SECCIONES[t] : undefined;
+    const destino: Tab = SECCIONES[t] ? "perfil" : t;
+    setSeccion(sec ?? null); setTabE(destino);
+    const u = new URL(location.href); u.searchParams.set("tab", sec ?? destino); u.hash = ""; history.replaceState(null, "", u);
+  };
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
+    ? [["resumen", "Resumen"], ["perfil", "Mi página"], ["reservas", "Reservas"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
     : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
@@ -140,14 +148,13 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "nivel" && <MiNivel />}
       {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
-      {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} venta={yo.perfil.venta === "si"} ir={setTab} />}
-      {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
+      {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} venta={yo.perfil.venta === "si"} ir={setTab} pagina={yo.panel ? {
+        publico: yo.publico, listo: !!yo.perfil.listo, slug: yo.perfil.slug, faltan: pasosPagina(yo).filter(([ok], i) => !ok && i !== 5).length,
+        portada: (yo.fotos.find((f) => f.portada) ?? yo.fotos[0])?.mini ?? "", fotos: yo.fotos.length,
+      } : undefined} />}
       {tab === "reservas" && <Reservas />}
       {tab === "miperfil" && <MiPerfil />}
-      {tab === "perfil" && <EditarPerfil yo={yo} setYo={setYo} />}
-      {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
-      {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
-      {tab === "impresiones" && <Impresiones yo={yo} setYo={setYo} />}
+      {yo.panel && tab === "perfil" && <MiPagina key={seccion ?? ""} yo={yo} setYo={setYo} abrir={seccion} />}
     </div>
   );
 }
@@ -163,19 +170,54 @@ async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): P
 }
 
 // Vista previa de su página dentro del panel (misma página pública, en un iframe).
-function Vista({ slug, tpl, alto = 640 }: { slug: string; tpl?: string; alto?: number }) {
-  if (!slug) return <p className="fx-empty">Elige la dirección de tu página en <b>Perfil</b> para ver la vista previa.</p>;
+function Vista({ slug, tpl, alto = 640, rev = 0 }: { slug: string; tpl?: string; alto?: number; rev?: number }) {
+  if (!slug) return <p className="fx-empty">Elige la dirección de tu página en <b>Datos de tu página</b> para ver la vista previa.</p>;
   return (
     <div className="fx-vista">
       <div className="fx-vista-bar"><i /><i /><i /><span>wiseminds.mx/f/{slug}/</span></div>
-      <iframe key={tpl} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${slug}${tpl ? `&tpl=${tpl}` : ""}`} style={{ height: alto }} />
+      <iframe key={`${tpl}-${rev}`} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${slug}${tpl ? `&tpl=${tpl}` : ""}`} style={{ height: alto }} />
     </div>
   );
 }
 
-function Resumen({ yo, ir, setYo }: { yo: Yo; ir: (t: Tab) => void; setYo: (y: Yo) => void }) {
+type Seccion = "datos" | "fotos" | "diseno" | "impresiones";
+const SECCIONES: Record<string, Seccion> = { perfil: "datos", fotos: "fotos", diseno: "diseno", impresiones: "impresiones" };
+
+// Lo que le falta a su página para poder publicarla; cada paso abre la sección donde se llena.
+function pasosPagina(yo: Yo): [boolean, string, Seccion][] {
   const p = yo.perfil;
+  return [
+    [!!(p.nombre && p.slug && p.especialidad && p.ciudad), "Nombre, dirección, especialidad y ciudad", "datos"],
+    [(p.descripcion ?? "").length >= 80, "Descripción de tu estilo (80 caracteres o más)", "datos"],
+    [!!p.whatsapp, "WhatsApp para que te escriban", "datos"],
+    [yo.fotos.length >= 6, `Al menos 6 fotos (llevas ${yo.fotos.length})`, "fotos"],
+    [yo.fotos.some((f) => f.portada), "Foto de portada", "fotos"],
+    [yo.albumes.length > 0, "Tus fotos ordenadas en álbumes (opcional)", "fotos"],
+    [!!p.plantilla, `Elegir tu diseño (ahora usa ${plantilla(p.plantilla).nombre})`, "diseno"],
+  ];
+}
+
+// «Mi página»: todo en un lugar. Arriba el estado y lo que falta; abajo cada parte en su caja plegable;
+// a la derecha la vista previa, que se recarga al guardar y muestra el diseño que estás probando.
+function MiPagina({ yo, setYo, abrir }: { yo: Yo; setYo: (y: Yo) => void; abrir: Seccion | null }) {
+  const p = yo.perfil;
+  const [abiertas, setAbiertas] = useState<Set<Seccion>>(new Set(abrir ? [abrir] : []));
+  const [tpl, setTpl] = useState<string | undefined>(undefined);
+  const [rev, setRev] = useState(0);
   const [aviso, setAviso] = useState("");
+  const [todos, setTodos] = useState(false);
+  const primera = useRef(true);
+  useEffect(() => { if (primera.current) { primera.current = false; return; } setRev((r) => r + 1); }, [yo]);
+  useEffect(() => { if (abrir) document.getElementById(`mp-${abrir}`)?.scrollIntoView({ block: "start" }); }, [abrir]);
+  const pasos = pasosPagina(yo);
+  const hechos = pasos.filter(([ok]) => ok).length;
+  const faltan = pasos.filter(([ok]) => !ok);
+  const minimos = pasos[0][0] && pasos[1][0] && pasos[3][0];
+  const ir = (s: Seccion) => {
+    setAbiertas((a) => new Set(a).add(s));
+    requestAnimationFrame(() => document.getElementById(`mp-${s}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const plegar = (s: Seccion, abierta: boolean) => setAbiertas((a) => { const n = new Set(a); if (abierta) n.add(s); else n.delete(s); return n; });
   const listo = async () => {
     setAviso("Enviando…");
     const r = await api("listo.php", json({})).catch(() => null);
@@ -183,66 +225,72 @@ function Resumen({ yo, ir, setYo }: { yo: Yo; ir: (t: Tab) => void; setYo: (y: Y
     if (r?.ok) { setYo({ ...yo, perfil: d.perfil }); setAviso(""); }
     else setAviso(d.error === "incompleto" ? `Antes de publicar falta: ${d.falta.join(", ")}.` : "No se pudo enviar. Intenta de nuevo.");
   };
-  const pasos: [boolean, string, Tab][] = [
-    [!!(p.nombre && p.slug && p.especialidad && p.ciudad), "Nombre, dirección, especialidad y ciudad", "perfil"],
-    [(p.descripcion ?? "").length >= 80, "Descripción de tu estilo (80 caracteres o más)", "perfil"],
-    [!!p.whatsapp, "WhatsApp para que te escriban", "perfil"],
-    [yo.fotos.length >= 6, `Al menos 6 fotos (llevas ${yo.fotos.length})`, "fotos"],
-    [yo.fotos.some((f) => f.portada), "Foto de portada", "fotos"],
-    [yo.albumes.length > 0, "Tus fotos ordenadas en álbumes (opcional)", "fotos"],
-    [!!p.plantilla, "Diseño elegido", "diseno"],
+  const r = 22, c = 2 * Math.PI * r;
+  const enAlbum = yo.fotos.filter((f) => f.album !== null).length;
+  const secciones: [Seccion, string, string, React.ReactNode][] = [
+    ["datos", "Datos de tu página", [p.nombre, p.especialidad, p.ciudad].filter(Boolean).join(" · ") || "Nombre, estilo, precios y contacto", <EditarPerfil key="d" yo={yo} setYo={setYo} />],
+    ["fotos", "Fotos y álbumes", `${yo.fotos.length} de 40 fotos${yo.albumes.length ? ` · ${yo.albumes.length} álbum${yo.albumes.length === 1 ? "" : "es"}${enAlbum < yo.fotos.length ? ` · ${yo.fotos.length - enAlbum} sin álbum` : ""}` : ""}`, <Fotos key="f" yo={yo} setYo={setYo} />],
+    ["diseno", "Diseño", `${plantilla(p.plantilla).nombre}${tpl && tpl !== plantilla(p.plantilla).id ? ` · probando ${plantilla(tpl).nombre}` : ""}`, <Diseno key="t" yo={yo} setYo={setYo} alProbar={setTpl} />],
+    ["impresiones", "Vender impresiones", p.venta === "si" ? `Activado · tu ganancia ${p.margen || 50} %` : "Sin activar", <Impresiones key="i" yo={yo} setYo={setYo} />],
   ];
-  const hechos = pasos.filter(([ok]) => ok).length;
-  const minimos = pasos[0][0] && pasos[1][0] && pasos[3][0];
   return (
-    <div className="fx-resumen">
-      <div className="fx-resumen-col">
-        <div className="fx-card">
-          <p className="fx-eyebrow">Tu página</p>
-          <p className="fx-resumen-estado"><b className={yo.publico ? "is-on" : ""}>{yo.publico ? "Publicada" : "Aún no publicada"}</b></p>
-          <p className="fx-muted fx-small">{yo.publico ? "Cualquiera puede verla en" : "Cuando la completes la publicamos en"} <b>wiseminds.mx/f/{p.slug || "tu-nombre"}/</b></p>
+    <div className="fx-mp">
+      <div className="fx-mp-col">
+        <section className="fx-rc-caja fx-mp-estado" aria-label="Estado de tu página">
+          <div className="fx-rc-perfil-cab">
+            <span className="fx-rc-aro" aria-hidden="true">
+              <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r={r} /><circle cx="26" cy="26" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - hechos / pasos.length)} /></svg>
+              <b>{hechos}/{pasos.length}</b>
+            </span>
+            <div>
+              <h2 className="fx-h4">Tu página <em className={`fx-mp-pill${yo.publico ? " is-on" : p.listo ? " is-rev" : ""}`}>{yo.publico ? "Publicada" : p.listo ? "En revisión" : "Aún no publicada"}</em></h2>
+              <span className="fx-muted fx-small">wiseminds.mx/f/{p.slug || "tu-nombre"}/</span>
+            </div>
+          </div>
           {yo.publico ? (
-            <a className="fx-btn fx-btn-accent" href={`/f/${p.slug}/`} target="_blank">Abrir mi página</a>
+            <a className="fx-btn fx-btn-accent fx-mp-cta" href={`/f/${p.slug}/`} target="_blank">Abrir mi página ↗</a>
           ) : p.listo ? (
             <p className="fx-listo" role="status">✓ Nos avisaste que está lista. La revisamos y te escribimos al publicarla. Puedes seguir haciendo cambios.</p>
           ) : (
             <>
-              <button className="fx-btn fx-btn-accent" onClick={listo} disabled={!minimos}>Mi página está lista: publícala</button>
-              <p className="fx-muted fx-small" role="status">{aviso || (minimos ? "La revisamos y te avisamos por correo cuando esté en línea." : "Se activa cuando completes nombre, descripción y al menos 6 fotos.")}</p>
+              <button className="fx-btn fx-btn-accent fx-mp-cta" onClick={listo} disabled={!minimos}>Mi página está lista: publícala</button>
+              <p className="fx-muted fx-small" role="status">{aviso || (minimos ? "La revisamos y te avisamos por correo cuando esté en línea." : "Se activa con nombre, descripción y al menos 6 fotos.")}</p>
             </>
           )}
-        </div>
-        <div className="fx-card">
-          <p className="fx-eyebrow">Para dejarla lista · {hechos} de {pasos.length}</p>
-          <div className="fx-progreso"><i style={{ width: `${(hechos / pasos.length) * 100}%` }} /></div>
-          <ul className="fx-check">
-            {pasos.map(([ok, txt, t]) => (
-              <li key={txt} className={ok ? "is-ok" : ""}><span aria-hidden>{ok ? "✓" : "○"}</span>{txt}{!ok && <button onClick={() => ir(t)}>Completar</button>}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="fx-stats">
-          <div><b>{yo.fotos.length}</b><span>fotos de 40</span></div>
-          <div><b>{yo.albumes.length}</b><span>álbumes</span></div>
-          <div><b>{plantilla(p.plantilla).nombre}</b><span>diseño</span></div>
-        </div>
+          {faltan.length > 0 && <>
+            <p className="fx-muted fx-small fx-mp-falta">{yo.publico ? "Para que luzca todavía mejor:" : "Lo que le falta:"}</p>
+            <ul className="fx-rc-pasos">
+              {(todos ? faltan : faltan.slice(0, 3)).map(([, txt, s]) => <li key={txt}><button type="button" onClick={() => ir(s)}><span>{txt}</span><i aria-hidden="true">→</i></button></li>)}
+            </ul>
+            {faltan.length > 3 && <button type="button" className="fx-rc-acc fx-mp-mas" onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver ${faltan.length - 3} más`}</button>}
+          </>}
+          {hechos > 0 && faltan.length > 0 && <p className="fx-rc-listos fx-small">✓ {hechos} {hechos === 1 ? "cosa lista" : "cosas listas"}</p>}
+        </section>
+        {secciones.map(([k, t, sub, cuerpo]) => (
+          <details key={k} id={`mp-${k}`} className="fx-rc-caja fx-mp-sec" open={abiertas.has(k)} onToggle={(e) => plegar(k, e.currentTarget.open)}>
+            <summary><span><b>{t}</b><small>{sub}</small></span><i aria-hidden="true" /></summary>
+            {abiertas.has(k) && <div className="fx-mp-cuerpo">{cuerpo}</div>}
+          </details>
+        ))}
       </div>
-      <Vista slug={p.slug} />
+      <aside className="fx-mp-vista" aria-label="Vista previa">
+        <Vista slug={p.slug} tpl={tpl} rev={rev} alto={720} />
+      </aside>
     </div>
   );
 }
 
-function Diseno({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
+function Diseno({ yo, setYo, alProbar }: { yo: Yo; setYo: (y: Yo) => void; alProbar: (t: string) => void }) {
   const actual = plantilla(yo.perfil.plantilla).id;
   const [elegida, setElegida] = useState(actual);
   const [estado, setEstado] = useState("");
   return (
     <div className="fx-diseno">
       <div>
-        <p className="fx-muted">Elige cómo se ve tu página. Puedes cambiarlo cuando quieras; tus fotos y textos no cambian.</p>
+        <p className="fx-muted">Toca un diseño y lo ves al lado con tus fotos. Tus fotos y textos no cambian.</p>
         <div className="fx-plantillas" role="radiogroup" aria-label="Diseño">
           {plantillas.map((t) => (
-            <button key={t.id} role="radio" aria-checked={elegida === t.id} className={`fx-plantilla ${elegida === t.id ? "is-on" : ""}`} onClick={() => { setElegida(t.id); setEstado(""); }}>
+            <button key={t.id} role="radio" aria-checked={elegida === t.id} className={`fx-plantilla ${elegida === t.id ? "is-on" : ""}`} onClick={() => { setElegida(t.id); alProbar(t.id); setEstado(""); }}>
               <span className={`fx-mini-tpl mt-${t.id}`} style={{ background: t.fondo, color: t.tinta }} aria-hidden>
                 <i style={{ background: t.acento }} /><em /><em /><em /><em /><em /><em />
               </span>
@@ -256,7 +304,6 @@ function Diseno({ yo, setYo }: { yo: Yo; setYo: (y: Yo) => void }) {
           <span className="fx-muted" role="status">{estado}</span>
         </div>
       </div>
-      <Vista slug={yo.perfil.slug} tpl={elegida} alto={720} />
     </div>
   );
 }
