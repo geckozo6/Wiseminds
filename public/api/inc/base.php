@@ -490,6 +490,8 @@ const PUNTOS = [
   'rutas' => [10, 'ruta oficializada', 'rutas oficializadas', 'Arma una ruta y pide que la oficialicen'],
   'visitas' => [1, 'visita por tu liga', 'visitas por tu liga', 'Comparte un spot o una ruta'],
   'perfil' => [3, 'perfil completo', 'perfil completo', 'Pon tu foto y tu ciudad en tu perfil'],
+  'datos' => [2, 'spot donde contaste cómo está', 'spots donde contaste cómo está', 'En un spot que visitaste, cuenta cómo está (acceso, dron, horario)'],
+  'completados' => [4, 'spot completado con tus tips', 'spots completados con tus tips', 'Completa los tips o el acceso de un spot al que le faltan'],
 ];
 // [clave, nombre, qué pide, contador, meta]
 const INSIGNIAS = [
@@ -501,6 +503,9 @@ const INSIGNIAS = [
   ['ruta-propia', 'Ruta propia', 'Una ruta tuya oficializada', 'rutas', 1],
   ['guia-local', 'Guía local', '15 visitas que llegan por tu liga', 'visitas', 15],
   ['embajador', 'Embajador', '50 visitas que llegan por tu liga', 'visitas', 50],
+  ['informante', 'Informante', 'Contaste cómo están 5 spots', 'datos', 5],
+  ['primero-en-contar', 'Primero en contar', 'Fuiste quien primero contó cómo están 3 spots', 'primero', 3],
+  ['completa-spots', 'Completa spots', '3 spots completados con tus tips', 'completados', 3],
 ];
 
 // Código corto de una persona para las ligas que comparte (/s/12/k3): solo sirve para contar las visitas que trae.
@@ -522,6 +527,10 @@ function contadores(PDO $pdo, int $id): array {
     'perfil' => !empty($d['avatar']) && !empty($d['ciudad']) ? 1 : 0,
     'estados' => $n("SELECT COUNT(DISTINCT e) FROM (SELECT s.entidad AS e $fotos UNION SELECT entidad FROM spots WHERE cliente_id = ? AND estado = 'publicado') x WHERE e <> ''"),
     'madrugador' => $n("SELECT COUNT(*) $fotos AND s.luz IN ('amanecer', 'manana')"),
+    'datos' => $n('SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE cliente_id = ?'),
+    // Spots donde su dato fue el primero que alguien dejó.
+    'primero' => $n('SELECT COUNT(DISTINCT d.spot_id) FROM spot_datos d WHERE d.cliente_id = ? AND d.creado = (SELECT MIN(x.creado) FROM spot_datos x WHERE x.spot_id = d.spot_id)'),
+    'completados' => $n("SELECT COUNT(DISTINCT spot_id) FROM spot_propuestas WHERE cliente_id = ? AND estado = 'aprobada'"),
   ];
 }
 
@@ -540,7 +549,7 @@ function logros(PDO $pdo, int $id): array {
   $faltan = $nivel['hasta'] !== null ? $nivel['hasta'] - $puntos : 0;
   // Formas concretas de llegar al siguiente nivel (la más corta primero).
   $caminos = [];
-  if ($faltan > 0) foreach (['spots', 'principales', 'visitas', 'fotos', 'rutas', 'perfil'] as $k) {
+  if ($faltan > 0) foreach (['spots', 'datos', 'principales', 'completados', 'visitas', 'fotos', 'rutas', 'perfil'] as $k) {
     [$v, $uno, $varios, $como] = PUNTOS[$k];
     if ($k === 'perfil' && $c['perfil']) continue;
     if ($k === 'perfil') { $caminos[] = ['texto' => "completar tu perfil (+$v)", 'clave' => $k, 'como' => $como]; continue; }
@@ -1382,7 +1391,7 @@ function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array
 function insignias(PDO $pdo, int $cliente): array {
   $l = logros($pdo, $cliente);
   $r = [];
-  foreach ($l['insignias'] as $x) if ($x['ganada']) $r[] = ['id' => $x['clave'], 'nombre' => $x['nombre'], 'detalle' => str_replace(['Tu primera', ' tuyos', ' tuyas', ' tuya', 'por tu liga'], ['Primera', '', '', '', 'por su liga'], $x['pide'])];
+  foreach ($l['insignias'] as $x) if ($x['ganada']) $r[] = ['id' => $x['clave'], 'nombre' => $x['nombre'], 'detalle' => str_replace(['Tu primera', ' tuyos', ' tuyas', ' tuya', 'por tu liga', 'Contaste', 'Fuiste', 'tus tips'], ['Primera', '', '', '', 'por su liga', 'Contó', 'Fue', 'sus tips'], $x['pide'])];
   return $r;
 }
 

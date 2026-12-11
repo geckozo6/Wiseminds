@@ -74,12 +74,14 @@ if ($accion === 'dato') {
   $valor = trim(preg_replace('/\s+/u', ' ', strip_tags((string)($_POST['valor'] ?? ''))));
   if ($valor === '') {
     $pdo->prepare('DELETE FROM spot_datos WHERE spot_id = ? AND cliente_id = ? AND campo = ?')->execute([$spot, $yo, $campo]);
+    guardar_puntos($pdo, $yo);
     responder(200, $estado($spot));
   }
   $validos = DATOS_SPOT[$campo];
   if ($validos !== null && !in_array($valor, $validos, true)) responder(400, ['ok' => false, 'error' => 'valor']);
   $valor = mb_substr($valor, 0, 80);
   $pdo->prepare('INSERT INTO spot_datos (spot_id, cliente_id, campo, valor) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE valor = VALUES(valor), creado = NOW()')->execute([$spot, $yo, $campo, $valor]);
+  guardar_puntos($pdo, $yo);
   if ($campo === 'sigue' && $valor !== 'abierto') evento($pdo, $yo, 'spot_reporte', "{$s['nombre']}: $valor");
   responder(200, $estado($spot));
 }

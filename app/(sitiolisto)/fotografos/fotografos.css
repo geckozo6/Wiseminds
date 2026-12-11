@@ -1942,3 +1942,8 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-niveles li.is-actual { background: var(--sl-soft); color: var(--sl-ink); font-weight: 600; }
 .fx-niveles li.is-actual span:first-child::after { content: " · estás aquí"; font-weight: 400; color: var(--sl-accent); }
 .fx-nivel-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .8rem; border: 1px solid var(--sl-accent); color: var(--sl-accent); }
+.fx-datos-invita { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--sl-accent) 55%, transparent); font-size: .92rem; color: var(--sl-muted); }
+.fx-datos-invita b { color: var(--sl-ink); }
+.fx-datos-gracias { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #2f7a5b 22%, transparent); color: var(--sl-ink); font-size: .9rem; }
+.fx-tusfotos { margin: 14px 0 0; }
+.fx-tusfotos-acc { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }

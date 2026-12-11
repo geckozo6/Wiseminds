@@ -61,7 +61,7 @@ export default function MiNivel() {
             </li>
           ))}
         </ol>
-        <p className="fx-muted fx-small">Cuentan: spot aprobado 5 · foto publicada 1 · foto elegida ★ principal 3 · ruta oficializada 10 · cada visita que llega por tu liga 1 · perfil completo 3. Al compartir con tu sesión abierta, la dirección lleva tu código ({`/${l.ref}`}) y así contamos quién trajo la visita. Con tu nivel, tus fotos salen primero cuando el equipo no eligió la principal.</p>
+        <p className="fx-muted fx-small">Cuentan: spot aprobado 5 · foto publicada 1 · foto elegida ★ principal 3 · ruta oficializada 10 · cada visita que llega por tu liga 1 · perfil completo 3 · contar cómo está un spot 2 · completar los tips de un spot 4. Al compartir con tu sesión abierta, la dirección lleva tu código ({`/${l.ref}`}) y así contamos quién trajo la visita. Con tu nivel, tus fotos salen primero cuando el equipo no eligió la principal.</p>
       </>}
     </section>
   );

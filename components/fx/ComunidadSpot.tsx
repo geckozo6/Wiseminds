@@ -52,19 +52,29 @@ export function DatosComunidad({ spot }: { spot: number }) {
   const [c, setC] = useComunidad(spot);
   const [editar, setEditar] = useState(false);
   const [horario, setHorario] = useState("");
+  const [gracias, setGracias] = useState("");
   useEffect(() => { if (c) setHorario(c.misDatos.horario ?? ""); }, [c]);
   if (!c) return null;
   const guardar = async (campo: string, valor: string) => {
+    const primeroMio = !Object.keys(c.misDatos).length;
+    const nadie = !datosSpot.some((d) => c.datos[d.campo]);
     const r = await enviar({ accion: "dato", spot: String(spot), campo, valor });
-    if (r) setC(r); else alert("No se pudo guardar.");
+    if (!r) return alert("No se pudo guardar.");
+    setC(r);
+    // El reconocimiento en el momento: lo que acaba de ganar, dicho con todas sus letras.
+    if (primeroMio && valor) setGracias(nadie ? "✓ Fuiste la primera persona en contar cómo está este spot: +2 puntos y vas por la insignia Primero en contar." : "✓ Gracias: +2 puntos para tu nivel. Ya cuenta para tu insignia Informante.");
   };
   const conDatos = datosSpot.filter((d) => c.datos[d.campo]);
+  const faltan = datosSpot.filter((d) => !c.datos[d.campo]);
+  const mios = Object.keys(c.misDatos).length > 0;
   const cerrado = c.datos.sigue && c.datos.sigue.valor !== "abierto";
   return (
     <section className="fx-comunidad-datos">
       <h2 className="fx-h4">Según la comunidad</h2>
       {cerrado && <p className="fx-alerta-spot">⚠ {c.datos.sigue.votos} {c.datos.sigue.votos === 1 ? "persona reporta" : "personas reportan"}: {etiquetaDe("sigue", c.datos.sigue.valor).toLowerCase()}.</p>}
-      {conDatos.length === 0 ? <p className="fx-muted fx-small">Nadie ha aportado datos todavía. ¿Ya fuiste? Cuéntanos cómo está.</p> : (
+      {conDatos.length === 0 ? (
+        <p className="fx-datos-invita">Nadie ha contado todavía cómo está este spot. <b>Sé la primera persona en hacerlo</b>: si sigue abierto, el acceso, si se puede volar dron. Toma un minuto y suma 2 puntos a tu nivel.</p>
+      ) : (
         <dl className="fx-datos-spot">
           {conDatos.map((d) => {
             const x = c.datos[d.campo];
@@ -72,10 +82,14 @@ export function DatosComunidad({ spot }: { spot: number }) {
           })}
         </dl>
       )}
+      {conDatos.length > 0 && faltan.length > 0 && !mios && (
+        <p className="fx-datos-invita">Falta saber: <b>{faltan.map((d) => d.titulo.replace(/[¿?]/g, "").toLowerCase()).join(", ")}</b>. ¿Lo sabes? Llénalo y suma 2 puntos.</p>
+      )}
+      {gracias && <p className="fx-datos-gracias" role="status">{gracias}</p>}
       {!c.sesion ? (
-        <p className="fx-small"><Link href="/fotografos/cuenta/">Entra</Link> para aportar datos de este spot.</p>
+        <p className="fx-small"><Link href="/fotografos/cuenta/">Entra</Link> y {conDatos.length ? "completa lo que falta" : "sé la primera persona en contar cómo está"}: suma puntos para tu nivel.</p>
       ) : !editar ? (
-        <button className="fx-btn fx-btn-ghost fx-btn-chico" onClick={() => setEditar(true)}>{Object.keys(c.misDatos).length ? "Actualizar lo que sabes" : "Aportar datos"}</button>
+        <button className={mios ? "fx-btn fx-btn-ghost fx-btn-chico" : "fx-btn fx-btn-light fx-btn-chico"} onClick={() => setEditar(true)}>{mios ? "Actualizar lo que sabes" : conDatos.length ? "Completar lo que falta" : "Ser el primero en contar"}</button>
       ) : (
         <div className="fx-aportar">
           {datosSpot.map((d) => (

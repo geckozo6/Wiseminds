@@ -123,8 +123,9 @@ if ($accion === 'aprobar') {
   foreach ($pend as $p) {
     $ok = in_array((int)$p['id'], $incluye, true);
     $pdo->prepare('UPDATE spot_propuestas SET estado = ? WHERE id = ?')->execute([$ok ? 'aprobada' : 'descartada', $p['id']]);
+    if ($ok && $p['cliente_id']) guardar_puntos($pdo, (int)$p['cliente_id']);
     if ($ok && $p['correo']) enviar_correo((string)$p['correo'], "Ya está publicado lo que aportaste a «{$s['nombre']}»",
-      "¡Gracias! Lo que aportaste a este spot ya se ve en Hora Dorada:\n\n$url\n\nCompártelo desde la ficha (botón Compartir): sale una imagen lista para tu estado o historia.");
+      "¡Gracias! Lo que aportaste a este spot ya se ve en Hora Dorada:\n\n$url\n\nTe suma 4 puntos para tu nivel y cuenta para la insignia Completa spots. Compártelo desde la ficha (botón Compartir): sale una imagen lista para tu estado o historia.");
   }
   evento($pdo, $aporte, 'spot_completado', (string)$s['nombre']);
   responder(200, ['ok' => true]);

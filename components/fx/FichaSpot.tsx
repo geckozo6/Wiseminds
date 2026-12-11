@@ -94,6 +94,7 @@ export default function FichaSpot() {
               ))}
             </div>
           ) : <p className="fx-empty">Este spot todavía no tiene fotos. ¿Ya fuiste? Sube la primera.</p>}
+          <TusFotos fotos={mio.fotos.filter((f) => f.spotId === s.id && f.estado !== "rechazada")} alCambiar={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos, revision: j.revision }); }} />
           {s.descripcion && <div className="fx-spot-tips"><h2 className="fx-h3">Tips</h2><p className="fx-texto">{s.descripcion}</p>
             {s.aporte && <p className="fx-muted fx-small">Datos aportados por {s.aporte.url ? <Link href={s.aporte.url}>{s.aporte.nombre}</Link> : s.aporte.nombre}</p>}</div>}
           {!previa && <CompletarSpot spot={s.id} sesion={sesion} />}
@@ -104,7 +105,7 @@ export default function FichaSpot() {
               {conPagina && <p className="fx-muted fx-small">¿Buscas quién te haga una sesión aquí? Ellos ya conocen el lugar.</p>}
             </div>
           )}
-          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} revision={mio.revision ?? "menos de 48 horas"} pendientes={mio.fotos.filter((f) => f.spotId === s.id && f.estado === "pendiente")} alSubir={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos, revision: j.revision }); }} /></div>
+          <div id="sube-tu-foto" className="fx-ancla"><SubirFoto spot={s} sesion={sesion} revision={mio.revision ?? "menos de 48 horas"} tengo={mio.fotos.some((f) => f.spotId === s.id)} alSubir={(j) => { cargar(s.slug); if (j?.fotos) setMio({ spots: (j.spots ?? []).map((x: { id: number }) => x.id), fotos: j.fotos, revision: j.revision }); }} /></div>
         </div>
         <aside className="fx-spot-lado">
           {s.lat !== null && <Mapa puntos={[{ id: "x", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: s.nombre, href: comoLlegar(s.lat, s.lng!) }]} alto={300} />}
@@ -151,34 +152,40 @@ function Pasos({ revision }: { revision: string }) {
 }
 
 // Sus fotos de este spot que esperan revisión: las puede reencuadrar o quitar ahí mismo, sin ir al panel.
-function MisPendientes({ fotos, alCambiar }: { fotos: MiFoto[]; alCambiar: (j: RespMio) => void }) {
+// Tus fotos de este spot, publicadas o en revisión: siempre a la mano para ajustar cómo se ven (miniatura del mapa,
+// listas y rutas) o quitarlas, por si después notas que algo no quedó bien. En la ficha la foto se ve completa.
+function TusFotos({ fotos, alCambiar }: { fotos: MiFoto[]; alCambiar: (j: RespMio) => void }) {
   const [ajustar, setAjustar] = useState<MiFoto | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState("");
-  const mandar = async (datos: Record<string, string>) => {
+  const mandar = async (datos: Record<string, string>, ok: string) => {
     setOcupado(true); setMsg("");
     const f = new FormData();
     Object.entries(datos).forEach(([k, v]) => f.append(k, v));
     const j = await fetch("/api/mis-spots.php", { method: "POST", body: f, credentials: "same-origin" }).then((r) => r.json()).catch(() => null);
     setOcupado(false);
-    if (j?.ok) alCambiar(j); else setMsg("No se pudo guardar. Intenta de nuevo.");
+    if (j?.ok) { alCambiar(j); setMsg(ok); } else setMsg("No se pudo guardar. Intenta de nuevo.");
   };
   if (!fotos.length) return null;
+  const enRevision = fotos.filter((f) => f.estado === "pendiente").length;
   return (
-    <div className="fx-pendientes">
-      <p>Tienes {fotos.length} foto{fotos.length > 1 ? "s" : ""} de este spot <b>en revisión</b>. Mientras tanto puedes ajustarla{fotos.length > 1 ? "s" : ""} o quitarla{fotos.length > 1 ? "s" : ""}:</p>
+    <div className="fx-pendientes fx-tusfotos">
+      <p><b>Tus fotos de este spot</b>{enRevision > 0 && ` · ${enRevision} en revisión`}. Ajusta cómo se ven en el mapa, las listas y las rutas, o quítalas cuando quieras.</p>
       <ul>
         {fotos.map((f) => (
           <li key={f.id}>
             <img src={f.mini || f.url} alt="" />
-            <button type="button" className="fx-link" disabled={ocupado} onClick={() => setAjustar(f)}>Encuadre</button>
-            <button type="button" className="fx-link" disabled={ocupado} onClick={() => confirm("¿Quitar esta foto? Se borra y ya no se revisa.") && mandar({ accion: "borrar_foto", id: String(f.id) })}>Quitar</button>
+            <span className="fx-tusfotos-acc">
+              {f.estado === "pendiente" && <small className="fx-muted">En revisión</small>}
+              <button type="button" className="fx-link" disabled={ocupado} onClick={() => setAjustar(f)}>Encuadre</button>
+              <button type="button" className="fx-link" disabled={ocupado} onClick={() => confirm(f.estado === "pendiente" ? "¿Quitar esta foto? Se borra y ya no se revisa." : "¿Quitar esta foto del spot? Se borra del sitio.") && mandar({ accion: "borrar_foto", id: String(f.id) }, "✓ Foto quitada.")}>Quitar</button>
+            </span>
           </li>
         ))}
       </ul>
-      {msg && <p role="alert" className="fx-error-subir">{msg}</p>}
-      {ajustar && <Encuadre src={ajustar.url} inicial={ajustar.encuadre} alCancelar={() => setAjustar(null)}
-        alListo={({ encuadre }) => { const id = ajustar.id; setAjustar(null); mandar({ accion: "encuadre", id: String(id), encuadre: encuadre ?? "" }); }} />}
+      {msg && <p role="status" className="fx-small">{msg}</p>}
+      {ajustar && <Encuadre src={ajustar.url} inicial={ajustar.encuadre} titulo="Cómo se ve tu foto en el mapa y las rutas" alCancelar={() => setAjustar(null)}
+        alListo={({ encuadre }) => { const id = ajustar.id; setAjustar(null); mandar({ accion: "encuadre", id: String(id), encuadre: encuadre ?? "" }, "✓ Encuadre guardado."); }} />}
     </div>
   );
 }
@@ -195,7 +202,7 @@ function enviarConAvance(url: string, datos: FormData, avance: (p: number) => vo
   });
 }
 
-function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot & { personas: number }; sesion: boolean; pendientes: MiFoto[]; revision: string; alSubir: (j: RespMio) => void }) {
+function SubirFoto({ spot, sesion, tengo, revision, alSubir }: { spot: Spot & { personas: number }; tengo: boolean; sesion: boolean; revision: string; alSubir: (j: RespMio) => void }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState({ url: "", encuadre: null as string | null, vista: "" });
   const [ajustando, setAjustando] = useState(false);
@@ -230,17 +237,15 @@ function SubirFoto({ spot, sesion, pendientes, revision, alSubir }: { spot: Spot
       <img src={lista} alt="" />
       <div>
         <h2 className="fx-h3">✓ Tu foto ya se subió</h2>
-        <p>Llegó bien; no hace falta subirla otra vez. En cuanto la aprobemos sale en este spot con tu nombre.</p>
+        <p>Llegó bien; no hace falta subirla otra vez. En cuanto la aprobemos sale en este spot con tu nombre. Mientras, puedes ajustarla o quitarla arriba, en <b>Tus fotos de este spot</b>.</p>
         <Pasos revision={revision} />
-        <MisPendientes fotos={pendientes} alCambiar={alSubir} />
-        <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { URL.revokeObjectURL(lista); setLista(""); }}>Subir otra foto distinta</button>
+          <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { URL.revokeObjectURL(lista); setLista(""); }}>Subir otra foto distinta</button>
       </div>
     </div>
   );
   return (
     <form className="fx-subir-spot" onSubmit={subir}>
-      <h2 className="fx-h3">Sube tu foto de este spot</h2>
-      <MisPendientes fotos={pendientes} alCambiar={alSubir} />
+      <h2 className="fx-h3">{tengo ? "Sube otra foto de este spot" : "¿Tienes una foto de este spot? Súbela y represéntalo a tu manera"}</h2>
       <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={archivo ? `Elegida: ${archivo.name}` : "Arrastra tu foto aquí o haz clic"} ayuda={spot.personas > 1 ? `${spot.personas} fotógrafos ya subieron fotos aquí. La tuya sale con tu nombre, junto a las suyas.` : spot.personas === 1 ? "Ya hay fotos de otra persona aquí. La tuya sale con tu nombre, junto a las suyas." : "Nadie ha subido fotos de este spot todavía: la tuya sería la primera, con tu nombre."} onArchivos={(f) => elegir(f[0])} />
       {previa.url && (
         <ul className="fx-previas">

@@ -52,7 +52,7 @@ export default function CompletarSpot({ spot, sesion }: { spot: number; sesion: 
   return (
     <section id="completar" className="fx-completar fx-ancla">
       <h2 className="fx-h3">Ayúdanos a completar este spot</h2>
-      {faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre.</p>}
+      {faltan.length > 0 && <p>Le falta {faltan.map((x) => nombresFalta[x]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Si ya fuiste, tu aporte sale con tu nombre y, al publicarse, suma 4 puntos a tu nivel.</p>}
       {pendiente && <p className="fx-completar-estado">Tu propuesta está en revisión.{" "}{sesion && !abierto && <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>Corregirla</button>}</p>}
       {mia?.estado === "rechazada" && mia.motivo && <p className="fx-completar-estado">Tu propuesta anterior no se publicó: {mia.motivo}</p>}
       {msg && <p className="fx-small" role="status">{msg}</p>}
