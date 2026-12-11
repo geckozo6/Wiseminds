@@ -2178,3 +2178,52 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-mn-medalla > .fx-muted { display: none; }
   .fx-mn-medalla.is-ganada .fx-mn-medalla-disco b { font-size: 1.4rem; }
 }
+
+/* Mi nivel · dónde sumar: tarjetas con sus puntos */
+.fx-mn-sub { margin: 8px 0 0; font-family: var(--font-mono), monospace; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-muted); }
+.fx-mn-sumar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.fx-mn-sumar a { position: relative; display: grid; gap: 3px; height: 100%; padding: 14px 54px 14px 16px; border-radius: 14px; border: 1px solid var(--sl-line); background: var(--sl-surface); text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+.fx-mn-sumar a:hover { border-color: rgba(232,163,92,.6); transform: translateY(-2px); }
+.fx-mn-sumar em { position: absolute; top: 12px; right: 12px; font-style: normal; font-weight: 700; font-size: .85rem; padding: 3px 9px; border-radius: 999px; background: rgba(232,163,92,.15); color: #e8a35c; }
+.fx-mn-sumar b { color: var(--sl-ink); line-height: 1.25; }
+.fx-mn-sumar small { color: var(--sl-muted); font-size: .78rem; }
+.fx-mn-sumar span { margin-top: 6px; color: #e8a35c; font-size: .82rem; }
+
+/* Resumen v2: dos cajas, filas compactas */
+.fx-rc-top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.fx-rc-caja { padding: 18px 20px; border-radius: 18px; border: 1px solid var(--sl-line); background: var(--sl-surface); }
+.fx-rc-caja h2 { margin: 0; }
+.fx-rc-cabeza { margin-bottom: 10px; }
+.fx-rc-activos, .fx-rc-sumar { list-style: none; margin: 0; padding: 0; display: grid; }
+.fx-rc-activos li { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--sl-line); font-size: .92rem; }
+.fx-rc-activos li:last-child { border-bottom: 0; }
+.fx-rc-activos i { width: 8px; height: 8px; border-radius: 50%; background: #8fd18f; box-shadow: 0 0 8px rgba(143,209,143,.6); }
+.fx-rc-activos b { font-weight: 600; color: var(--sl-ink); }
+.fx-rc-activos span { color: #8fd18f; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-rc-sub { margin: 16px 0 6px; font-family: var(--font-mono), monospace; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-muted); }
+.fx-rc-sumar { gap: 6px; }
+.fx-rc-sumar li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--sl-line); }
+.fx-rc-sumar li > div { display: grid; gap: 1px; min-width: 0; }
+.fx-rc-sumar b { font-size: .92rem; font-weight: 600; color: var(--sl-ink); }
+.fx-rc-sumar b em { margin-left: 8px; font-style: normal; font-weight: 500; font-size: .7rem; padding: 2px 7px; border-radius: 999px; background: var(--sl-soft); color: var(--sl-muted); vertical-align: 1px; }
+.fx-rc-sumar li > div > span { font-size: .8rem; color: var(--sl-muted); }
+.fx-rc-acc { flex: none; padding: 0; border: 0; background: none; color: var(--sl-accent); cursor: pointer; font: inherit; font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.fx-rc-acc:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fx-rc-sumar .fx-rc-acc { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(232,163,92,.5); }
+.fx-rc-sumar .fx-rc-acc:hover { background: rgba(232,163,92,.1); text-decoration: none; }
+.fx-rc-perfil { padding: 18px 20px; }
+.fx-rc-perfil-cab { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.fx-rc-perfil-cab > div { display: grid; gap: 2px; }
+.fx-rc-aro { position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
+.fx-rc-aro svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.fx-rc-aro circle { fill: none; stroke-width: 5; stroke: var(--sl-soft); }
+.fx-rc-aro circle + circle { stroke: #e8a35c; stroke-linecap: round; }
+.fx-rc-aro b { font-size: .85rem; color: var(--sl-ink); }
+.fx-rc-perfil > p { margin: 0 0 8px; }
+.fx-rc-pasos { grid-template-columns: 1fr; gap: 6px; margin: 0; }
+.fx-rc-pasos li { display: block; }
+.fx-rc-pasos button { width: 100%; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--sl-line); background: transparent; color: var(--sl-ink); text-decoration: none; text-align: left; font-size: .9rem; cursor: pointer; }
+.fx-rc-pasos button:hover { border-color: rgba(232,163,92,.6); }
+.fx-rc-pasos button i { font-style: normal; color: var(--sl-accent); }
+.fx-rc-listos { margin: 10px 0 0; color: #8fd18f; }
+@media (max-width: 900px) { .fx-rc-top { grid-template-columns: 1fr; } }

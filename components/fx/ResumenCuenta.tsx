@@ -41,17 +41,17 @@ export default function ResumenCuenta({ servicios, panel, venta, ir }: {
     { t: "Comunidad", que: "Tus spots, tus fotos con tu crédito y tus redes verificadas.", on: true, estado: "Miembro ✓" },
     vivo(f)
       ? { t: "Mi página", que: "Tu sitio con dominio, galería y reservas.", on: true, estado: estados[f!.estado] ?? f!.estado, accion: panel ? { txt: "Editarla", tab: "perfil" } : undefined }
-      : { t: "Mi página", que: "Tu sitio de fotógrafo con dominio, galería y botón para que te reserven.", on: false, estado: "Sin activar", accion: { txt: "Armar mi sitio →", href: "/fotografos/empezar/" } },
+      : { t: "Mi página", que: "Tu sitio con dominio y reservas.", on: false, estado: "Sin activar", accion: { txt: "Armar mi sitio →", href: "/fotografos/empezar/" } },
     sesiones.length
       ? { t: "Ofrecer sesiones", que: `Sales en el directorio con ${sesiones.length} tipo${sesiones.length === 1 ? "" : "s"} de sesión.`, on: true, estado: p?.disponible ? "● Disponible" : "En pausa", accion: { txt: "Cambiar", tab: "miperfil" } }
-      : { t: "Ofrecer sesiones", que: "Marca qué sesiones haces y sales en el directorio para que te encuentren clientes.", on: false, estado: "Sin activar", accion: { txt: "Activar →", tab: "miperfil" } },
+      : { t: "Ofrecer sesiones", que: "Sal en el directorio para que te contraten.", on: false, estado: "Sin activar", accion: { txt: "Activar →", tab: "miperfil" } },
     vivo(l)
       ? { t: "Rentar mi espacio", que: "Las solicitudes de reserva te llegan por correo.", on: true, estado: `${estados[l!.estado] ?? l!.estado}${l!.nombre ? ` · ${l!.nombre}` : ""}` }
-      : { t: "Rentar mi espacio", que: "¿Tienes un estudio, casa o terreno bonito? Réntalo por hora a fotógrafos.", on: false, estado: "Sin activar", accion: { txt: "Publicar mi espacio →", href: "/fotografos/publicar-locacion/" } },
+      : { t: "Rentar mi espacio", que: "Renta tu estudio o casa por hora.", on: false, estado: "Sin activar", accion: { txt: "Publicar mi espacio →", href: "/fotografos/publicar-locacion/" } },
     panel
-      ? { t: "Vender mis fotos", que: "Impresiones de tus fotos desde tu página, tú pones el margen.", on: venta, estado: venta ? "Activado · aún sin pedidos en línea" : "Sin activar", accion: { txt: venta ? "Ajustar" : "Activar →", tab: "impresiones" } }
-      : { t: "Vender mis fotos", que: "Impresiones de tus fotos con tu margen. Va con Mi página y todavía no recibe pedidos en línea.", on: false, estado: quiere("venta") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("venta") ? "Ya no me interesa" : "Me interesa", fn: () => interes("venta", !quiere("venta")) } },
-    { t: "Ofrecer un taller", que: "Talleres y salidas fotográficas con cupo y cobro en línea. Aún no lo abrimos.", on: false, estado: quiere("talleres") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("talleres") ? "Ya no me interesa" : "Me interesa", fn: () => interes("talleres", !quiere("talleres")) } },
+      ? { t: "Vender mis fotos", que: "Impresiones con tu margen, desde tu página.", on: venta, estado: venta ? "Activado · aún sin pedidos en línea" : "Sin activar", accion: { txt: venta ? "Ajustar" : "Activar →", tab: "impresiones" } }
+      : { t: "Vender mis fotos", que: "Impresiones con tu margen (va con Mi página).", on: false, estado: quiere("venta") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("venta") ? "Quitar" : "Me interesa", fn: () => interes("venta", !quiere("venta")) } },
+    { t: "Ofrecer un taller", que: "Salidas y talleres con cupo y cobro.", on: false, estado: quiere("talleres") ? "Te avisamos ✓" : "Próximamente", pronto: true, accion: { txt: quiere("talleres") ? "Quitar" : "Me interesa", fn: () => interes("talleres", !quiere("talleres")) } },
   ];
   const activos = tarjetas.filter((x) => x.on).length;
 
@@ -68,44 +68,60 @@ export default function ResumenCuenta({ servicios, panel, venta, ir }: {
   ] : [];
   const hechos = pasos.filter(([ok]) => ok).length;
 
+  const activas = tarjetas.filter((x) => x.on), porSumar = tarjetas.filter((x) => !x.on);
+  const faltan = pasos.filter(([ok]) => !ok);
+  const Accion = ({ x }: { x: Tarjeta }) => !x.accion ? null : x.accion.href
+    ? <Link href={x.accion.href} className="fx-rc-acc">{x.accion.txt}</Link>
+    : <button type="button" className="fx-rc-acc" onClick={() => (x.accion!.fn ? x.accion!.fn() : ir(x.accion!.tab!))}>{x.accion.txt}</button>;
+  const r = 22, c = 2 * Math.PI * r;
+
   return (
     <div className="fx-rc">
-      <section aria-label="Tus servicios">
-        <div className="fx-rc-cabeza">
-          <h2 className="fx-h3">Tus servicios</h2>
-          <span className="fx-muted fx-small">{activos} de {tarjetas.length} activos</span>
-        </div>
-        <ul className="fx-rc-servicios">
-          {tarjetas.map((x) => (
-            <li key={x.t} className={x.on ? "is-on" : x.pronto ? "is-pronto" : ""}>
-              <span className="fx-memb-t">{x.t}</span>
-              <b>{x.estado}</b>
-              <span className="fx-muted fx-small">{x.que}</span>
-              {x.accion && (x.accion.href
-                ? <Link href={x.accion.href} className="fx-small fx-rc-acc">{x.accion.txt}</Link>
-                : <button type="button" className="fx-small fx-rc-acc" onClick={() => (x.accion!.fn ? x.accion!.fn() : ir(x.accion!.tab!))}>{x.accion.txt}</button>)}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {p && (
-        <section className="fx-rc-perfil" aria-label="Tu perfil de comunidad">
-          <div className="fx-rc-cabeza">
-            <h2 className="fx-h3">Tu perfil · {hechos} de {pasos.length}</h2>
-            <Link href={`/fotografos/comunidad/${p.slug}/`} target="_blank" className="fx-small">Verlo como lo ven los demás ↗</Link>
-          </div>
-          <div className="fx-progreso"><i style={{ width: `${(hechos / pasos.length) * 100}%` }} /></div>
-          {hechos === pasos.length
-            ? <p className="fx-small">✓ Tu perfil está completo. Así es más fácil que te encuentren y te escriban.</p>
-            : <p className="fx-muted fx-small">{p.avatar && p.ciudad ? "Entre más completo, más confianza da a quien llega desde el directorio o tus fotos." : <>Con tu <b>foto y tu ciudad</b> ganas <b>+3 puntos</b>; lo demás hace que quien llega desde el directorio o tus fotos te escriba con confianza.</>}</p>}
-          <ul className="fx-rc-pasos">
-            {pasos.map(([ok, txt, t]) => (
-              <li key={txt} className={ok ? "is-ok" : ""}><span aria-hidden>{ok ? "✓" : "○"}</span>{txt}{!ok && <button type="button" onClick={() => ir(t)}>Completar</button>}</li>
+      <div className="fx-rc-top">
+        <section className="fx-rc-caja" aria-label="Tus servicios">
+          <div className="fx-rc-cabeza"><h2 className="fx-h4">Tus servicios</h2><span className="fx-muted fx-small">{activas.length} activos</span></div>
+          <ul className="fx-rc-activos">
+            {activas.map((x) => (
+              <li key={x.t}><i aria-hidden="true" /><b>{x.t}</b><span>{x.estado.replace(/^● /, "").replace(/ ✓$/, "")}</span><Accion x={x} /></li>
             ))}
           </ul>
+          {porSumar.length > 0 && <>
+            <p className="fx-rc-sub">Puedes sumar</p>
+            <ul className="fx-rc-sumar">
+              {porSumar.map((x) => (
+                <li key={x.t} className={x.pronto ? "is-pronto" : ""}>
+                  <div><b>{x.t}{x.pronto && <em>{x.estado}</em>}</b><span>{x.que}</span></div>
+                  <Accion x={x} />
+                </li>
+              ))}
+            </ul>
+          </>}
         </section>
-      )}
+
+        {p && (
+          <section className="fx-rc-caja fx-rc-perfil" aria-label="Tu perfil de comunidad">
+            <div className="fx-rc-perfil-cab">
+              <span className="fx-rc-aro" aria-hidden="true">
+                <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r={r} /><circle cx="26" cy="26" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - hechos / pasos.length)} /></svg>
+                <b>{hechos}/{pasos.length}</b>
+              </span>
+              <div>
+                <h2 className="fx-h4">Tu perfil</h2>
+                <Link href={`/fotografos/comunidad/${p.slug}/`} target="_blank" className="fx-small">Verlo como lo ven los demás ↗</Link>
+              </div>
+            </div>
+            {faltan.length === 0
+              ? <p className="fx-small">✓ Completo. Así es más fácil que te encuentren y te escriban.</p>
+              : <>
+                <p className="fx-muted fx-small">{p.avatar && p.ciudad ? "Te falta poco para que dé toda la confianza:" : <>Con tu <b>foto y tu ciudad</b> ganas <b>+3 puntos</b>. Te falta:</>}</p>
+                <ul className="fx-rc-pasos">
+                  {faltan.map(([, txt, t]) => <li key={txt}><button type="button" onClick={() => ir(t)}><span>{txt}</span><i aria-hidden="true">→</i></button></li>)}
+                </ul>
+              </>}
+            {hechos > 0 && faltan.length > 0 && <p className="fx-rc-listos fx-small">✓ {hechos} {hechos === 1 ? "cosa lista" : "cosas listas"}</p>}
+          </section>
+        )}
+      </div>
 
       {!f && <TuSitio />}
     </div>

@@ -142,17 +142,24 @@ export default function MiNivel() {
             ))}
           </ul>
           {!!l.sugerencias?.length && (
-            <div className="fx-sumar">
-              <p className="fx-small"><b>Dónde sumar hoy</b></p>
-              <ul>
-                {l.sugerencias.slice(0, 5).map((x) => (
-                  <li key={x.slug + x.ancla}>
-                    <Link href={`/fotografos/spots/${x.slug}/#${x.ancla}`}><b>{x.nombre}</b>{x.lugar && <span className="fx-muted"> · {x.lugar}</span>}</Link>
-                    <span className="fx-small">{x.que}</span>
-                  </li>
-                ))}
+            <>
+              <p className="fx-mn-sub">Dónde sumar hoy</p>
+              <ul className="fx-mn-sumar">
+                {l.sugerencias.slice(0, 6).map((x) => {
+                  const m = x.que.match(/^(.*?)\s*·\s*(\+\d+)$/);
+                  return (
+                    <li key={x.slug + x.ancla}>
+                      <Link href={`/fotografos/spots/${x.slug}/#${x.ancla}`}>
+                        <em>{m ? m[2] : "+"}</em>
+                        <b>{x.nombre}</b>
+                        {x.lugar && <small>{x.lugar.split(", ").filter((v, k, a) => a.indexOf(v) === k).join(", ")}</small>}
+                        <span>{m ? m[1] : x.que}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
+            </>
           )}
         </div>
       )}
