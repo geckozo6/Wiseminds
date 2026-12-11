@@ -8,9 +8,11 @@ import Compartir from "./Compartir";
 import SelectorAutor, { cargarYo, type Autoria, type Yo } from "../admin/SelectorAutor";
 import { reducir } from "./reducir";
 import { huella } from "@/lib/huella";
+import { enfoque } from "@/lib/spots";
+import Encuadre from "./Encuadre";
 
-type Foto = { spotFotoId?: number; url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
-type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string; url?: string }; clienteId?: number | null; credito?: string };
+type Foto = { spotFotoId?: number; encuadre?: string | null; url: string; credito: string; autor_url?: string; cliente_id?: number | null; texto?: string; ancho?: number; alto?: number };
+type SFoto = { id: number; url: string; mini: string; estado: string; encuadre?: string | null; principal?: boolean; autor: { nombre: string; url?: string }; clienteId?: number | null; credito?: string };
 type Estado = { spotFotos: Record<string, SFoto[]>; tomar: (j: { fotos?: Record<string, Foto>; spotFotos?: Record<string, SFoto[]> }) => void; fotos: Record<string, Foto>; minis: Record<string, string>; hay: Record<string, true>; admin: boolean; rol: string; ruta: string; poner: (f: Record<string, Foto>) => void };
 const Ctx = createContext<Estado | null>(null);
 
@@ -62,11 +64,13 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
   const [autoria, setAutoria] = useState<Autoria>({ autor: "", credito: "" });
   const [cambio, setCambio] = useState(false);
   const [encima, setEncima] = useState(false);
+  const [ajustar, setAjustar] = useState(false);
   if (!c) return null;
   const deSpot = spot ? c.spotFotos[parada] : undefined; // al público solo le llega la principal
   const propia = deSpot ? undefined : c.fotos[parada];
   const principal = deSpot && (deSpot.find((x) => x.principal) ?? deSpot.find((x) => x.estado === "publicada"));
   const url = principal?.url ?? propia?.url ?? (spot ? c.minis[spot] : undefined);
+  const pos = enfoque(principal ? principal.encuadre : propia?.encuadre);
   // Portada: el equipo la puede tomar de cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
   const opciones = parada === "" && c.admin ? Object.values(c.spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada")).sort((a, b) => Number(!!b.principal) - Number(!!a.principal)) : [];
 
@@ -104,12 +108,12 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
       {c.admin ? (
         // Para el equipo, todo el espacio de la foto es zona de arrastre (y de clic) con su pista visible.
         <label className="fx-rc-zona">
-          {url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
+          {url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} style={pos} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
           <span className="fx-rc-pista">{ocupado ? "Subiendo…" : url ? (deSpot ? "Arrastra aquí más fotos" : "Arrastra aquí otra foto") : (deSpot ? "Arrastra aquí tus fotos o haz clic" : "Arrastra aquí la foto o haz clic")}</span>
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden multiple={!!deSpot} disabled={ocupado}
             onChange={(e) => { const a = Array.from(e.target.files ?? []); if (a.length) subir(a); e.target.value = ""; }} />
         </label>
-      ) : url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
+      ) : url ? <img src={url} alt={alt} loading={grande ? "eager" : "lazy"} style={pos} /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}
       {principal ? <figcaption>Foto: {principal.autor.url ? <a href={principal.autor.url}>{principal.autor.nombre}</a> : principal.autor.nombre}</figcaption>
         : propia?.credito && <figcaption>Foto: {propia.autor_url ? <a href={propia.autor_url}>{propia.credito}</a> : propia.credito}</figcaption>}
       {c.admin && (
@@ -148,6 +152,10 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
           {firmada && cambio && <button type="button" className="fx-rc-btn" disabled={ocupado}
             onClick={() => mandar({ accion: "autor", ...autoria, ...(principal ? { foto_id: String(principal.id) } : {}) }).then(() => setCambio(false))}>
             {principal ? "Guardar firma de la principal" : "Guardar firma"}</button>}
+          {(principal || propia) && <button type="button" className="fx-rc-btn" disabled={ocupado} onClick={() => setAjustar(true)}>Ajustar encuadre</button>}
+          {ajustar && (principal || propia) && <Encuadre src={(principal ?? propia)!.url} inicial={principal ? principal.encuadre : propia?.encuadre} titulo="Qué parte de la foto se ve"
+            ayuda={principal ? "Es el mismo encuadre en la ruta, en el mapa y en la ficha del spot." : undefined} alCancelar={() => setAjustar(false)}
+            alListo={({ encuadre }) => { setAjustar(false); mandar({ accion: "encuadre", encuadre: encuadre ?? "", ...(principal ? { foto_id: String(principal.id) } : {}) }); }} />}
           {deSpot && <small>{deSpot.length ? `${deSpot.length} foto${deSpot.length > 1 ? "s" : ""} del spot · la ★ sale aquí y en el spot` : "El spot aún no tiene fotos."}</small>}
           {!deSpot && !propia && url && <small>Hoy se ve la foto del spot.</small>}
           {msg && <small role="status">{msg}</small>}

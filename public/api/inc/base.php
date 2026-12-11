@@ -384,7 +384,7 @@ function migrar(PDO $pdo): void {
   // v28: la portada de una ruta puede ser una foto de uno de sus spots, por referencia (spot_foto_id) y no copia.
   // Las portadas que se eligieron como copia (byte por byte iguales a una foto de spot de la ruta) pasan a referencia.
   if (!$pdo->query("SHOW COLUMNS FROM ruta_fotos LIKE 'spot_foto_id'")->fetch()) {
-    $pdo->exec("ALTER TABLE ruta_fotos ADD COLUMN spot_foto_id INT UNSIGNED NULL AFTER archivo");
+    $pdo->exec("ALTER TABLE ruta_fotos ADD COLUMN spot_foto_id INT UNSIGNED NULL AFTER archivo, ADD COLUMN encuadre VARCHAR(40) NULL AFTER spot_foto_id");
     $dir = dir_datos();
     $deRuta = $pdo->prepare("SELECT f.id, f.archivo FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE s.slug = ? AND f.estado = 'publicada'");
     foreach ($pdo->query("SELECT f.id, f.archivo, r.paradas FROM ruta_fotos f JOIN rutas_curadas r ON r.slug = f.ruta WHERE f.parada = ''")->fetchAll() as $p) {
@@ -951,12 +951,12 @@ function fotos_de_rutas(PDO $pdo, ?string $ruta = null, bool $soloPortadas = fal
       if (!($sf = $deSpot->fetch())) continue;
       $x = foto_spot($sf);
       $r[$f['ruta']][$f['parada']] = ['url' => $x['url'], 'credito' => $x['autor']['nombre'], 'autor_url' => $x['autor']['url'], 'cliente_id' => $sf['cliente_id'] ? (int)$sf['cliente_id'] : null,
-        'texto' => (string)$sf['credito'], 'ancho' => (int)$sf['ancho'], 'alto' => (int)$sf['alto'], 'spotFotoId' => (int)$sf['id']];
+        'texto' => (string)$sf['credito'], 'ancho' => (int)$sf['ancho'], 'alto' => (int)$sf['alto'], 'spotFotoId' => (int)$sf['id'], 'encuadre' => $sf['encuadre']];
       continue;
     }
     $a = autor_de($f);
     $r[$f['ruta']][$f['parada']] = ['url' => url_imagen('rutas', (string)$f['archivo']), 'credito' => $a['nombre'], 'autor_url' => $a['url'],
-      'cliente_id' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'texto' => (string)$f['credito'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto']];
+      'cliente_id' => $f['cliente_id'] ? (int)$f['cliente_id'] : null, 'texto' => (string)$f['credito'], 'ancho' => (int)$f['ancho'], 'alto' => (int)$f['alto'], 'encuadre' => $f['encuadre']];
   }
   return $r;
 }

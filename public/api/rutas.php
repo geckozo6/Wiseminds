@@ -7,7 +7,7 @@
 //   GET  ?r=slug        → esa ruta, sus fotos y si quien ve es del equipo (puede editar fotos). ?v=1 cuenta la vista.
 //   POST (equipo)       → accion=subir (ruta, parada, foto | fotos[], autor|credito) | autor (ruta, parada, [foto_id], autor|credito)
 //                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin)
-//                         | elegir (portada = una foto publicada de un spot de la ruta, por referencia: foto_id).
+//                         | encuadre (ruta, parada, [foto_id], encuadre) | elegir (portada = una foto publicada de un spot de la ruta, por referencia: foto_id).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
@@ -107,6 +107,16 @@ if (!empty($parada['spot'])) {
       $pdo->prepare('UPDATE spot_fotos SET cliente_id = ?, credito = ? WHERE id = ?')->execute([$autor, $credito ?: null, $fid]);
       registrar_accion($pdo, $yo, 'Foto: cambió autor', "foto $fid de $donde");
       break;
+    case 'encuadre':
+      // Qué parte de la foto se ve (miniatura del spot y foto de la parada).
+      $deEste();
+      $q = $pdo->prepare('SELECT archivo FROM spot_fotos WHERE id = ?');
+      $q->execute([$fid]);
+      $e = leer_encuadre((string)($d['encuadre'] ?? ''));
+      if (!miniatura_spot((string)$q->fetchColumn(), $e)) responder(500, ['ok' => false, 'error' => 'guardar']);
+      $pdo->prepare('UPDATE spot_fotos SET encuadre = ? WHERE id = ?')->execute([$e, $fid]);
+      registrar_accion($pdo, $yo, 'Foto: ajustó encuadre', "foto $fid de $donde");
+      break;
     case 'ocultar':
       $deEste();
       $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0 WHERE id = ?")->execute([$fid]);
@@ -130,7 +140,7 @@ switch ((string)($d['accion'] ?? '')) {
     if (!is_array($g)) responder(400, ['ok' => false, 'error' => $g]);
     if ($g[1] < 1000 && $g[2] < 1000) { $borrar($g[0]); responder(400, ['ok' => false, 'error' => 'chica']); }
     $pdo->prepare('INSERT INTO ruta_fotos (ruta, parada, archivo, ancho, alto, credito, cliente_id) VALUES (?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), spot_foto_id = NULL, ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
+      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), spot_foto_id = NULL, encuadre = NULL, ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
       ->execute([$r, $p, $g[0], $g[1], $g[2], $credito, $autor]);
     if ($viejo) $borrar($viejo);
     registrar_accion($pdo, $yo, $viejo ? 'Ruta: cambió foto' : 'Ruta: subió foto', $donde);
@@ -145,10 +155,21 @@ switch ((string)($d['accion'] ?? '')) {
     $sf = $q->fetch();
     if (!$sf) responder(400, ['ok' => false, 'error' => 'datos']);
     $pdo->prepare("INSERT INTO ruta_fotos (ruta, parada, archivo, spot_foto_id, ancho, alto, credito, cliente_id) VALUES (?, '', '', ?, ?, ?, '', NULL)
-      ON DUPLICATE KEY UPDATE archivo = '', spot_foto_id = VALUES(spot_foto_id), ancho = VALUES(ancho), alto = VALUES(alto), credito = '', cliente_id = NULL, creado = NOW()")
+      ON DUPLICATE KEY UPDATE archivo = '', spot_foto_id = VALUES(spot_foto_id), encuadre = NULL, ancho = VALUES(ancho), alto = VALUES(alto), credito = '', cliente_id = NULL, creado = NOW()")
       ->execute([$r, $sf['id'], $sf['ancho'], $sf['alto']]);
     if ($viejo) $borrar($viejo);
     registrar_accion($pdo, $yo, 'Ruta: eligió portada', "$donde · foto {$sf['id']} de spot");
+    break;
+  case 'encuadre':
+    // Portada o foto propia de la parada: si es una foto de spot, el encuadre es el de esa foto (también cambia su miniatura).
+    $e = leer_encuadre((string)($d['encuadre'] ?? ''));
+    $ref = $pdo->prepare('SELECT f.id, f.archivo FROM ruta_fotos r JOIN spot_fotos f ON f.id = r.spot_foto_id WHERE r.ruta = ? AND r.parada = ?');
+    $ref->execute([$r, $p]);
+    if ($sf = $ref->fetch()) {
+      if (!miniatura_spot((string)$sf['archivo'], $e)) responder(500, ['ok' => false, 'error' => 'guardar']);
+      $pdo->prepare('UPDATE spot_fotos SET encuadre = ? WHERE id = ?')->execute([$e, $sf['id']]);
+    } else $pdo->prepare('UPDATE ruta_fotos SET encuadre = ? WHERE ruta = ? AND parada = ?')->execute([$e, $r, $p]);
+    registrar_accion($pdo, $yo, 'Ruta: ajustó encuadre', $donde);
     break;
   case 'autor':
   case 'credito':

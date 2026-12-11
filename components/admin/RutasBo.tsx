@@ -6,7 +6,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { coordsDeLiga } from "@/lib/coordsGoogle";
-import { luces } from "@/lib/spots";
+import { enfoque, luces } from "@/lib/spots";
+import Encuadre from "@/components/fx/Encuadre";
 import { medir, type Momento, type ParadaCurada, type RutaCurada } from "@/lib/rutasCuradas";
 import { horasTexto, kmTexto } from "@/lib/rutas";
 import SelectorAutor, { type Autoria, type Yo } from "./SelectorAutor";
@@ -15,8 +16,8 @@ import ZonaArchivos from "@/components/fx/ZonaArchivos";
 import { reducir } from "@/components/fx/reducir";
 import { huella } from "@/lib/huella";
 
-type FotoR = { url: string; credito: string; spotFotoId?: number };
-type SFoto = { id: number; url: string; mini: string; estado: string; principal?: boolean; autor: { nombre: string } };
+type FotoR = { url: string; credito: string; spotFotoId?: number; encuadre?: string | null };
+type SFoto = { id: number; url: string; mini: string; estado: string; encuadre?: string | null; principal?: boolean; autor: { nombre: string } };
 type Respuesta = { fotos?: Record<string, FotoR>; spotFotos?: Record<string, SFoto[]> };
 const ERR_FOTO: Record<string, string> = { chica: "Muy chica: mínimo 1,000 px por lado.", tipo: "Usa JPG, PNG o WebP.", datos: "Guarda la ruta antes de subir fotos.", repetida: "Esa foto ya está en el spot: no se subió otra vez." };
 
@@ -263,6 +264,12 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
 function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void; opciones?: SFoto[] }) {
   const [estado, setEstado] = useState("");
   const elegida = foto?.spotFotoId ?? null;
+  const [ajustar, setAjustar] = useState(false);
+  const encuadrar = async (e: string | null) => {
+    setAjustar(false); setEstado("Guardando…");
+    const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "encuadre", ruta, parada, encuadre: e ?? "" }) }).then((r) => r.json()).catch(() => null);
+    if (j?.ok) { alSubir(j.fotos ?? {}); setEstado("✓ Encuadre guardado."); } else setEstado("No se pudo guardar.");
+  };
   const elegir = async (x: SFoto) => {
     setEstado("Cambiando…");
     const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "elegir", ruta, parada, foto_id: x.id }) }).then((r) => r.json()).catch(() => null);
@@ -281,8 +288,10 @@ function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { r
   const ver = foto?.url;
   return (
     <div className="bo-rf">
-      {ver ? <img src={ver} alt="" /> : <span className="bo-rf-vacia" />}
+      {ver ? <img src={ver} alt="" style={enfoque(foto?.encuadre)} /> : <span className="bo-rf-vacia" />}
       <small className="sl-muted">{foto ? `Foto: ${foto.credito}` : "Sin foto"}{estado && ` · ${estado}`}</small>
+      {ver && <button type="button" className="bo-link bo-rf-ajustar" onClick={() => setAjustar(true)}>Ajustar encuadre</button>}
+      {ajustar && ver && <Encuadre estilo="sl" src={ver} inicial={foto?.encuadre} titulo="Qué parte de la foto se ve" alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => encuadrar(encuadre)} />}
       {opciones.length > 0 && (<>
         <small className="sl-muted">Elige una de las fotos de la ruta:</small>
         <div className="bo-rf-tira" role="group" aria-label="Elegir portada de las fotos de la ruta">
@@ -345,9 +354,13 @@ function FotosSpotBo({ ruta, parada, fotos, autoria, alCambiar }: { ruta: string
   };
   const principal = (fotos.find((x) => x.principal) ?? fotos.find((x) => x.estado === "publicada"))?.id;
   const vista = fotos.find((x) => x.id === principal);
+  const [ajustar, setAjustar] = useState(false);
   return (
     <div className="bo-rf">
       {vista ? <img src={vista.mini} alt="" /> : <span className="bo-rf-vacia" />}
+      {vista && <button type="button" className="bo-link bo-rf-ajustar" onClick={() => setAjustar(true)}>Ajustar encuadre de la ★</button>}
+      {ajustar && vista && <Encuadre estilo="sl" src={vista.url} inicial={vista.encuadre} titulo="Qué parte de la foto se ve" ayuda="Es el mismo encuadre en la ruta, en el mapa y en la ficha del spot."
+        alCancelar={() => setAjustar(false)} alListo={({ encuadre }) => { setAjustar(false); setEstado("Guardando…"); mandar({ accion: "encuadre", foto_id: String(vista.id), encuadre: encuadre ?? "" }); }} />}
       <small className="sl-muted">{fotos.length ? `${fotos.length} foto${fotos.length > 1 ? "s" : ""} del spot${vista ? ` · principal de ${vista.autor.nombre}` : ""}` : "El spot no tiene fotos"}{estado && ` · ${estado}`}</small>
       {fotos.length > 1 && (
         <div className="bo-rf-tira" role="group" aria-label="Elegir foto principal">
