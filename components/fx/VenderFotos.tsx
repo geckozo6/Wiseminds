@@ -38,11 +38,19 @@ const enviar = async (campos: Record<string, string | Blob>, nombreArchivo = "fo
 // Mide la foto en el navegador antes de subirla: si no da la resolución, ni la mandamos.
 const medir = (f: File) => createImageBitmap(f).then((b) => { const r = { w: b.width, h: b.height }; b.close(); return r; });
 
+// Lo que ya le dice algo a quien vende: no «43 cm», sino para dónde alcanza.
+const tamano = (cm: number) => (cm >= 90 ? "para una pared grande" : cm >= 60 ? "tamaño póster" : cm >= 40 ? "para un cuadro de sala" : cm >= 25 ? "tamaño carta" : "tamaño postal");
+
 export default function VenderFotos() {
   const [d, setD] = useState<Datos | null>(null);
   const [estado, setEstado] = useState("");
+  const [muestra, setMuestra] = useState("");
   const cargar = () => fetch("/api/venta.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.ok && setD(j)).catch(() => {});
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    cargar();
+    // Para el cuadro de muestra usamos una foto tuya, si ya subiste alguna a un spot.
+    fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.misFotos?.[0]?.mini && setMuestra(j.misFotos[0].mini)).catch(() => {});
+  }, []);
   if (!d) return <p className="fx-muted">Cargando…</p>;
   const { reglas } = d;
 
@@ -72,67 +80,108 @@ export default function VenderFotos() {
     if (ok && j) setD(j as Datos); else alert("No se pudo.");
   };
   const enCatalogo = d.fotos.filter((f) => f.estado === "aprobada").length;
+  const enRevision = d.fotos.filter((f) => f.estado === "revision").length;
+  const paso = !d.declaracion ? 1 : !d.fotos.length ? 2 : 3;
+  const cuadro = d.fotos.find((f) => f.estado !== "rechazada");
+  const img = cuadro?.mini || muestra;
+  const ir = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <div className="fx-vf">
-      <header className="fx-vf-cab">
-        <p className="fx-rcp-eyebrow">Vender mis fotos · aún no abrimos pedidos</p>
-        <h2 className="fx-vf-t">Arma tu catálogo de impresiones</h2>
-        <p className="fx-muted">Todavía no vendemos: estamos preparando la imprenta y los cobros. Lo que subas aquí se revisa con calma y, cuando abramos, tu catálogo ya va a estar listo. No pagas nada por subirlas.</p>
-        <ol className="fx-vf-pasos">
-          <li className={d.declaracion ? "is-ok" : "is-ahora"}><b>1</b><span>Confirmas que son tuyas</span></li>
-          <li className={d.fotos.length ? "is-ok" : d.declaracion ? "is-ahora" : ""}><b>2</b><span>Subes el original en alta</span></li>
-          <li className={enCatalogo ? "is-ok" : d.fotos.length ? "is-ahora" : ""}><b>3</b><span>Lo revisamos y entra a tu catálogo</span></li>
-        </ol>
-      </header>
+    <div className="fx-vt">
+      <section className="fx-vt-hero">
+        <div className="fx-vt-hero-txt">
+          <p className="fx-vt-eyebrow">Vender mis fotos · la tienda abre pronto</p>
+          <h2>Tu foto, colgada en la sala de alguien.</h2>
+          <p className="fx-vt-lead">Estamos armando la tienda de Hora Dorada. Subes el original una vez y quien compre elige cómo se la lleva:</p>
+          <div className="fx-vt-formas">
+            <div><b>Impresión</b><span>Para colgarla. Nosotros la mandamos imprimir y la enviamos; tú no tocas un paquete.</span></div>
+            <div><b>Archivo con licencia</b><span>Para su web, su revista o su campaña. Se descarga en alta, con tu crédito.</span></div>
+            <div className="fx-vt-ambas"><b>O las dos</b><span>El cliente decide al comprar.</span></div>
+          </div>
+          <div className="fx-vt-cta">
+            <button className="fx-btn fx-btn-accent" onClick={() => ir(paso === 1 ? "vt-firma" : "vt-subir")}>{paso === 1 ? "Empezar mi catálogo" : "Subir originales"}</button>
+            <span className="fx-small fx-muted">Lo que revisemos antes de abrir sale a la venta el primer día.</span>
+          </div>
+        </div>
+        <div className="fx-vt-pared" aria-hidden="true">
+          <div className="fx-vt-marco"><div className="fx-vt-paspartu">{img ? <img src={img} alt="" /> : <i />}</div></div>
+          <div className="fx-vt-mueble" />
+          <span className="fx-vt-medida">{cuadro ? `Hasta ${cuadro.maxCm[0]}×${cuadro.maxCm[1]} cm` : "Así se vería en una sala"}</span>
+        </div>
+      </section>
+
+      <ol className="fx-vt-pasos">
+        {[["Firmas que son tuyas", "Una vez, y queda guardado."], ["Subes el original", `JPG en alta, ${reglas.minMp} MP o más.`], ["Lo revisamos", "Te avisamos por correo y entra a tu catálogo."]].map(([t, x], i) => (
+          <li key={t} className={i + 1 < paso || (i === 2 && enCatalogo > 0) ? "is-ok" : i + 1 === paso ? "is-ahora" : ""}>
+            <b>{i + 1 < paso || (i === 2 && enCatalogo > 0) ? "✓" : i + 1}</b><span><strong>{t}</strong><small>{x}</small></span>
+          </li>
+        ))}
+      </ol>
 
       {!d.declaracion ? <Declaracion alAceptar={setD} /> : (
         <>
-          <section className="fx-rc-caja fx-vf-subir">
-            <div className="fx-rc-cabeza"><h3 className="fx-h4">Sube tus originales</h3><span className="fx-muted fx-small">Declaraste como {d.declaracion.nombre} · {d.declaracion.fecha.slice(0, 10)}</span></div>
-            <ul className="fx-vf-reglas">
-              <li><b>JPG original</b>, como sale de tu cámara o de tu editor: sin recortar ni reducir.</li>
-              <li><b>{reglas.minLargo} px</b> o más del lado largo y <b>{reglas.minMp} MP</b> o más. Hasta {reglas.maxMb} MB.</li>
-              <li><b>Con sus datos de cámara</b> (EXIF). Nos ayudan a confirmar que es tuya.</li>
-              <li>Si salen <b>personas reconocibles</b> o un <b>lugar privado</b>, necesitas su permiso por escrito.</li>
+          <section className="fx-vt-caja" id="vt-subir">
+            <header className="fx-vt-cab">
+              <div><h3>Sube tus originales</h3><p>Sube las que alguien colgaría en su casa: luz bonita, composición limpia, sin gente reconocible.</p></div>
+              <span className="fx-vt-firmado">✍ Firmado por {d.declaracion.nombre}</span>
+            </header>
+            <ul className="fx-vt-reglas">
+              <li><b>JPG original</b><span>sin recortar ni reducir</span></li>
+              <li><b>{reglas.minLargo} px+</b><span>del lado largo</span></li>
+              <li><b>{reglas.minMp} MP+</b><span>hasta {reglas.maxMb} MB</span></li>
+              <li><b>Con EXIF</b><span>los datos de tu cámara</span></li>
             </ul>
-            <ZonaArchivos accept="image/jpeg" multiple onArchivos={subir} titulo="Arrastra aquí tus originales o haz clic" ayuda="Revisamos la resolución antes de subir: si no alcanza, te decimos." />
-            {estado && <p className="fx-small fx-vf-estado" role="status">{estado}</p>}
+            <ZonaArchivos accept="image/jpeg" multiple onArchivos={subir} titulo="Arrastra tus originales aquí o haz clic" ayuda="Medimos la resolución antes de subir: si no alcanza, te decimos y no la mandamos." />
+            {estado && <p className="fx-small fx-vt-msg" role="status">{estado}</p>}
+            <p className="fx-small fx-muted fx-vt-nota">¿Salen personas reconocibles o es un lugar privado? Necesitas su permiso por escrito para venderla.</p>
           </section>
 
-          {d.fotos.length > 0 && (
-            <section>
-              <div className="fx-rc-cabeza"><h3 className="fx-h4">Tu catálogo</h3><span className="fx-muted fx-small">{enCatalogo} lista{enCatalogo === 1 ? "" : "s"} · {d.fotos.length - enCatalogo} por revisar o sin aceptar</span></div>
-              <ul className="fx-vf-lista">
+          <section className="fx-vt-caja">
+            <header className="fx-vt-cab">
+              <div><h3>Tu catálogo</h3><p>{d.fotos.length ? `${enCatalogo} lista${enCatalogo === 1 ? "" : "s"} para vender · ${enRevision} en revisión` : "Aquí van a vivir tus fotos a la venta."}</p></div>
+            </header>
+            {d.fotos.length === 0 ? (
+              <div className="fx-vt-vacio">{[0, 1, 2].map((i) => <div key={i} className="fx-vt-print is-fantasma"><div className="fx-vt-paspartu"><i /></div><span>{i === 0 ? "Tu primera foto" : ""}</span></div>)}</div>
+            ) : (
+              <ul className="fx-vt-grid">
                 {d.fotos.map((f) => {
                   const [txt, cls] = ESTADO[f.estado] ?? [f.estado, ""];
+                  const largo = Math.max(f.maxCm[0], f.maxCm[1]);
                   return (
-                    <li key={f.id}>
-                      <img src={f.mini} alt="" loading="lazy" />
-                      <div className="fx-vf-info">
+                    <li key={f.id} className="fx-vt-print">
+                      <div className="fx-vt-paspartu"><img src={f.mini} alt="" loading="lazy" /><em className={`fx-vt-estado ${cls}`}>{txt}</em></div>
+                      <div className="fx-vt-info">
                         <b>{f.titulo || "Sin título"}</b>
-                        <span className="fx-small fx-muted">{f.ancho}×{f.alto} · {f.mp} MP · {f.mb} MB{f.camara ? ` · ${f.camara}` : ""}</span>
-                        <span className="fx-small">Se puede imprimir hasta <b>{f.maxCm[0]}×{f.maxCm[1]} cm</b> con buena calidad.</span>
-                        {f.estado === "rechazada" && f.motivo && <span className="fx-small fx-vf-motivo">{f.motivo}</span>}
-                        {f.estado === "revision" && f.alertas.map((a) => ALERTA[a] && <span key={a} className="fx-small fx-vf-alerta">{ALERTA[a]}</span>)}
-                      </div>
-                      <div className="fx-vf-der">
-                        <em className={`fx-mp-pill ${cls}`}>{txt}</em>
+                        <span className="fx-vt-tam">Hasta {f.maxCm[0]}×{f.maxCm[1]} cm · {tamano(largo)}</span>
+                        <small>{f.ancho}×{f.alto} px · {f.mp} MP{f.camara ? ` · ${f.camara}` : ""}</small>
+                        {f.estado === "rechazada" && f.motivo && <small className="fx-vt-aviso">{f.motivo}</small>}
+                        {f.estado === "revision" && f.alertas.some((a) => ALERTA[a]) && (
+                          <details className="fx-vt-alertas"><summary>Te vamos a preguntar algo</summary>{f.alertas.map((a) => ALERTA[a] && <p key={a}>{ALERTA[a]}</p>)}</details>
+                        )}
                         <button type="button" className="fx-link fx-small" onClick={() => retirar(f)}>Quitar</button>
                       </div>
                     </li>
                   );
                 })}
               </ul>
-            </section>
-          )}
+            )}
+          </section>
         </>
       )}
     </div>
   );
 }
 
-// La declaración: qué afirmas al vender y qué pasa si alguien reclama. Se guarda con nombre, fecha, IP y navegador.
+// La declaración, como firma: qué afirmas al vender y qué pasa si alguien reclama. Se guarda con nombre, fecha, IP y navegador.
+const CLAUSULAS: [string, string][] = [
+  ["Son mías", "Tomé las fotos que subo para vender, o tengo los derechos para venderlas."],
+  ["Tengo permisos", "Si salen personas reconocibles, tengo su permiso por escrito. Si es un lugar privado, el del dueño."],
+  ["No son de nadie más", "No las descargué de internet y no infringen marcas ni derechos de otros."],
+  ["Si alguien reclama", "Hora Dorada puede pausarla mientras se aclara y pedirme pruebas: el original u otras tomas de la sesión."],
+  ["Si no era mía", "Respondo yo frente a quien reclame, y Hora Dorada puede cerrar mi catálogo."],
+  ["Sigo siendo el autor", "Solo autorizo que se impriman y se vendan, siempre con mi crédito."],
+];
+
 function Declaracion({ alAceptar }: { alAceptar: (d: Datos) => void }) {
   const [nombre, setNombre] = useState("");
   const [acepto, setAcepto] = useState(false);
@@ -142,25 +191,21 @@ function Declaracion({ alAceptar }: { alAceptar: (d: Datos) => void }) {
     const { ok, j } = await enviar({ accion: "aceptar", nombre_legal: nombre.trim(), acepto: acepto ? "1" : "0" });
     if (ok && j) alAceptar(j as Datos); else setMsg((j as { error?: string })?.error === "nombre" ? "Escribe tu nombre completo (nombre y apellido)." : "No se pudo guardar.");
   };
+  const hoy = new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
   return (
-    <form className="fx-rc-caja fx-vf-decl" onSubmit={aceptar}>
-      <h3 className="fx-h4">Antes de vender: confirma que tus fotos son tuyas</h3>
-      <p className="fx-small fx-muted">Cada foto que pongas a la venta la vas a declarar como tuya. Esto es lo que aceptas:</p>
-      <ul className="fx-vf-decl-lista">
-        <li>Soy quien tomó las fotos que subo para vender, o tengo los derechos para venderlas.</li>
-        <li>Si en una foto salen personas reconocibles, tengo su permiso por escrito para venderla. Si se tomó en un lugar privado, tengo permiso del dueño.</li>
-        <li>Las fotos no son de otra persona, no las descargué de internet y no infringen marcas ni derechos de nadie.</li>
-        <li>Si alguien reclama que una foto es suya, Hora Dorada puede quitarla de la venta mientras se aclara y pedirme pruebas (el archivo original, otras tomas de la misma sesión).</li>
-        <li>Si resulta que no era mía, respondo yo frente a quien reclame y Hora Dorada puede cerrar mi catálogo.</li>
-        <li>Sigo siendo el autor: solo autorizo que se impriman y se vendan con mi crédito.</li>
-      </ul>
-      <label>Tu nombre completo <span className="fx-muted">(como aparece en tu identificación)</span>
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} autoComplete="name" />
-      </label>
-      <label className="fx-check"><input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} /> Declaro que lo anterior es cierto.</label>
-      <div className="fx-ru-botones">
-        <button className="fx-btn fx-btn-accent" disabled={!acepto || nombre.trim().length < 5}>Aceptar y empezar</button>
-        <span className="fx-small fx-muted" role="status">{msg}</span>
+    <form className="fx-vt-caja fx-vt-firma" id="vt-firma" onSubmit={aceptar}>
+      <header className="fx-vt-cab"><div><h3>Firma que tus fotos son tuyas</h3><p>Es lo que hace que un comprador confíe en lo que compra, y lo que te protege si alguien copia tu trabajo.</p></div></header>
+      <ol className="fx-vt-clausulas">{CLAUSULAS.map(([t, x]) => <li key={t}><b>{t}</b><span>{x}</span></li>)}</ol>
+      <div className="fx-vt-hoja">
+        <label className="fx-vt-linea">
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} autoComplete="name" placeholder="Tu nombre completo" aria-label="Tu nombre completo, como en tu identificación" />
+          <small>Nombre completo, como en tu identificación · {hoy}</small>
+        </label>
+        <label className="fx-check"><input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} /> Declaro que lo anterior es cierto.</label>
+        <div className="fx-vt-cta">
+          <button className="fx-btn fx-btn-accent" disabled={!acepto || nombre.trim().length < 5}>Firmar y empezar</button>
+          <span className="fx-small fx-muted" role="status">{msg}</span>
+        </div>
       </div>
     </form>
   );

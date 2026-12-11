@@ -247,13 +247,16 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar, sinTit
               onDragOver={(e) => { if (arrastrando !== null) e.preventDefault(); }}
               onDrop={(e) => { e.preventDefault(); if (arrastrando !== null) mover(arrastrando, i); setArrastrando(null); }}
               onDragEnd={() => setArrastrando(null)}>
-              <img src={f.mini} alt="" loading="lazy" draggable={false} />
-              <span className={`fx-estado fx-estado-${f.estado}`}>{etiqueta[f.estado] ?? f.estado}</span>
-              <div className="fx-foto-botones">
-                <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i - 1)} disabled={i === 0} aria-label="Mover antes">←</button>
-                <button className="fx-btn fx-btn-ghost" onClick={() => mover(i, i + 1)} disabled={i === orden.length - 1} aria-label="Mover después">→</button>
-                <button className="fx-btn fx-btn-ghost" onClick={() => setAjustando(f)}>Miniatura</button>
-                <button className="fx-btn fx-btn-ghost" onClick={() => borrar(f.id)}>Borrar</button>
+              <div className="fx-mf-img">
+                <img src={f.mini} alt="" loading="lazy" draggable={false} />
+                <span className="fx-mf-num">{i === 0 ? "Principal" : i + 1}</span>
+                <span className={`fx-estado fx-estado-${f.estado}`}>{etiqueta[f.estado] ?? f.estado}</span>
+              </div>
+              <div className="fx-mf-botones">
+                <button type="button" onClick={() => mover(i, i - 1)} disabled={i === 0} aria-label="Mover antes" title="Mover antes">←</button>
+                <button type="button" onClick={() => mover(i, i + 1)} disabled={i === orden.length - 1} aria-label="Mover después" title="Mover después">→</button>
+                <button type="button" className="fx-mf-txt" onClick={() => setAjustando(f)}>Encuadre</button>
+                <button type="button" className="fx-mf-borrar" onClick={() => borrar(f.id)} aria-label="Borrar foto" title="Borrar">✕</button>
               </div>
             </li>
           ))}
