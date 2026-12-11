@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ImgEncuadre from "./ImgEncuadre";
+import GaleriaMirada from "./GaleriaMirada";
 import Migas from "./Migas";
 import Paginacion, { useCelular } from "./Paginacion";
 import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
@@ -177,16 +178,7 @@ export default function PerfilComunidad() {
         {destacadas.length > 0 && (
           <section className="fx-perfil-seccion">
             <h2 className="fx-h3">Su mirada <span className="fx-muted">({p.fotos.length} {p.fotos.length === 1 ? "foto" : "fotos"})</span></h2>
-            <ul className={`fx-pp-galeria fx-pp-galeria-${Math.min(destacadas.length, 7)}`}>
-              {destacadas.map((f) => (
-                <li key={f.id}>
-                  <Link href={`/fotografos/spots/${f.slug}/`}>
-                    <ImgEncuadre src={f.url || f.mini} encuadre={f.encuadre} alt={`${f.spot}, foto de ${p.nombre}`} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
-                    <span>{f.spot}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <GaleriaMirada fotos={destacadas} nombre={p.nombre} />
             <p className="fx-muted fx-small">© {p.nombre}. Las fotos son de su autor y se muestran con su permiso.</p>
           </section>
         )}

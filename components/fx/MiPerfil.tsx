@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { entidades, tiposLiga, tiposSesion, type Liga, type Spot } from "@/lib/spots";
-import Encuadre, { leer, relleno } from "./Encuadre";
+import Encuadre from "./Encuadre";
+import GaleriaMirada from "./GaleriaMirada";
+import { textoAcomodo, useAcomodo } from "./useAcomodo";
 import ImgEncuadre from "./ImgEncuadre";
 import { reducir } from "./reducir";
 import Paginacion, { useCelular } from "./Paginacion";
@@ -37,11 +39,12 @@ export default function MiPerfil() {
   const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
-  const [reencuadre, setReencuadre] = useState<Foto | null>(null);
-  // Acomodar la portada arrastrándola en «Así te ven»: centro (x, y) y zoom z, en vivo.
-  const [acomodo, setAcomodo] = useState<{ x: number; y: number; z: number } | null>(null);
+  // Acomodar una foto arrastrándola donde se ve: la portada en «Así te ven» o una foto de «Su mirada».
+  const ac = useAcomodo();
+  const [activa, setActiva] = useState<"portada" | number | null>(null);
+  const acomodo = activa === "portada" ? ac.acomodo : null;
   const banda = useRef<HTMLDivElement>(null);
-  const arrastre = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const galeria = useRef<HTMLDivElement>(null);
   const [nivel, setNivel] = useState<{ n: number; nombre: string } | null>(null);
   const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, mirada: j.mirada ?? [], ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
   useEffect(() => { fetch("/api/logros.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.nivel && setNivel(j.nivel)).catch(() => {}); }, []);
@@ -72,45 +75,36 @@ export default function MiPerfil() {
     const { j, ok } = await enviar({ accion: "favorito", spot: String(spot), valor: valor ? "1" : "0" });
     if (ok && j) tomar(j); else setMsg(errores[j?.error ?? ""] ?? "No se pudo.");
   };
-  const guardarEncuadre = async (f: Foto, encuadre: string | null) => {
-    setReencuadre(null); setMsg("Guardando el encuadre…");
+  const guardarEncuadre = async (f: Foto, encuadre: string | null, listo = "Listo ✓ Así queda tu portada (y su miniatura en el spot).") => {
+    setMsg("Guardando el encuadre…");
     setP({ ...p, misFotos: p.misFotos.map((x) => (x.id === f.id ? { ...x, encuadre } : x)) });
     const fd = new FormData(); fd.append("accion", "encuadre"); fd.append("id", String(f.id)); fd.append("encuadre", encuadre ?? "");
     const r = await fetch("/api/mis-spots.php", { method: "POST", body: fd, credentials: "same-origin" }).catch(() => null);
     const j = r?.ok ? await fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((x) => x.json()).catch(() => null) : null;
-    if (j?.misFotos) { setP({ ...p, misFotos: j.misFotos }); setMsg("Listo ✓ Así queda tu portada (y su miniatura en el spot)."); } else setMsg("No se pudo guardar el encuadre.");
-  };
-  // Medidas para pasar de pixeles arrastrados a fracciones de la foto, y no dejar que se salga del marco.
-  const medidas = (z: number) => {
-    const img = banda.current?.querySelector("img"), b = banda.current;
-    if (!img || !b || !img.naturalWidth) return null;
-    const s = Math.max(b.clientWidth / img.naturalWidth, b.clientHeight / img.naturalHeight) * z;
-    return { W: img.naturalWidth * s, H: img.naturalHeight * s, bw: b.clientWidth, bh: b.clientHeight };
-  };
-  const ajustar = (x: number, y: number, z: number) => {
-    const m = medidas(z);
-    if (!m) return { x, y, z };
-    const hx = m.bw / (2 * m.W), hy = m.bh / (2 * m.H);
-    return { x: Math.min(1 - hx, Math.max(hx, x)), y: Math.min(1 - hy, Math.max(hy, y)), z };
+    if (j?.misFotos) { setP({ ...p, misFotos: j.misFotos }); setMsg(listo); } else setMsg("No se pudo guardar el encuadre.");
   };
   const empezarAcomodo = () => {
     const f = portadaFoto; if (!f) return;
-    const [x, y, z] = relleno(f.encuadre) ? [0.5, 0.5, 1] : leer(f.encuadre);
-    setAcomodo(ajustar(x, y, z));
+    setActiva("portada"); ac.empezar(banda.current, f.encuadre);
     banda.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const mover = (e: React.PointerEvent) => {
-    const a = arrastre.current; if (!a || !acomodo) return;
-    const m = medidas(acomodo.z); if (!m) return;
-    setAcomodo(ajustar(a.x - (e.clientX - a.px) / m.W, a.y - (e.clientY - a.py) / m.H, acomodo.z));
+  const acomodarMirada = (id: number, el?: HTMLElement | null) => {
+    const f = p.misFotos.find((x) => x.id === id); if (!f) return;
+    const marco = el ?? galeria.current?.querySelector<HTMLElement>(`[data-foto="${id}"] .fx-pp-galeria-marco`) ?? null;
+    if (!marco) return;
+    setActiva(id); ac.empezar(marco, f.encuadre);
+    marco.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const textoAcomodo = (a: { x: number; y: number; z: number }) => `${a.x.toFixed(4)},${a.y.toFixed(4)},${a.z.toFixed(3)}`;
+  const cancelarAcomodo = () => { ac.cancelar(); setActiva(null); };
+  const guardarAcomodo = (f: Foto, listo?: string) => { if (!ac.acomodo) return; const t = textoAcomodo(ac.acomodo); cancelarAcomodo(); guardarEncuadre(f, t, listo); };
   const sesion = (k: string) => setForm({ ...form, sesiones: form.sesiones.includes(k) ? form.sesiones.filter((x) => x !== k) : [...form.sesiones, k] });
 
   const base = { nombre: p.nombre, bio: p.bio, firma: p.firma, sesiones: p.sesiones, portada: p.portada, mirada: p.mirada ?? [], ciudad: p.ciudad ?? "", entidad: p.entidad ?? "", disponible: !!p.disponible, oculto: !!p.oculto };
   const cambios = JSON.stringify(form) !== JSON.stringify(base);
   const verificadas = p.ligas.filter((l) => l.verificada);
   const hayFotos = p.misFotos.length > 0;
+  const elegidasMirada = form.mirada.map((id) => p.misFotos.find((f) => f.id === id)).filter((f): f is Foto => !!f);
+  const vistaMirada = [...elegidasMirada, ...p.misFotos.filter((f) => !form.mirada.includes(f.id))].slice(0, 7);
   const portadaFoto = p.misFotos.find((f) => f.id === form.portada) ?? p.misFotos.find((f) => f.id === form.mirada[0]) ?? p.misFotos[0];
   // Lo que hace que alguien confíe y te escriba, en orden de peso.
   const pasos = [
@@ -131,9 +125,7 @@ export default function MiPerfil() {
       <aside className="fx-pr-vista">
         <p className="fx-pr-eyebrow">Así te ven</p>
         <div className="fx-pr-tarjeta">
-          <div className={`fx-pr-banda${acomodo ? " is-acomodando" : ""}`} ref={banda}
-            onPointerDown={(e) => { if (!acomodo) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); arrastre.current = { px: e.clientX, py: e.clientY, x: acomodo.x, y: acomodo.y }; }}
-            onPointerMove={mover} onPointerUp={() => { arrastre.current = null; }} onPointerCancel={() => { arrastre.current = null; }}>
+          <div className={`fx-pr-banda${acomodo ? " is-acomodando" : ""}`} ref={banda} {...(acomodo ? ac.manejadores : {})}>
             {portadaFoto && <ImgEncuadre key={portadaFoto.id} src={portadaFoto.url} encuadre={acomodo ? textoAcomodo(acomodo) : portadaFoto.encuadre} alt="" draggable={false} />}
             {form.disponible && form.sesiones.length > 0 && !acomodo && <span className="fx-pr-sello">Disponible</span>}
             {portadaFoto && !acomodo && <button type="button" className="fx-pr-acomodar" onClick={empezarAcomodo}>✥ Acomodar</button>}
@@ -141,10 +133,10 @@ export default function MiPerfil() {
           </div>
           {acomodo && portadaFoto && (
             <div className="fx-pr-acomodo">
-              <label><span>Acercar</span><input type="range" min={1} max={3} step={0.01} value={acomodo.z} onChange={(e) => setAcomodo(ajustar(acomodo.x, acomodo.y, Number(e.target.value)))} /></label>
+              <label><span>Acercar</span><input type="range" min={1} max={3} step={0.01} value={acomodo.z} onChange={(e) => ac.zoom(Number(e.target.value))} /></label>
               <div>
-                <button type="button" className="fx-link" onClick={() => setAcomodo(null)}>Cancelar</button>
-                <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" onClick={() => { const t = textoAcomodo(acomodo); setAcomodo(null); guardarEncuadre(portadaFoto, t); }}>Guardar</button>
+                <button type="button" className="fx-link" onClick={cancelarAcomodo}>Cancelar</button>
+                <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" onClick={() => guardarAcomodo(portadaFoto)}>Guardar</button>
               </div>
             </div>
           )}
@@ -245,7 +237,20 @@ export default function MiPerfil() {
             {p.misFotos.length > 1 && (
               <details className="fx-pr-sub">
                 <summary>«Su mirada» <span className="fx-muted">· {form.mirada.length ? `${form.mirada.length} de 7 en orden` : "las más recientes"}</span></summary>
-                <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} alEncuadrar={(id) => setReencuadre(p.misFotos.find((f) => f.id === id) ?? null)} />
+                <div className="fx-pr-mirada-vista" ref={galeria}>
+                  <p className="fx-pr-eyebrow">Así se ve en tu perfil <small>· toca una foto para acomodarla</small></p>
+                  <GaleriaMirada fotos={vistaMirada} editar={{ activa: typeof activa === "number" ? activa : null, acomodo: typeof activa === "number" ? ac.acomodo : null, alTocar: acomodarMirada, manejadores: ac.manejadores }} />
+                  {typeof activa === "number" && ac.acomodo && (() => { const f = p.misFotos.find((x) => x.id === activa)!; return (
+                    <div className="fx-pr-acomodo">
+                      <label><span>Acercar</span><input type="range" min={1} max={3} step={0.01} value={ac.acomodo.z} onChange={(e) => ac.zoom(Number(e.target.value))} /></label>
+                      <div>
+                        <button type="button" className="fx-link" onClick={cancelarAcomodo}>Cancelar</button>
+                        <button type="button" className="fx-btn fx-btn-accent fx-btn-chico" onClick={() => guardarAcomodo(f, "Listo ✓ Así queda en «Su mirada» (y en la miniatura del spot).")}>Guardar</button>
+                      </div>
+                    </div>
+                  ); })()}
+                </div>
+                <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} alEncuadrar={(id) => acomodarMirada(id)} />
               </details>
             )}
           </div>
@@ -265,7 +270,6 @@ export default function MiPerfil() {
         </div>
       </div>
 
-      {reencuadre && <Encuadre src={reencuadre.url} inicial={reencuadre.encuadre} titulo="Ajusta el encuadre de esta foto" ayuda="Se usa en tu portada, en «Su mirada» y en la miniatura del spot." alCancelar={() => setReencuadre(null)} alListo={({ encuadre }) => guardarEncuadre(reencuadre, encuadre)} />}
       {(cambios || msg) && (
         <div className={`fx-pr-guardar${cambios ? " is-cambios" : ""}`} role="status">
           <span>{cambios ? "Tienes cambios sin guardar" : msg}</span>

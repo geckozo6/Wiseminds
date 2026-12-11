@@ -1014,29 +1014,46 @@ label.fx-check { display: flex !important; gap: 10px; align-items: flex-start; c
 .fx-pp-sesiones { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 10px; }
 .fx-pp-sesiones li { padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(233,163,90,.45); background: rgba(233,163,90,.08); color: var(--sl-ink); }
 .fx-pp-nota { margin: -4px 0 14px; }
-.fx-pp-galeria { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(140px, 16vw, 220px); gap: 10px; }
+/* «Su mirada»: el alto de cada fila sale del ancho de la rejilla (cqw), no de la pantalla: así el editor
+   de «Perfil y redes» y el perfil público recortan cada foto con la misma proporción. */
+.fx-pp-galeria-caja { container-type: inline-size; }
+.fx-pp-galeria { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: calc((100cqw - 30px) / 4 * .8); gap: 10px; }
 .fx-pp-galeria li:first-child { grid-column: span 2; grid-row: span 2; }
-.fx-pp-galeria-1 { grid-template-columns: minmax(0, 760px); grid-auto-rows: clamp(240px, 34vw, 480px); }
+.fx-pp-galeria-1 { grid-template-columns: minmax(0, 760px); grid-auto-rows: calc(min(100cqw, 760px) * .55); }
 .fx-pp-bloque { margin-top: 28px; }
 .fx-pp-bloque .fx-h3 { margin-top: 0; }
 .fx-pp-galeria-1 li:first-child { grid-column: auto; grid-row: auto; }
 .fx-pp-galeria-2 li:first-child, .fx-pp-galeria-3 li:first-child { grid-row: span 2; }
-.fx-pp-galeria-2 { grid-template-columns: 2fr 1fr; }
-.fx-pp-galeria-3 { grid-template-columns: 2fr 1fr; }
+.fx-pp-galeria-2, .fx-pp-galeria-3 { grid-template-columns: 2fr 1fr; grid-auto-rows: calc((100cqw - 10px) / 3 * .8); }
 .fx-pp-galeria-2 li:first-child, .fx-pp-galeria-3 li:first-child { grid-column: auto; }
-.fx-pp-galeria a { position: relative; display: block; height: 100%; border-radius: 12px; overflow: hidden; }
+.fx-pp-galeria a, .fx-pp-galeria-marco { position: relative; display: block; height: 100%; border-radius: 12px; overflow: hidden; }
 .fx-pp-galeria img { width: 100%; height: 100% !important; object-fit: cover; transition: transform .5s ease; -webkit-user-select: none; user-select: none; }
 .fx-pp-galeria a:hover img { transform: scale(1.04); }
 .fx-pp-galeria span { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; font-size: .82rem; color: #f4ede3; background: linear-gradient(transparent, rgba(0,0,0,.7)); opacity: 0; transition: opacity .2s; }
 .fx-pp-galeria a:hover span, .fx-pp-galeria a:focus-visible span { opacity: 1; }
+@container (max-width: 640px) {
+  .fx-pp-galeria, .fx-pp-galeria-2, .fx-pp-galeria-3 { grid-template-columns: 1fr 1fr; grid-auto-rows: calc((100cqw - 10px) / 2 * .85); }
+  .fx-pp-galeria li:first-child, .fx-pp-galeria-2 li:first-child, .fx-pp-galeria-3 li:first-child { grid-column: span 2; grid-row: span 2; }
+  .fx-pp-galeria-1 { grid-template-columns: 1fr; grid-auto-rows: calc(100cqw * .66); }
+  .fx-pp-galeria-1 li:first-child { grid-column: auto; grid-row: auto; }
+  .fx-pp-galeria span { opacity: 1; }
+}
+/* En el editor: cada foto se toca para acomodarla ahí mismo. */
+.fx-pr-mirada-vista { margin: 10px 0 18px; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.08); }
+.fx-pr-mirada-vista .fx-pr-eyebrow small { text-transform: none; letter-spacing: 0; color: var(--sl-muted); font-weight: 400; }
+.fx-pp-galeria-marco { cursor: pointer; outline-offset: 2px; }
+.fx-pp-galeria.is-editar span { opacity: 0; padding: 18px 10px 8px; font-size: .78rem; }
+.fx-pp-galeria.is-editar .fx-pp-galeria-marco:hover span, .fx-pp-galeria.is-editar .fx-pp-galeria-marco:focus-visible span { opacity: 1; }
+.fx-pp-galeria li.is-acomodando .fx-pp-galeria-marco { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; box-shadow: 0 0 0 2px var(--sl-accent); }
+.fx-pp-galeria li.is-acomodando .fx-pp-galeria-marco:active { cursor: grabbing; }
+.fx-pp-galeria li.is-acomodando span { opacity: 1; background: none; text-align: center; top: 50%; bottom: auto; transform: translateY(-50%); padding: 0; text-shadow: 0 1px 6px rgba(0,0,0,.8); pointer-events: none; }
+.fx-pp-galeria li.is-acomodando img { transition: none; }
+.fx-pp-galeria.is-editar img { transition: none; }
 @media (max-width: 800px) {
   .fx-pp-banner { min-height: 440px; }
   .fx-pp-quien { flex-direction: column; align-items: flex-start; gap: 12px; }
   .fx-pp-avatar { transform: none; width: 104px; }
   .fx-pp-cuerpo { grid-template-columns: 1fr; margin-top: 28px; }
-  .fx-pp-galeria { grid-template-columns: 1fr 1fr; grid-auto-rows: 150px; }
-  .fx-pp-galeria li:first-child { grid-column: span 2; grid-row: span 2; }
-  .fx-pp-galeria span { opacity: 1; }
 }
 
 /* Tarjetas del directorio: avatar y sesiones */
