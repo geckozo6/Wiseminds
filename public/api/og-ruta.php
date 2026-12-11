@@ -43,7 +43,7 @@ if (preg_match('/^[a-z0-9-]{1,80}$/', $r) && isset(rutas_curadas()[$r])) {
   if (!$origen && $paradas) {
     $q = $pdo->prepare("SELECT s.slug, f.archivo, f.cliente_id, f.credito, s.anonimo, s.cliente_id AS spot_autor, c.nombre, c.datos
       FROM spots s JOIN spot_fotos f ON f.spot_id = s.id AND f.estado = 'publicada' LEFT JOIN clientes c ON c.id = f.cliente_id
-      WHERE s.estado = 'publicado' AND s.slug IN (" . implode(',', array_fill(0, count($paradas), '?')) . ') ORDER BY f.principal DESC, f.orden, f.id');
+      WHERE s.estado = 'publicado' AND s.slug IN (" . implode(',', array_fill(0, count($paradas), '?')) . ') ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id');
     $q->execute($paradas);
     $por = [];
     foreach ($q->fetchAll() as $f) $por[$f['slug']] ??= $f;
@@ -56,7 +56,7 @@ if (preg_match('/^[a-z0-9-]{1,80}$/', $r) && isset(rutas_curadas()[$r])) {
   if ($ids) {
     $q = $pdo->prepare("SELECT s.id, f.archivo, f.cliente_id, f.credito, s.anonimo, s.cliente_id AS spot_autor, c.nombre, c.datos
       FROM spots s JOIN spot_fotos f ON f.spot_id = s.id AND f.estado = 'publicada' LEFT JOIN clientes c ON c.id = f.cliente_id
-      WHERE s.estado = 'publicado' AND s.id IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY f.principal DESC, f.orden, f.id');
+      WHERE s.estado = 'publicado' AND s.id IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id');
     $q->execute($ids);
     $por = [];
     foreach ($q->fetchAll() as $f) $por[(int)$f['id']] ??= $f;

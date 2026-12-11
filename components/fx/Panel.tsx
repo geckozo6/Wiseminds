@@ -6,6 +6,7 @@ import { impresiones, margenes, plantilla, plantillas, precioPublico } from "@/l
 import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
+import MiNivel from "./MiNivel";
 import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
 import TuSitio from "./TuSitio";
@@ -162,6 +163,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       </div>
       <Membresia yo={yo} />
       {!yo.servicios?.fotografos && <TuSitio />}
+      <MiNivel />
       <div className="fx-tabs" role="tablist">
         {tabs.map(([id, txt, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>

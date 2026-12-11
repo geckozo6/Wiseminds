@@ -58,5 +58,6 @@ if ($accion === 'oficial') {
 } else {
   responder(400, ['ok' => false, 'error' => 'accion']);
 }
+guardar_puntos($pdo, (int)$r['cliente_id']);
 registrar_accion($pdo, $yo, ['oficial' => 'Ruta de la comunidad: la hizo oficial', 'rechazar' => 'Ruta de la comunidad: no la aprobó', 'quitar' => 'Ruta de la comunidad: le quitó lo oficial'][$accion], "«{$r['titulo']}» ($url)");
 responder(200, ['ok' => true]);

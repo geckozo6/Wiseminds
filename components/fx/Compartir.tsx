@@ -21,7 +21,10 @@ type Props = {
   etiqueta?: string;  // texto del botón
   clase?: string;
 };
-type Quien = { nombre: string; avatar: string } | null;
+type Quien = { nombre: string; avatar: string; ref: string } | null;
+
+// Con sesión, la dirección corta lleva al final el código de quien comparte (/s/12/k3): las visitas que traiga suman a sus logros.
+const conRef = (corto: string, ref?: string) => (ref && !corto.startsWith("/g/") ? `${corto.replace(/\/$/, "")}/${ref}` : corto);
 
 const ANCHO = 1080, ALTO = 1920, ORO = "#e8a35c", CREMA = "#f4ede3", FONDO = "#0e0b09";
 
@@ -163,7 +166,7 @@ async function dibujar(p: Props, quien: Quien): Promise<Blob | null> {
     c.fillText(dorada, 140, y);
   }
   // Dirección corta en una píldora abajo.
-  const dir = `${location.host}${p.corto}`.replace(/\/$/, "");
+  const dir = `${location.host}${conRef(p.corto, quien?.ref)}`.replace(/\/$/, "");
   // Se achica la letra si una dirección larga no cabe (máximo el ancho del marco).
   let talla = 46;
   do { c.font = `600 ${talla}px ${sans}`; } while (c.measureText(dir).width + 96 > ANCHO - 120 && --talla > 26);
@@ -182,8 +185,9 @@ export default function Compartir(p: Props) {
   const [abierto, setAbierto] = useState(false);
   const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
   const [msg, setMsg] = useState("");
+  const [mio, setMio] = useState("");
   const ref = useRef<HTMLDivElement>(null);
-  const completo = typeof location !== "undefined" ? `${location.origin}${p.url}` : p.url;
+  const completo = typeof location !== "undefined" ? `${location.origin}${mio ? conRef(p.corto, mio) : p.url}` : p.url;
   const nombre = `hora-dorada-${p.corto.split("/").filter(Boolean).pop() ?? "compartir"}.jpg`;
 
   useEffect(() => {
@@ -199,7 +203,8 @@ export default function Compartir(p: Props) {
     if (!img) {
       // Quien comparte firma la imagen (si tiene sesión); si no, va el autor que se haya pasado.
       const quien: Quien = await fetch("/api/mi-perfil.php", { credentials: "same-origin" })
-        .then((r) => (r.ok ? r.json() : null)).then((d) => (d?.ok ? { nombre: String(d.nombre || ""), avatar: String(d.avatar || "") } : null)).catch(() => null);
+        .then((r) => (r.ok ? r.json() : null)).then((d) => (d?.ok ? { nombre: String(d.nombre || ""), avatar: String(d.avatar || ""), ref: String(d.ref || "") } : null)).catch(() => null);
+      if (quien?.ref) setMio(quien.ref);
       const b = await dibujar(p, quien).catch(() => null);
       if (b) setImg({ blob: b, url: URL.createObjectURL(b) });
     }

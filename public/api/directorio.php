@@ -7,7 +7,7 @@ $pdo = exigir_db();
 header('Cache-Control: public, max-age=300');
 
 $hd = "'" . implode("','", SECTORES_HD) . "'";
-$filas = $pdo->query("SELECT c.id, c.nombre, c.datos, c.slug, c.creado, " . SQL_PAGINA . " AS pagina_slug,
+$filas = $pdo->query("SELECT c.id, c.nombre, c.datos, c.slug, c.creado, c.puntos, " . SQL_PAGINA . " AS pagina_slug,
     (SELECT COUNT(*) FROM spots x WHERE x.cliente_id = c.id AND x.estado = 'publicado' AND x.anonimo = 0) AS spots,
     (SELECT COUNT(*) FROM spot_fotos x JOIN spots s ON s.id = x.spot_id WHERE x.cliente_id = c.id AND x.estado = 'publicada' AND s.estado = 'publicado'
        AND NOT (s.anonimo = 1 AND s.cliente_id = c.id)) AS fotos,
@@ -62,7 +62,7 @@ foreach ($filas as $c) {
     'foto' => $foto, 'fotos_estado' => (object)($porEstado[(int)$c['id']] ?? []), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'disponible' => $sesiones && !empty($d['disponible']),
     'entidades' => array_values(array_unique(array_filter(array_merge([(string)($d['entidad'] ?? '')], $c['entidades'] ? explode('|', (string)$c['entidades']) : [])))),
     'spots' => $spots, 'fotos' => $fotos, 'datos' => $datos, 'puntos' => $spots * 10 + $fotos * 3 + $datos,
-    'insignias' => array_column(insignias($pdo, (int)$c['id']), 'nombre'), 'creado' => substr((string)$c['creado'], 0, 10),
+    'insignias' => array_column(insignias($pdo, (int)$c['id']), 'nombre'), 'nivel' => nivel_de((int)($c['puntos'] ?? 0)), 'creado' => substr((string)$c['creado'], 0, 10),
   ];
 }
 responder(200, ['ok' => true, 'personas' => $personas]);

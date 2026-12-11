@@ -41,6 +41,11 @@ ErrorDocument 404 /404.html
   RewriteCond $1 !^(armar|u|ver)$
   RewriteRule ^fotografos/rutas/([a-z0-9-]+)/?$ /api/pagina-ruta-curada.php?r=$1 [L]
   # Links cortos que se imprimen en las imágenes para estados e historias: /r/<ruta> y /s/<id de spot>.
+  # Con el código de quien la compartió al final (/s/12/k3), para contar sus visitas.
+  RewriteRule ^s/([0-9]+)/ruta/([a-z0-9]{1,8})/?$ /api/corto.php?t=s&k=$1&a=ruta&d=$2 [L]
+  RewriteRule ^s/([0-9]+)/(?!ruta/?$)([a-z0-9]{1,8})/?$ /api/corto.php?t=s&k=$1&d=$2 [L]
+  RewriteRule ^c/([a-z0-9-]+)/([a-z0-9]{1,8})/?$ /api/corto.php?t=c&k=$1&d=$2 [L]
+  RewriteRule ^r/([a-z0-9-]+)/([a-z0-9]{1,8})/?$ /api/corto.php?t=r&k=$1&d=$2 [L]
   RewriteRule ^r/([a-z0-9-]+)/?$ /api/corto.php?t=r&k=$1 [L]
   RewriteRule ^s/([0-9]+)/?$ /api/corto.php?t=s&k=$1 [L]
   RewriteRule ^s/([0-9]+)/ruta/?$ /api/corto.php?t=s&k=$1&a=ruta [L]

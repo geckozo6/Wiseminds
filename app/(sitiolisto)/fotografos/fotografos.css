@@ -1916,3 +1916,29 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-cg-lista figure { width: 72px; }
   .fx-cg-lista li > .fx-btn { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* Nivel e insignias (panel) */
+.fx-nivel { border: 1px solid var(--sl-line); border-radius: 16px; padding: 16px 18px; margin: 0 0 18px; background: var(--sl-surface); }
+.fx-nivel-top { display: flex; gap: 14px; align-items: flex-start; }
+.fx-nivel-n { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 400 1.6rem var(--fx-display); color: var(--sl-bg); background: var(--sl-accent); }
+.fx-nivel-txt { flex: 1; min-width: 0; }
+.fx-nivel-txt .fx-eyebrow { margin: 0 0 2px; }
+.fx-nivel-nombre { font: 400 1.35rem var(--fx-display); color: var(--sl-ink); }
+.fx-nivel-barra { height: 8px; border-radius: 4px; background: var(--sl-soft); overflow: hidden; margin: 8px 0; }
+.fx-nivel-barra i { display: block; height: 100%; background: var(--sl-accent); border-radius: 4px; }
+.fx-nivel-txt p { margin: 0; color: var(--sl-muted); }
+.fx-nivel-impacto { margin: 10px 0 0; color: var(--sl-muted); }
+.fx-nivel-impacto b, .fx-nivel-txt p b { color: var(--sl-ink); }
+.fx-nivel > .fx-linkbtn { margin-top: 10px; background: none; border: 0; padding: 0; color: var(--sl-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.fx-logros { list-style: none; padding: 0; margin: 14px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.fx-logros li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--sl-line); border-radius: 12px; opacity: .7; }
+.fx-logros li > span:last-child { display: grid; min-width: 0; }
+.fx-logros li.is-ganada { opacity: 1; border-color: var(--sl-accent); }
+.fx-ins-sello { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; border: 1px dashed var(--sl-line); color: var(--sl-muted); }
+.is-ganada .fx-ins-sello { border: 0; background: var(--sl-accent); color: var(--sl-bg); font-size: 1.1rem; }
+.fx-niveles { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
+.fx-niveles li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; font-size: .9rem; color: var(--sl-muted); }
+.fx-niveles li.is-pasado { color: var(--sl-ink); }
+.fx-niveles li.is-actual { background: var(--sl-soft); color: var(--sl-ink); font-weight: 600; }
+.fx-niveles li.is-actual span:first-child::after { content: " · estás aquí"; font-weight: 400; color: var(--sl-accent); }
+.fx-nivel-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .8rem; border: 1px solid var(--sl-accent); color: var(--sl-accent); }

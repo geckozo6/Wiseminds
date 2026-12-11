@@ -27,7 +27,7 @@ $autor = (string)($d['nombre'] ?? '') ?: (string)$r['autor'];
 $ids = array_map(fn($p) => (int)($p['id'] ?? 0), json_decode((string)$r['paradas'], true) ?: []);
 $nombres = [];
 if ($ids) {
-  $q = $pdo->prepare("SELECT s.id, s.nombre, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS foto
+  $q = $pdo->prepare("SELECT s.id, s.nombre, (SELECT f.archivo FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id LIMIT 1) AS foto
     FROM spots s WHERE s.estado = 'publicado' AND s.id IN (" . implode(',', array_fill(0, count($ids), '?')) . ')');
   $q->execute($ids);
   $por = [];

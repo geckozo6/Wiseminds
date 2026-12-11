@@ -7,7 +7,7 @@ import { money } from "@/lib/site";
 
 export type Persona = {
   nombre: string; perfil: string; pagina: string; especialidad: string; ciudad: string; desde: number | null; foto: string; avatar: string; sesiones: string[]; disponible?: boolean;
-  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; creado: string; ejemplo?: boolean; fotos_estado?: Record<string, string>;
+  entidades: string[]; spots: number; fotos: number; datos: number; puntos: number; insignias: string[]; nivel?: { n: number; nombre: string }; creado: string; ejemplo?: boolean; fotos_estado?: Record<string, string>;
 };
 
 // Perfiles de ejemplo: llenan la comunidad mientras haya menos de 4 reales y se van solos cuando los hay.
@@ -59,6 +59,7 @@ export function TarjetaPersona({ p, estado }: { p: Persona; estado?: string }) {
         {p.sesiones?.length > 0 && <p className="fx-small fx-miembro-sesiones">{p.sesiones.slice(0, 3).map((x) => (tiposSesion[x] ?? x).replace(/ \(.*\)$/, "")).join(" · ")}{p.sesiones.length > 3 ? ` +${p.sesiones.length - 3}` : ""}</p>}
         {resumen && <p className="fx-small">{resumen} en el mapa</p>}
         {p.desde ? <p className="fx-small">Sesiones desde <b data-ejemplo={p.ejemplo ? "" : undefined}>{money(p.desde)}</b></p> : null}
+        {p.nivel && p.nivel.n > 1 && <p><span className="fx-nivel-chip">Nivel {p.nivel.n} · {p.nivel.nombre}</span></p>}
         {p.insignias.length > 0 && <ul className="fx-insignias">{p.insignias.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>}
         {p.ejemplo ? <p className="fx-ejemplo-nota">Perfil de ejemplo</p> : (
           <p className="fx-miembro-ligas">

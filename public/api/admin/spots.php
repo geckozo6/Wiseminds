@@ -139,6 +139,7 @@ if ($accion === 'editar') {
     enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
   }
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
+  if ($s['cliente_id']) guardar_puntos($pdo, (int)$s['cliente_id']);
   registrar_accion($pdo, $yo, ['aprobar' => 'Spot: aprobó', 'rechazar' => 'Spot: rechazó', 'ocultar' => 'Spot: ocultó'][$accion], "«{$s['nombre']}»" . ($motivo ? " · $motivo" : ''));
 } elseif ($accion === 'resolver_borrado') {
   // Decide la solicitud de borrado: ocultar el spot o mantenerlo. Se avisa a quien lo pidió.

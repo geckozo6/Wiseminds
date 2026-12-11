@@ -12,7 +12,7 @@ $c = $q->fetch();
 if (!$c) responder(404, ['ok' => false, 'error' => 'perfil']);
 $id = (int)$c['id'];
 $d = json_decode((string)$c['datos'], true) ?: [];
-$q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada
+$q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id LIMIT 1) AS portada
   FROM spots s WHERE s.cliente_id = ? AND s.estado = 'publicado' AND s.anonimo = 0 ORDER BY s.creado DESC");
 $q->execute([$id]);
 $spots = array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])], $q->fetchAll());
@@ -35,7 +35,7 @@ $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
 $hay = $spots || $fotos || ligas_de($pdo, $id);
 responder(200, ['ok' => true, 'perfil' => [
   'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''), 'slug' => $c['slug'],
-  'ligas' => ligas_de($pdo, $id), 'insignias' => insignias($pdo, $id), 'pagina' => $pagina, 'desde' => substr((string)$c['creado'], 0, 7),
+  'ligas' => ligas_de($pdo, $id), 'insignias' => insignias($pdo, $id), 'nivel' => logros($pdo, $id)['nivel'], 'pagina' => $pagina, 'desde' => substr((string)$c['creado'], 0, 7),
   'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'portada' => $portada, 'sesiones' => $sesiones, 'favoritos' => $favoritos,
   'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => $sesiones && !empty($d['disponible']),
   'spots' => $spots, 'fotos' => $fotos, 'vacio' => !$hay && !$favoritos && !$sesiones,

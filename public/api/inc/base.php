@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '28';
+  $VERSION = '29';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -405,6 +405,15 @@ function migrar(PDO $pdo): void {
       }
     }
   }
+  // v29: logros. Puntos guardados (para desempatar qué foto sale primero) y visitas que llegan por la liga que alguien compartió.
+  if (!$pdo->query("SHOW COLUMNS FROM clientes LIKE 'puntos'")->fetch()) {
+    $pdo->exec("ALTER TABLE clientes ADD COLUMN puntos INT NOT NULL DEFAULT 0");
+  }
+  $pdo->exec("CREATE TABLE IF NOT EXISTS visitas_ref (cliente_id INT UNSIGNED NOT NULL, dia DATE NOT NULL, destino VARCHAR(120) NOT NULL, quien CHAR(16) NOT NULL,
+    PRIMARY KEY (cliente_id, dia, destino, quien)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  $ids = $pdo->query("SELECT DISTINCT cliente_id FROM spot_fotos WHERE cliente_id IS NOT NULL UNION SELECT DISTINCT cliente_id FROM spots WHERE cliente_id IS NOT NULL
+    UNION SELECT DISTINCT cliente_id FROM rutas_usuario")->fetchAll(PDO::FETCH_COLUMN);
+  foreach ($ids as $c) guardar_puntos($pdo, (int)$c);
   @file_put_contents($marca, $VERSION);
 }
 
@@ -439,6 +448,7 @@ function foto_publicada(PDO $pdo, int $foto, ?int $quien = null): void {
   $f = $q->fetch();
   if (!$f) return;
   $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada', revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([$foto]);
+  if ($f['cliente_id']) guardar_puntos($pdo, (int)$f['cliente_id']);
   if ($f['estado'] !== 'pendiente' || !$f['correo'] || $f['spot_estado'] !== 'publicado' || ($quien && (int)$f['cliente_id'] === $quien)) return;
   evento($pdo, (int)$f['cliente_id'], 'spot_foto_publicada', (string)$f['nombre']);
   enviar_correo((string)$f['correo'], 'Tu foto ya está publicada', "Hola:\n\nTu foto de «{$f['nombre']}» ya está publicada en Hora Dorada, con tu nombre:\n\n"
@@ -452,6 +462,86 @@ function tiempo_revision(PDO $pdo): string {
   sort($h);
   $p = (float)$h[(int)floor(count($h) * 0.8)]; // 8 de cada 10 se revisan en este tiempo o menos
   return $p <= 3 ? 'unas horas' : ($p <= 12 ? 'menos de 12 horas' : ($p <= 24 ? 'menos de un día' : ($p <= 48 ? 'menos de 48 horas' : 'unos días')));
+}
+
+// ---- Logros: niveles, insignias y puntos. Solo cuenta lo aprobado y publicado: lo pendiente no suma (así no se premia el relleno). ----
+const NIVELES = [[0, 'Explorador'], [10, 'Cazador de luz'], [30, 'Fotógrafo de campo'], [70, 'Cronista local'], [150, 'Referente'], [300, 'Maestro de la hora dorada']];
+// Lo que vale cada cosa y cómo se le pide a la persona («sube 2 spots más»).
+const PUNTOS = [
+  'spots' => [5, 'spot aprobado', 'spots aprobados', 'Propón un spot'],
+  'fotos' => [1, 'foto publicada', 'fotos publicadas', 'Sube fotos a un spot'],
+  'principales' => [3, 'foto elegida como ★ principal', 'fotos elegidas como ★ principal', 'Sube tu mejor toma: si la eligen principal, vale más'],
+  'rutas' => [10, 'ruta oficializada', 'rutas oficializadas', 'Arma una ruta y pide que la oficialicen'],
+  'visitas' => [1, 'visita por tu liga', 'visitas por tu liga', 'Comparte un spot o una ruta'],
+  'perfil' => [3, 'perfil completo', 'perfil completo', 'Pon tu foto y tu ciudad en tu perfil'],
+];
+// [clave, nombre, qué pide, contador, meta]
+const INSIGNIAS = [
+  ['primera-luz', 'Primera luz', 'Tu primera foto publicada', 'fotos', 1],
+  ['cazador-de-spots', 'Cazador de spots', '5 spots tuyos en el mapa', 'spots', 5],
+  ['ojo-de-portada', 'Ojo de portada', '3 fotos tuyas como ★ principal de un spot', 'principales', 3],
+  ['trotamundos', 'Trotamundos', 'Spots o fotos tuyas en 3 estados', 'estados', 3],
+  ['madrugador', 'Madrugador', '5 fotos en spots de amanecer o de mañana', 'madrugador', 5],
+  ['ruta-propia', 'Ruta propia', 'Una ruta tuya oficializada', 'rutas', 1],
+  ['guia-local', 'Guía local', '15 visitas que llegan por tu liga', 'visitas', 15],
+  ['embajador', 'Embajador', '50 visitas que llegan por tu liga', 'visitas', 50],
+];
+
+// Código corto de una persona para las ligas que comparte (/s/12/k3): solo sirve para contar las visitas que trae.
+function ref_de(int $id): string { return base_convert((string)$id, 10, 36); }
+function id_de_ref(string $r): int { return preg_match('/^[a-z0-9]{1,8}$/', $r) ? (int)base_convert($r, 36, 10) : 0; }
+
+function contadores(PDO $pdo, int $id): array {
+  $n = function (string $sql) use ($pdo, $id): int { $q = $pdo->prepare($sql); $q->execute(array_fill(0, substr_count($sql, '?'), $id)); return (int)$q->fetchColumn(); };
+  $fotos = "FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'";
+  $q = $pdo->prepare('SELECT datos FROM clientes WHERE id = ?');
+  $q->execute([$id]);
+  $d = json_decode((string)$q->fetchColumn(), true) ?: [];
+  return [
+    'spots' => $n("SELECT COUNT(*) FROM spots WHERE cliente_id = ? AND estado = 'publicado'"),
+    'fotos' => $n("SELECT COUNT(*) $fotos"),
+    'principales' => $n("SELECT COUNT(*) $fotos AND f.principal = 1"),
+    'rutas' => $n("SELECT COUNT(*) FROM rutas_usuario WHERE cliente_id = ? AND estado = 'oficial'") + $n("SELECT COUNT(*) FROM rutas_curadas WHERE cliente_id = ? AND estado = 'publicada'"),
+    'visitas' => $n('SELECT COUNT(*) FROM visitas_ref WHERE cliente_id = ?'),
+    'perfil' => !empty($d['avatar']) && !empty($d['ciudad']) ? 1 : 0,
+    'estados' => $n("SELECT COUNT(DISTINCT e) FROM (SELECT s.entidad AS e $fotos UNION SELECT entidad FROM spots WHERE cliente_id = ? AND estado = 'publicado') x WHERE e <> ''"),
+    'madrugador' => $n("SELECT COUNT(*) $fotos AND s.luz IN ('amanecer', 'manana')"),
+  ];
+}
+
+function nivel_de(int $puntos): array {
+  $i = 0;
+  foreach (NIVELES as $k => [$min]) if ($puntos >= $min) $i = $k;
+  return ['n' => $i + 1, 'nombre' => NIVELES[$i][1], 'desde' => NIVELES[$i][0], 'hasta' => NIVELES[$i + 1][0] ?? null, 'siguiente' => NIVELES[$i + 1][1] ?? null];
+}
+
+// Todo lo que el panel enseña: nivel, cuánto falta y cómo, e insignias con su avance.
+function logros(PDO $pdo, int $id): array {
+  $c = contadores($pdo, $id);
+  $puntos = 0;
+  foreach (PUNTOS as $k => [$v]) $puntos += $v * $c[$k];
+  $nivel = nivel_de($puntos);
+  $faltan = $nivel['hasta'] !== null ? $nivel['hasta'] - $puntos : 0;
+  // Formas concretas de llegar al siguiente nivel (la más corta primero).
+  $caminos = [];
+  if ($faltan > 0) foreach (['spots', 'principales', 'visitas', 'fotos', 'rutas', 'perfil'] as $k) {
+    [$v, $uno, $varios, $como] = PUNTOS[$k];
+    if ($k === 'perfil' && $c['perfil']) continue;
+    if ($k === 'perfil') { $caminos[] = ['texto' => "completar tu perfil (+$v)", 'clave' => $k, 'como' => $como]; continue; }
+    $cuantos = (int)ceil($faltan / $v);
+    $caminos[] = ['texto' => "$cuantos " . ($cuantos === 1 ? $uno : $varios) . ' más', 'clave' => $k, 'como' => $como];
+  }
+  $insignias = array_map(fn($x) => ['clave' => $x[0], 'nombre' => $x[1], 'pide' => $x[2], 'tienes' => min($c[$x[3]], $x[4]), 'meta' => $x[4], 'ganada' => $c[$x[3]] >= $x[4]], INSIGNIAS);
+  return ['puntos' => $puntos, 'nivel' => $nivel, 'faltan' => $faltan, 'caminos' => array_slice($caminos, 0, 4), 'insignias' => $insignias, 'contadores' => $c,
+    'valores' => array_map(fn($p) => $p[0], PUNTOS), 'niveles' => array_map(fn($n) => ['desde' => $n[0], 'nombre' => $n[1]], NIVELES)];
+}
+
+// Guarda los puntos (sirven para desempatar qué foto sale primero cuando nadie eligió la principal).
+function guardar_puntos(PDO $pdo, int $id): int {
+  if ($id <= 0) return 0;
+  $p = logros($pdo, $id)['puntos'];
+  $pdo->prepare('UPDATE clientes SET puntos = ? WHERE id = ?')->execute([$p, $id]);
+  return $p;
 }
 
 function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): void {
@@ -823,7 +913,8 @@ const SQL_FOTO_SPOT = 'SELECT f.id, f.spot_id, f.archivo, f.ancho, f.alto, f.est
   sp.anonimo AS spot_anonimo, sp.cliente_id AS spot_autor
   FROM spot_fotos f LEFT JOIN clientes c ON c.id = f.cliente_id LEFT JOIN spots sp ON sp.id = f.spot_id';
 // La principal va primero; las demás se agrupan por persona (en el orden en que llegó cada quien) y dentro, en el orden que cada quien eligió.
-const ORDEN_FOTOS_SPOT = ' ORDER BY f.principal DESC, (SELECT MIN(f2.id) FROM spot_fotos f2 WHERE f2.spot_id = f.spot_id AND f2.cliente_id <=> f.cliente_id AND f2.credito <=> f.credito), f.orden, f.id';
+// Si nadie eligió la principal, primero la de quien tiene más nivel (puntos).
+const ORDEN_FOTOS_SPOT = ' ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, (SELECT MIN(f2.id) FROM spot_fotos f2 WHERE f2.spot_id = f.spot_id AND f2.cliente_id <=> f.cliente_id AND f2.credito <=> f.credito), f.orden, f.id';
 const ANONIMO = 'Un miembro de la comunidad';
 
 // $real: el admin (y la propia persona) ven el nombre real aunque sea anónimo.
@@ -998,7 +1089,11 @@ function parada_de_ruta(PDO $pdo, string $ruta, string $clave): ?array {
 
 // Marca una foto como la principal de su spot (y desmarca las demás).
 function hacer_principal(PDO $pdo, int $spot, int $foto): void {
+  $antes = $pdo->prepare('SELECT DISTINCT cliente_id FROM spot_fotos WHERE spot_id = ? AND (principal = 1 OR id = ?) AND cliente_id IS NOT NULL');
+  $antes->execute([$spot, $foto]);
   $pdo->prepare('UPDATE spot_fotos SET principal = (id = ?) WHERE spot_id = ?')->execute([$foto, $spot]);
+  // Ser la ★ suma puntos: se recalculan los de quien la gana y quien la deja (fuera de la migración, donde se recalcula todo al final).
+  if (function_exists('guardar_puntos') && $pdo->query("SHOW COLUMNS FROM clientes LIKE 'puntos'")->fetch()) foreach ($antes->fetchAll(PDO::FETCH_COLUMN) as $c) guardar_puntos($pdo, (int)$c);
 }
 
 // Fotos de los spots de una ruta curada, para que el equipo elija la principal: clave de parada => [fotos], la principal primero.
@@ -1267,26 +1362,12 @@ function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array
 }
 
 // Insignias que se ganan aportando (se calculan, no se guardan). Los spots anónimos no cuentan en lo público.
+// Insignias que se ven en público (perfil y directorio): las ganadas del sistema de logros, más el nivel.
 function insignias(PDO $pdo, int $cliente): array {
-  $q = $pdo->prepare("SELECT entidad, COUNT(*) AS n FROM spots WHERE cliente_id = ? AND estado = 'publicado' AND anonimo = 0 GROUP BY entidad ORDER BY n DESC");
-  $q->execute([$cliente]);
-  $porEstado = $q->fetchAll();
-  $spots = array_sum(array_map(fn($e) => (int)$e['n'], $porEstado));
-  $q = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' AND NOT (s.anonimo = 1 AND s.cliente_id = f.cliente_id)");
-  $q->execute([$cliente]);
-  $fotos = (int)$q->fetchColumn();
-  $q = $pdo->prepare('SELECT COUNT(DISTINCT spot_id) FROM spot_datos WHERE cliente_id = ?');
-  $q->execute([$cliente]);
-  $datos = (int)$q->fetchColumn();
+  $l = logros($pdo, $cliente);
   $r = [];
-  if ($spots >= 25) $r[] = ['id' => 'cartografo', 'nombre' => 'Cartógrafo', 'detalle' => '25 spots o más'];
-  elseif ($spots >= 10) $r[] = ['id' => 'explorador', 'nombre' => 'Explorador', 'detalle' => '10 spots o más'];
-  elseif ($spots >= 1) $r[] = ['id' => 'pionero', 'nombre' => 'Pionero', 'detalle' => 'Compartió su primer spot'];
-  foreach ($porEstado as $e) if ((int)$e['n'] >= 3 && $e['entidad']) $r[] = ['id' => 'local', 'nombre' => 'Guía de ' . $e['entidad'], 'detalle' => "{$e['n']} spots en {$e['entidad']}"];
-  if ($fotos >= 30) $r[] = ['id' => 'ojo', 'nombre' => 'Ojo de oro', 'detalle' => '30 fotos aprobadas o más'];
-  elseif ($fotos >= 10) $r[] = ['id' => 'lente', 'nombre' => 'Buen lente', 'detalle' => '10 fotos aprobadas o más'];
-  if ($datos >= 10) $r[] = ['id' => 'informante', 'nombre' => 'Informante', 'detalle' => 'Actualizó datos de 10 spots o más'];
-  return array_slice($r, 0, 5);
+  foreach ($l['insignias'] as $x) if ($x['ganada']) $r[] = ['id' => $x['clave'], 'nombre' => $x['nombre'], 'detalle' => str_replace(['Tu primera', ' tuyos', ' tuyas', ' tuya', 'por tu liga'], ['Primera', '', '', '', 'por su liga'], $x['pide'])];
+  return $r;
 }
 
 // Valida los campos de un spot que manda un miembro o el admin. Devuelve [datos, error].
@@ -1408,7 +1489,7 @@ function guardar_imagen(array $f, string $carpeta, int $max, ?float $razon = nul
 }
 // Spots favoritos de alguien, en el orden en que los eligió.
 function favoritos_de(PDO $pdo, int $cliente): array {
-  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada
+  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id LIMIT 1) AS portada
     FROM spot_marcas m JOIN spots s ON s.id = m.spot_id WHERE m.cliente_id = ? AND m.tipo = 'favorito' AND s.estado = 'publicado' ORDER BY m.creado LIMIT " . MAX_FAVORITOS);
   $q->execute([$cliente]);
   return array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)$s['portada'])], $q->fetchAll());

@@ -7,7 +7,7 @@ import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type Sp
 
 type SpotMini = Spot & { mini?: string };
 type Perfil = {
-  nombre: string; bio: string; slug: string; ligas: Liga[]; insignias: Insignia[]; pagina: string; desde: string; vacio: boolean;
+  nombre: string; bio: string; slug: string; ligas: Liga[]; insignias: Insignia[]; nivel?: { n: number; nombre: string }; pagina: string; desde: string; vacio: boolean;
   avatar: string; portada: string; sesiones: string[]; ciudad?: string; entidad?: string; disponible?: boolean; favoritos: SpotMini[];
   spots: SpotMini[]; fotos: (SpotFoto & { spot: string; slug: string })[];
 };
@@ -74,6 +74,7 @@ export default function PerfilComunidad() {
             <div className="fx-pp-nombre">
               <p className="fx-eyebrow">{[[p.ciudad, p.entidad].filter(Boolean).join(", "), `En la comunidad desde ${meses[+mes - 1]} ${anio}`].filter(Boolean).join(" · ")}</p>
               <h1 className="fx-display fx-display-sm">{p.nombre}</h1>
+              {p.nivel && p.nivel.n > 1 && <p><span className="fx-nivel-chip" title="Nivel en la comunidad: sube con spots, fotos, rutas y visitas que trae">Nivel {p.nivel.n} · {p.nivel.nombre}</span></p>}
               {sesiones.length > 0 && <p className="fx-pp-hace"><span>{p.disponible ? "● Disponible para sesiones" : "Hace sesiones"}</span> {sesiones.map(corto).join(" · ")}</p>}
             </div>
           </div>

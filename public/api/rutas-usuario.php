@@ -18,7 +18,7 @@ const MAX_PARADAS = 12;
 $spots_de = function (array $paradas, int $yo) use ($pdo): array {
   $ids = array_values(array_filter(array_map(fn($p) => (int)($p['id'] ?? 0), $paradas)));
   if (!$ids) return [];
-  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, f.orden, f.id LIMIT 1) AS portada
+  $q = $pdo->prepare("SELECT s.*, (SELECT CONCAT_WS('|', f.archivo, f.encuadre) FROM spot_fotos f WHERE f.spot_id = s.id AND f.estado = 'publicada' ORDER BY f.principal DESC, (SELECT COALESCE(MAX(cp.puntos), 0) FROM clientes cp WHERE cp.id = f.cliente_id) DESC, f.orden, f.id LIMIT 1) AS portada
     FROM spots s WHERE s.id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")");
   $q->execute($ids);
   $por = [];
