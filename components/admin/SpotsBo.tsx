@@ -16,7 +16,7 @@ const api = (ruta: string, init?: RequestInit) => fetch(`/api/admin/${ruta}`, { 
 const post = (body: unknown) => api("spots.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 type FotoSpotBo = SpotFoto & { clienteId?: number | null; credito?: string };
-type SpotBo = Spot & { correo: string; google: string; clienteId?: number | null; fotos: FotoSpotBo[] };
+type SpotBo = Spot & { correo: string; google: string; pinAprox?: boolean; clienteId?: number | null; fotos: FotoSpotBo[] };
 type FotoBo = SpotFoto & { spot: string };
 type Correccion = { id: number; spotId: number; nombre: string | null; lat: number | null; lng: number | null; google: string; nota: string; autor: string; creado: string };
 type Datos = { spots: SpotBo[]; fotos: FotoBo[]; correcciones?: Correccion[] };
@@ -89,7 +89,7 @@ export default function SpotsBo({ yo }: { yo: Yo }) {
         {esAdmin && <button className={vista === "importar" ? "is-on" : ""} onClick={() => setVista("importar")}>Importar lista de Google</button>}
       </div>
       {vista === "nuevo" && <NuevoSpot alTerminar={(j, id) => { setD(j); setVista("todos"); setAbierto(id); }} />}
-      {vista === "importar" && esAdmin && <Importar alTerminar={(j) => { setD(j); setVista("todos"); }} />}
+      {vista === "importar" && esAdmin && <Importar existentes={d?.spots ?? []} alTerminar={(j) => { setD(j); setVista("todos"); }} />}
       {vista === "revisar" && (
         <>
           <LigasPorVerificar />
@@ -266,6 +266,12 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
           {ligaMsg && <p className="sl-muted" role="status">{ligaMsg}</p>}
           <Mapa pin={pin} onPin={(lat, lng) => setPin([lat, lng])} alto={300} ajustar={false} />
           <p className="sl-muted">{pin ? `${pin[0].toFixed(5)}, ${pin[1].toFixed(5)} · arrastra el pin para corregir` : "Sin ubicación: toca el mapa para ponerla"}</p>
+          {s.pinAprox && (
+            <div className="bo-pedido bo-pin-aprox">
+              <b>Pin por confirmar.</b> Salió de la liga de Google, que solo trae una ubicación aproximada (puede estar a kilómetros). Muévelo al lugar exacto y guarda, o confírmalo si ya está bien.
+              <div className="bo-acciones"><button type="button" className="sl-btn sl-btn-ghost" onClick={() => accion({ accion: "editar", id: s.id, ...f, google: /^https?:\/\//.test(google.trim()) ? google.trim() : "", lat: pin?.[0] ?? null, lng: pin?.[1] ?? null, pinOk: 1 })}>El pin está bien</button></div>
+            </div>
+          )}
           {s.estado === "publicado" && (
             <p className="sl-muted bo-url-spot">Dirección: <code>/fotografos/spots/{s.slug}/</code>{" "}
               <button type="button" className="bo-link" onClick={() => confirm(`¿Cambiar la dirección al nombre «${s.nombre}»? La vieja seguirá funcionando (redirige) y las rutas que lo usan se actualizan. Si cambiaste el nombre, guárdalo primero.`) && accion({ accion: "url_nombre", id: s.id })}>cambiarla al nombre</button></p>
@@ -356,7 +362,7 @@ function NuevoSpot({ alTerminar }: { alTerminar: (d: Datos, id: number) => void 
 }
 
 // ---- Importar la lista exportada de Google Takeout (CSV) ----
-type Fila = { nombre: string; nota: string; google: string; lat: number | null; lng: number | null; ciudad: string; entidad: string; incluir: boolean; motivo: string };
+type Fila = { nombre: string; nota: string; google: string; lat: number | null; lng: number | null; ciudad: string; entidad: string; incluir: boolean; motivo: string; ya: string; aprox: boolean };
 
 function leerCsv(texto: string): string[][] {
   const filas: string[][] = []; let fila: string[] = []; let campo = ""; let comillas = false;
@@ -380,7 +386,16 @@ function entidadDe(estado: string): string {
   return entidades.find((x) => e.startsWith(sinAcentos(x))) ?? "";
 }
 
-function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
+// ¿Ya está en el mapa? Igual que el servidor (misma liga o a menos de ~30 m) y, además, mismo nombre a menos de 10 km
+// (por si alguien ya movió el pin o cambió la liga). Así la vista previa dice qué es nuevo antes de importar.
+function yaEsta(f: { nombre: string; google: string; lat: number | null; lng: number | null }, xs: SpotBo[]): SpotBo | undefined {
+  const n = sinAcentos(f.nombre).replace(/[^a-z0-9]+/g, " ").trim();
+  return xs.find((x) => (f.google && x.google === f.google)
+    || (f.lat !== null && x.lat !== null && Math.abs(x.lat - f.lat) < 0.0003 && Math.abs((x.lng ?? 0) - f.lng!) < 0.0003)
+    || (f.lat !== null && x.lat !== null && sinAcentos(x.nombre).replace(/[^a-z0-9]+/g, " ").trim() === n && km({ lat: f.lat, lng: f.lng! }, { lat: x.lat, lng: x.lng! }) < 10));
+}
+
+function Importar({ alTerminar, existentes }: { alTerminar: (d: Datos) => void; existentes: SpotBo[] }) {
   const [filas, setFilas] = useState<Fila[]>([]);
   const [progreso, setProgreso] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -395,7 +410,10 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
       const google = (r[iU] ?? "").trim();
       const c = coordsDeLiga(google);
       const mx = c ? enMexico(c[0], c[1]) : false;
-      return { nombre: r[iT].trim(), nota: (r[iN] ?? "").trim(), google, lat: c?.[0] ?? null, lng: c?.[1] ?? null, ciudad: "", entidad: "", incluir: mx, motivo: !c ? "Sin ubicación" : mx ? "" : "Fuera de México" };
+      const base = { nombre: r[iT].trim(), google, lat: c?.[0] ?? null, lng: c?.[1] ?? null };
+      const ya = mx ? yaEsta(base, existentes) : undefined;
+      return { ...base, nota: (r[iN] ?? "").trim(), ciudad: "", entidad: "", incluir: mx && !ya, ya: ya ? ya.nombre : "",
+        aprox: /!1s0x/i.test(google) && !/!3d|@-?\d/.test(google), motivo: !c ? "Sin ubicación" : !mx ? "Fuera de México" : "" };
     }));
   };
 
@@ -434,6 +452,7 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
     else alert("No se pudo importar. Lo que alcanzó a entrar ya quedó guardado.");
   };
   const n = filas.filter((f) => f.incluir).length;
+  const nuevos = filas.filter((f) => !f.ya && !f.motivo).length, yaN = filas.filter((f) => f.ya).length, fuera = filas.filter((f) => f.motivo).length;
 
   return (
     <div className="sl-card bo-importar">
@@ -446,6 +465,7 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
             <button className="sl-btn sl-btn-primary" onClick={importar} disabled={enviando || !n}>Importar {n} spots</button>
             <span className="sl-muted">{progreso}</span>
           </div>
+          <p className="bo-import-resumen"><b>{nuevos} nuevos</b> · {yaN} ya están en el mapa · {fuera} sin ubicación o fuera de México. {filas.some((f) => f.aprox && f.incluir) && "Los marcados «pin aproximado» entran como «pin por confirmar»: revísalos en el editor o los corrige la comunidad."}</p>
           <table className="bo-tabla">
             <thead><tr><th></th><th>Lugar</th><th>Ubicación</th><th>Ciudad / estado</th><th>Nota</th></tr></thead>
             <tbody>
@@ -453,7 +473,9 @@ function Importar({ alTerminar }: { alTerminar: (d: Datos) => void }) {
                 <tr key={i} className={f.incluir ? "" : "bo-apagada"}>
                   <td><input type="checkbox" checked={f.incluir} onChange={(e) => setFilas(filas.map((x, k) => (k === i ? { ...x, incluir: e.target.checked } : x)))} /></td>
                   <td><a href={f.google} target="_blank">{f.nombre}</a></td>
-                  <td>{f.lat !== null ? `${f.lat.toFixed(4)}, ${f.lng!.toFixed(4)}` : "—"} {f.motivo && <em className="sl-muted">{f.motivo}</em>}</td>
+                  <td>{f.lat !== null ? `${f.lat.toFixed(4)}, ${f.lng!.toFixed(4)}` : "—"} {f.motivo && <em className="sl-muted">{f.motivo}</em>}
+                    {f.ya ? <em className="bo-badge">Ya está: «{f.ya}»</em> : !f.motivo && <em className="bo-badge is-nuevo">Nuevo</em>}
+                    {f.aprox && !f.ya && !f.motivo && <em className="sl-muted"> · pin aproximado</em>}</td>
                   <td>{[f.ciudad, f.entidad].filter(Boolean).join(", ")}</td>
                   <td>{f.nota}</td>
                 </tr>

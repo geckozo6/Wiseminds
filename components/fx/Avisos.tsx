@@ -64,3 +64,53 @@ export function Novedades({ soloNuevos = false, alVerTodo }: { soloNuevos?: bool
     </section>
   );
 }
+
+// Campana dentro de «Mi nivel»: las novedades se despliegan ahí mismo (no ocupan lugar en la página).
+// Se abre sola si llegas desde la campanita del encabezado (#novedades). Al abrirla se marcan como vistas.
+export function CampanaNovedades() {
+  const [avisos, setAvisos] = useState<Aviso[] | null>(null);
+  const [nuevos, setNuevos] = useState(0);
+  const [abierta, setAbierta] = useState(false);
+  const marcar = () => fetch("/api/avisos.php", { method: "POST", credentials: "same-origin" }).then(() => { setNuevos(0); dispatchEvent(new Event(EVENTO)); }).catch(() => {});
+  useEffect(() => {
+    pedir().then((j) => {
+      if (!j?.ok) return;
+      setAvisos(j.avisos); setNuevos(j.nuevos);
+      if (location.hash === "#novedades") { setAbierta(true); if (j.nuevos > 0) marcar(); }
+    });
+    const ir = () => { setAbierta(true); marcar(); };
+    addEventListener(IR_NOVEDADES, ir);
+    return () => removeEventListener(IR_NOVEDADES, ir);
+  }, []);
+  useEffect(() => {
+    if (!abierta) return;
+    const cerrar = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest(".fx-campana-nivel")) setAbierta(false);
+    };
+    addEventListener("click", cerrar); addEventListener("keydown", cerrar);
+    return () => { removeEventListener("click", cerrar); removeEventListener("keydown", cerrar); };
+  }, [abierta]);
+  if (!avisos?.length) return null;
+  const abrir = () => { setAbierta(!abierta); if (!abierta && nuevos > 0) marcar(); };
+  return (
+    <div className="fx-campana-nivel">
+      <button type="button" aria-expanded={abierta} aria-label={nuevos ? `${nuevos} novedades nuevas` : "Novedades"} onClick={abrir}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" /></svg>
+        {nuevos > 0 && <span>{nuevos > 9 ? "9+" : nuevos}</span>}
+      </button>
+      {abierta && (
+        <div className="fx-campana-pop" role="dialog" aria-label="Novedades">
+          <p className="fx-campana-tit">Novedades</p>
+          <ul>
+            {avisos.slice(0, 12).map((a) => (
+              <li key={a.id} className={a.nuevo ? "is-nuevo" : ""}>
+                {a.liga ? <Link href={a.liga}>{a.texto}</Link> : <span>{a.texto}</span>}
+                <small>{cuando(a.creado)}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

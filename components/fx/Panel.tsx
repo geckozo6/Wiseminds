@@ -137,7 +137,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
-      {tab === "nivel" && <><MiNivel /><Novedades /></>}
+      {tab === "nivel" && <MiNivel />}
       {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} venta={yo.perfil.venta === "si"} ir={setTab} />}

@@ -419,3 +419,6 @@ h3 > .bo-badge:first-child { margin: 0 6px 0 0; }
 .bo-correccion p { margin: 0; }
 @media (max-width: 800px) { .bo-correccion { grid-template-columns: 1fr; } }
 .bo-url-spot code { font-size: 12px; background: #eef2f1; padding: 1px 5px; border-radius: 4px; }
+.bo-badge.is-nuevo { background: #15803d; }
+.bo-import-resumen { margin: 8px 0 12px; }
+.bo-pin-aprox { margin-top: 10px; }

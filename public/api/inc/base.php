@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '32';
+  $VERSION = '33';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -447,6 +447,11 @@ function migrar(PDO $pdo): void {
     KEY (estado), KEY (spot_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("CREATE TABLE IF NOT EXISTS spot_slugs (slug VARCHAR(120) NOT NULL PRIMARY KEY, spot_id INT UNSIGNED NOT NULL, creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)
     ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v33: pin por confirmar. Los spots importados de Google cuya ubicación salió de la celda S2 de la liga (aproximada,
+  // a veces a kilómetros) quedan marcados hasta que alguien del equipo mueve o confirma el pin, o se aplica una corrección.
+  try { $pdo->exec('ALTER TABLE spots ADD COLUMN pin_aprox TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable) {}
+  $pdo->exec("UPDATE spots s SET s.pin_aprox = 1 WHERE s.google REGEXP '!1s0x' AND s.google NOT LIKE '%!3d%' AND s.google NOT LIKE '%@%'
+    AND NOT EXISTS (SELECT 1 FROM spot_correcciones k WHERE k.spot_id = s.id AND k.estado = 'aplicada' AND k.lat IS NOT NULL)");
   @file_put_contents($marca, $VERSION);
 }
 
@@ -1110,6 +1115,7 @@ function autor_de(array $f, bool $real = false): array {
 function spot_publico(array $s): array {
   return [
     'id' => (int)$s['id'], 'slug' => $s['slug'], 'nombre' => $s['nombre'], 'estado' => $s['estado'],
+    'pinAprox' => !empty($s['pin_aprox']),
     'lat' => $s['lat'] !== null ? (float)$s['lat'] : null, 'lng' => $s['lng'] !== null ? (float)$s['lng'] : null,
     'ciudad' => (string)$s['ciudad'], 'entidad' => (string)$s['entidad'], 'categoria' => (string)$s['categoria'],
     'luz' => (string)$s['luz'], 'acceso' => (string)$s['acceso'], 'costo' => (string)$s['costo'], 'descripcion' => (string)$s['descripcion'],
@@ -1471,6 +1477,9 @@ const DATOS_SPOT = [
 ];
 
 // Lo que le falta a un spot para estar completo (los mismos mínimos que pide el alta): foto, tips de 40+ caracteres y acceso.
+// La ubicación de una liga de Google es aproximada si solo trae la celda S2 (!1s0x…), sin coordenadas exactas.
+function pin_aprox_de(?string $g): int { return $g && preg_match('/!1s0x/i', $g) && !preg_match('/!3d|@-?\d/', $g) ? 1 : 0; }
+
 function faltan_spot(array $s, int $fotos): array {
   $f = [];
   if ($fotos < 1) $f[] = 'foto';

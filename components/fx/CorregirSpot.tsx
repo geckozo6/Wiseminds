@@ -13,7 +13,7 @@ type Mia = { nombre: string | null; lat: string | null; lng: string | null; goog
 const ERR: Record<string, string> = { nada: "Cambia el nombre, la liga o mueve el pin.", nombre: "El nombre es muy corto.", fuera: errSpot.fuera ?? "Esa ubicación no está en México.",
   sesion: "Entra a tu cuenta para proponer.", limite: "Demasiados intentos; prueba más tarde." };
 
-export default function CorregirSpot({ s }: { s: { id: number; slug: string; nombre: string; lat: number | null; lng: number | null } }) {
+export default function CorregirSpot({ s }: { s: { id: number; slug: string; nombre: string; lat: number | null; lng: number | null; pinAprox?: boolean } }) {
   const [info, setInfo] = useState<{ sesion: boolean; equipo: boolean; mia: Mia } | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState(s.nombre);
@@ -26,6 +26,8 @@ export default function CorregirSpot({ s }: { s: { id: number; slug: string; nom
     fetch(`/api/spot-correccion.php?spot=${s.id}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => {
       if (!j?.ok) return;
       setInfo(j);
+      // Desde «Spots por completar» (pin por confirmar) llega con #corregir: se abre el formulario.
+      if (location.hash === "#corregir" && j.sesion && !j.equipo) { setAbierto(true); setTimeout(() => document.getElementById("corregir")?.scrollIntoView({ block: "center" }), 300); }
       if (j.mia) { if (j.mia.nombre) setNombre(j.mia.nombre); if (j.mia.lat) setPin([+j.mia.lat, +j.mia.lng]); setLiga(j.mia.google ?? ""); setNota(j.mia.nota ?? ""); }
     }).catch(() => {});
   }, [s.id]);
@@ -54,8 +56,8 @@ export default function CorregirSpot({ s }: { s: { id: number; slug: string; nom
   };
 
   if (!abierto) return (
-    <p className="fx-corregir fx-small">
-      {listo || info.mia ? <>Tu corrección está en revisión. </> : <>¿El nombre o la ubicación están mal? </>}
+    <p className="fx-corregir fx-small" id="corregir">
+      {listo || info.mia ? <>Tu corrección está en revisión. </> : s.pinAprox ? <><b>El pin de este lugar es aproximado.</b> ¿Sabes dónde está exactamente? </> : <>¿El nombre o la ubicación están mal? </>}
       {info.sesion
         ? <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>{listo || info.mia ? "Cambiarla" : "Propón la corrección"}</button>
         : <><Link href="/fotografos/cuenta/">Entra</Link> para proponer la corrección.</>}

@@ -21,7 +21,7 @@ $lista = function () use ($pdo): array {
   $pend = $pdo->query(SQL_FOTO_SPOT . " WHERE f.estado = 'pendiente' AND sp.estado = 'publicado' ORDER BY f.id")->fetchAll();
   $nombres = array_column($spots, 'nombre', 'id');
   return [
-    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s, true), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'motivo' => (string)$s['motivo'],
+    'spots' => array_map(fn($s) => spot_publico($s) + ['autor' => autor_de(['credito' => null] + $s, true), 'correo' => (string)$s['correo'], 'google' => (string)$s['google'], 'pinAprox' => !empty($s['pin_aprox']), 'motivo' => (string)$s['motivo'],
       'borrarPedido' => $s['borrar_pedido'], 'borrarMotivo' => (string)$s['borrar_motivo'], 'reportes' => (int)$s['reportes'],
       'clienteId' => $s['cliente_id'] ? (int)$s['cliente_id'] : null, 'fotos' => $porSpot[(int)$s['id']] ?? []], $spots),
     'fotos' => array_map(fn($f) => foto_spot($f, true) + ['spot' => $nombres[$f['spot_id']] ?? ''], $pend),
@@ -114,8 +114,11 @@ if ($accion === 'editar') {
   if ($err) responder(400, ['ok' => false, 'error' => $err]);
   // La liga de Google solo se toca si llega (el editor la manda siempre; otras llamadas no la conocen).
   $g = array_key_exists('google', $d) ? (preg_match('#^https?://#', $x = mb_substr(trim((string)$d['google']), 0, 500)) ? $x : null) : $s['google'];
-  $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=?, google=? WHERE id=?')
-    ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g, $s['id']]);
+  // Mover el pin (o marcar «el pin está bien») lo confirma: deja de salir en «pin por confirmar».
+  $movio = $n['lat'] !== null && (abs((float)$n['lat'] - (float)$s['lat']) > 0.00001 || abs((float)$n['lng'] - (float)$s['lng']) > 0.00001);
+  $pin = !empty($d['pinOk']) || $movio ? 0 : (int)($s['pin_aprox'] ?? 0);
+  $pdo->prepare('UPDATE spots SET nombre=?, lat=?, lng=?, ciudad=?, entidad=?, categoria=?, luz=?, acceso=?, costo=?, descripcion=?, google=?, pin_aprox=? WHERE id=?')
+    ->execute([$n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g, $pin, $s['id']]);
   registrar_accion($pdo, $yo, 'Spot: editó', "«{$n['nombre']}»");
 } elseif ($accion === 'url_nombre') {
   // Botón puntual: la dirección del spot pasa a la de su nombre; la vieja redirige (no se pierden links ni Google).
@@ -132,8 +135,8 @@ if ($accion === 'editar') {
   $url = url_base() . "/fotografos/spots/{$s['slug']}/";
   $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300);
   if (!empty($d['aplicar'])) {
-    $pdo->prepare('UPDATE spots SET nombre = COALESCE(?, nombre), lat = COALESCE(?, lat), lng = COALESCE(?, lng), google = COALESCE(?, google) WHERE id = ?')
-      ->execute([$k['nombre'] ?: null, $k['lat'], $k['lng'], $k['google'] ?: null, $s['id']]);
+    $pdo->prepare('UPDATE spots SET nombre = COALESCE(?, nombre), lat = COALESCE(?, lat), lng = COALESCE(?, lng), google = COALESCE(?, google), pin_aprox = IF(? IS NULL, pin_aprox, 0) WHERE id = ?')
+      ->execute([$k['nombre'] ?: null, $k['lat'], $k['lng'], $k['google'] ?: null, $k['lat'], $s['id']]);
     $pdo->prepare("UPDATE spot_correcciones SET estado = 'aplicada', revisado = NOW() WHERE id = ?")->execute([$k['id']]);
     avisar($pdo, (int)$k['cliente_id'], "Aplicamos tu corrección a «{$s['nombre']}». ¡Gracias!", "/fotografos/spots/{$s['slug']}/");
     if ($k['correo']) enviar_correo((string)$k['correo'], "Aplicamos tu corrección a «{$s['nombre']}»", "Hola:\n\nYa quedó tu corrección al spot «{$s['nombre']}»:\n\n$url\n\nGracias por ayudar a que el mapa esté bien.\n\nHora Dorada", 'contacto@wiseminds.mx');
@@ -244,7 +247,7 @@ if ($accion === 'editar') {
   $soloAdmin();
   // Filas ya revisadas en el navegador: {nombre, nota, lat, lng, ciudad, entidad, google}. Se publican directo (las curó el admin).
   $filas = array_slice(is_array($d['filas'] ?? null) ? $d['filas'] : [], 0, 500);
-  $ins = $pdo->prepare("INSERT INTO spots (slug, nombre, lat, lng, ciudad, entidad, descripcion, google, estado) VALUES (?,?,?,?,?,?,?,?,?)");
+  $ins = $pdo->prepare("INSERT INTO spots (slug, nombre, lat, lng, ciudad, entidad, descripcion, google, estado, pin_aprox) VALUES (?,?,?,?,?,?,?,?,?,?)");
   $ya = $pdo->prepare('SELECT COUNT(*) FROM spots WHERE google = ? OR (ABS(lat - ?) < 0.0003 AND ABS(lng - ?) < 0.0003)');
   $hechos = 0; $repetidos = 0;
   foreach ($filas as $f) {
@@ -255,7 +258,7 @@ if ($accion === 'editar') {
     $g = mb_substr(trim((string)($f['google'] ?? '')), 0, 500);
     $ya->execute([$g ?: '-', $n['lat'] ?? 999, $n['lng'] ?? 999]);
     if ((int)$ya->fetchColumn() > 0) { $repetidos++; continue; }
-    $ins->execute([slug_libre($pdo, $n['nombre']), $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['descripcion'], $g ?: null, $n['lat'] === null ? 'pendiente' : 'publicado']);
+    $ins->execute([slug_libre($pdo, $n['nombre']), $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['descripcion'], $g ?: null, $n['lat'] === null ? 'pendiente' : 'publicado', pin_aprox_de($g)]);
     $hechos++;
   }
   responder(200, ['ok' => true, 'importados' => $hechos, 'repetidos' => $repetidos] + $lista());

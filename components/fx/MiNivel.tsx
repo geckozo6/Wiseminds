@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Compartir from "./Compartir";
+import { CampanaNovedades } from "./Avisos";
 
 type Insignia = { clave: string; nombre: string; pide: string; tienes: number; meta: number; ganada: boolean };
 type Logros = {
@@ -20,15 +21,22 @@ type Logros = {
 
 const num = (n: number) => n.toLocaleString("es-MX");
 const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const C = "/fotografos/spots/completar/?f=";
 const ACCION: Record<string, { txt: string; href: string }> = {
   spots: { txt: "Proponer un spot", href: "/fotografos/cuenta/?tab=spots&nuevo=1" },
-  fotos: { txt: "Ver spots", href: "/fotografos/spots/" },
-  principales: { txt: "Ver spots", href: "/fotografos/spots/" },
+  fotos: { txt: "Spots sin foto", href: C + "foto" },
+  principales: { txt: "Spots sin foto ★ principal", href: C + "principal" },
   rutas: { txt: "Armar una ruta", href: "/fotografos/rutas/armar/" },
-  visitas: { txt: "Ver spots", href: "/fotografos/spots/" },
+  visitas: { txt: "Compartir tus rutas", href: "/fotografos/cuenta/?tab=rutas" },
   perfil: { txt: "Completar perfil", href: "/fotografos/cuenta/?tab=miperfil" },
-  datos: { txt: "Ver spots", href: "/fotografos/spots/" },
-  completados: { txt: "Ver spots", href: "/fotografos/spots/" },
+  datos: { txt: "Spots donde nadie ha contado", href: C + "contar" },
+  completados: { txt: "Spots sin tips", href: C + "descripcion" },
+};
+// Cada insignia lleva justo a donde puedes ganarla (o seguir sumando).
+const IR: Record<string, string> = {
+  "primera-luz": C + "foto", "cazador-de-spots": "/fotografos/cuenta/?tab=spots&nuevo=1", "ojo-de-portada": C + "principal",
+  trotamundos: C + "lejos", madrugador: C + "manana", "ruta-propia": "/fotografos/rutas/armar/", "guia-local": "/fotografos/cuenta/?tab=rutas",
+  embajador: "/fotografos/cuenta/?tab=rutas", informante: C + "estuve", "primero-en-contar": C + "contar", "completa-spots": C + "descripcion",
 };
 
 // Anillo de avance hacia el siguiente nivel.
@@ -50,6 +58,7 @@ function Medalla({ i, casi }: { i: Insignia; casi: boolean }) {
   const r = 26, c = 2 * Math.PI * r, av = i.ganada ? 1 : i.tienes / i.meta;
   return (
     <li className={`fx-mn-medalla${i.ganada ? " is-ganada" : ""}${casi ? " is-casi" : ""}`}>
+      <Link href={IR[i.clave] ?? "/fotografos/spots/completar/"} aria-label={`${i.nombre}: ${i.ganada ? "ganada" : `llevas ${i.tienes} de ${i.meta}`}. Ir a sumar`}>
       <span className="fx-mn-medalla-disco">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r={r} className="fx-mn-m-fondo" />
@@ -59,7 +68,9 @@ function Medalla({ i, casi }: { i: Insignia; casi: boolean }) {
       </span>
       <b className="fx-mn-medalla-n">{i.nombre}</b>
       <span className="fx-muted fx-small">{i.pide}</span>
-      {casi && <span className="fx-mn-casi">{i.tienes / i.meta >= 0.5 ? "¡Ya casi!" : "La siguiente:"} te falta{i.meta - i.tienes === 1 ? "" : "n"} {i.meta - i.tienes}</span>}
+      {!i.ganada && !casi && <span className="fx-mn-ir">Ir a sumar →</span>}
+      {casi && <span className="fx-mn-casi">{i.tienes / i.meta >= 0.5 ? "¡Ya casi!" : "La siguiente:"} te falta{i.meta - i.tienes === 1 ? "" : "n"} {i.meta - i.tienes} →</span>}
+      </Link>
     </li>
   );
 }
@@ -93,6 +104,7 @@ export default function MiNivel() {
     <section className="fx-mn" aria-label="Tu nivel">
       <div className="fx-mn-hero">
         {yo?.fotos[0] && <img src={yo.fotos[0]} alt="" className="fx-mn-hero-fondo" />}
+        <CampanaNovedades />
         <div className="fx-mn-hero-in">
           <Anillo avance={avance}>
             {yo?.avatar ? <img src={yo.avatar} alt="" /> : <span className="fx-mn-num">{nivel.n}</span>}
@@ -130,8 +142,8 @@ export default function MiNivel() {
       </div>
 
       {nivel.siguiente && l.caminos.length > 0 && (
-        <div className="fx-mn-bloque">
-          <h3 className="fx-h4">Para llegar a <em>{nivel.siguiente}</em></h3>
+        <details className="fx-mn-bloque fx-mn-acordeon">
+          <summary><span>Para llegar a <em>{nivel.siguiente}</em></span><small>{num(l.faltan)} puntos · {l.caminos.length} formas{l.sugerencias?.length ? ` · ${Math.min(6, l.sugerencias.length)} spots para hoy` : ""}</small></summary>
           <ul className="fx-mn-caminos">
             {l.caminos.map((c) => (
               <li key={c.clave}>
@@ -161,7 +173,7 @@ export default function MiNivel() {
               </ul>
             </>
           )}
-        </div>
+        </details>
       )}
 
       <div className="fx-mn-bloque">

@@ -2,7 +2,7 @@
 export type Spot = {
   id: number; slug: string; nombre: string; estado: string; lat: number | null; lng: number | null;
   ciudad: string; entidad: string; categoria: string; luz: string; acceso: string; costo: string; descripcion: string;
-  mini?: string; fotos?: number | SpotFoto[]; autor?: Autor; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number;
+  mini?: string; fotos?: number | SpotFoto[]; autor?: Autor; motivo?: string; borrarPedido?: boolean | string | null; borrarMotivo?: string; anonimo?: boolean; destacado?: boolean; reportes?: number; pinAprox?: boolean;
   fui?: number; quiero?: number; vistas?: number; creado?: string; encuadre?: string | null;
 };
 export type Semana = { id: number; criterio: string; texto: string };
