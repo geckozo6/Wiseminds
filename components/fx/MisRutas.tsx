@@ -27,12 +27,12 @@ export default function MisRutas() {
     <section className="fx-mr">
       <div className="fx-mr-cabeza">
         <p className="fx-muted">Arma rutas con spots del mapa y compártelas con su link. Si una queda buena, pide que sea oficial y sale en las rutas de Hora Dorada.</p>
-        <Link href="/fotografos/rutas/armar/" className="fx-btn fx-btn-light">+ Arma una ruta</Link>
+        <Link href="/rutas/armar/" className="fx-btn fx-btn-light">+ Arma una ruta</Link>
       </div>
       {borrador && (
-        <p className="fx-ar-aviso">Tienes una ruta a medias{borrador.titulo ? ` («${borrador.titulo}»)` : ""} con {borrador.n} {borrador.n === 1 ? "parada" : "paradas"}. <Link href={`/fotografos/rutas/armar/${borrador.clave}`}>Retomarla →</Link></p>
+        <p className="fx-ar-aviso">Tienes una ruta a medias{borrador.titulo ? ` («${borrador.titulo}»)` : ""} con {borrador.n} {borrador.n === 1 ? "parada" : "paradas"}. <Link href={`/rutas/armar/${borrador.clave}`}>Retomarla →</Link></p>
       )}
-      {rutas === null ? <p className="fx-muted">Cargando…</p> : !rutas.length ? <p className="fx-muted">Todavía no armas ninguna ruta. Puedes empezar de cero o remezclar una de las <Link href="/fotografos/rutas/">rutas de Hora Dorada</Link>.</p> : (
+      {rutas === null ? <p className="fx-muted">Cargando…</p> : !rutas.length ? <p className="fx-muted">Todavía no armas ninguna ruta. Puedes empezar de cero o remezclar una de las <Link href="/rutas/">rutas de Hora Dorada</Link>.</p> : (
         <ul className="fx-mr-lista">
           {rutas.map((r) => (
             <li key={r.codigo}>
@@ -40,10 +40,10 @@ export default function MisRutas() {
                 <Link href={urlRutaU(r.codigo)}><b>{r.titulo}</b></Link>
                 <small className="fx-muted">{r.n} paradas · {estadosRuta[r.estado]} · actualizada {r.actualizado}</small>
                 {r.motivo && r.estado === "link" && <small>Para ser oficial le falta: {r.motivo}</small>}
-                <label className="fx-check fx-small"><input type="checkbox" checked={r.enPerfil !== false} onChange={(e) => enPerfil(r, e.target.checked)} /> Mostrarla en {perfil ? <Link href={`/fotografos/comunidad/${perfil}/`}>mi perfil</Link> : "mi perfil"}</label>
+                <label className="fx-check fx-small"><input type="checkbox" checked={r.enPerfil !== false} onChange={(e) => enPerfil(r, e.target.checked)} /> Mostrarla en {perfil ? <Link href={`/comunidad/${perfil}/`}>mi perfil</Link> : "mi perfil"}</label>
               </div>
               <span className="fx-mr-vistas"><b>{r.vistas?.total ?? 0}</b> vistas<small className="fx-muted">{r.vistas?.d30 ?? 0} en 30 días</small></span>
-              <span className="fx-mr-acciones"><CompartirRutaU ruta={r} clase="fx-btn fx-btn-ghost fx-compartir-btn" /><Link href={urlRutaU(r.codigo)} className="fx-link-sutil">Ver</Link><Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-link-sutil">Editar</Link></span>
+              <span className="fx-mr-acciones"><CompartirRutaU ruta={r} clase="fx-btn fx-btn-ghost fx-compartir-btn" /><Link href={urlRutaU(r.codigo)} className="fx-link-sutil">Ver</Link><Link href={`/rutas/armar/?c=${r.codigo}`} className="fx-link-sutil">Editar</Link></span>
             </li>
           ))}
         </ul>

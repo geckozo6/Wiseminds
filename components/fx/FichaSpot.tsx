@@ -20,7 +20,7 @@ const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div c
 import Migas from "./Migas";
 import RutaCercana from "./RutaCercana";
 
-// Ficha de un spot. La dirección es /fotografos/spots/<slug>/ (o ?s=<slug> en local).
+// Ficha de un spot. La dirección es /spots/<slug>/ (o ?s=<slug> en local).
 export default function FichaSpot() {
   const [s, setS] = useState<(Spot & { fotos: SpotFoto[]; personas: number; aporte?: { nombre: string; url: string } | null }) | null | undefined>(undefined);
   const [previa, setPrevia] = useState(false);
@@ -60,7 +60,7 @@ export default function FichaSpot() {
   // Mientras carga se conserva lo que mandó el servidor (pagina-spot.php llena .fx-ssr con el texto del spot):
   // así Google y los agentes de IA, que no ejecutan JavaScript, leen la ficha completa.
   if (s === undefined) return <div className="fx-ssr" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
-  if (s === null) return <div className="fx-empty"><p>No encontramos este spot.</p><Link href="/fotografos/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link></div>;
+  if (s === null) return <div className="fx-empty"><p>No encontramos este spot.</p><Link href="/spots/" className="fx-btn fx-btn-ghost">Ver el mapa de spots</Link></div>;
   const lugar = [s.ciudad, s.entidad].filter(Boolean).join(", ");
   // Quienes subieron fotos aquí y tienen página de fotógrafo publicada (sin repetir).
   const fotografos = [...new Map(s.fotos.filter((f) => f.autor.url).map((f) => [f.autor.url, f.autor])).values()];
@@ -69,7 +69,7 @@ export default function FichaSpot() {
   return (
     <>
       {previa && <p className="fx-nota-panel">Vista previa: este spot todavía no está publicado. Solo tú (admin) lo ves.</p>}
-      <Migas ruta={[{ href: "/fotografos/spots/", nombre: "Spots" }, ...(s.entidad ? [{ href: `/fotografos/spots/en/${slugDe(s.entidad)}/`, nombre: s.entidad }] : []), { nombre: s.nombre }]} />
+      <Migas ruta={[{ href: "/spots/", nombre: "Spots" }, ...(s.entidad ? [{ href: `/spots/en/${slugDe(s.entidad)}/`, nombre: s.entidad }] : []), { nombre: s.nombre }]} />
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{lugar || "México"}{s.categoria && ` · ${categorias[s.categoria]}`}</p>
@@ -125,7 +125,7 @@ export default function FichaSpot() {
           {!previa && <DatosComunidad spot={s.id} />}
         </aside>
       </div>
-      {!previa && s.lat !== null && <RutaCercana key={s.slug} spot={{ slug: s.slug, lat: s.lat, lng: s.lng! }} compartir={{ url: `/fotografos/spots/${s.slug}/`, corto: `/s/${s.id}/ruta` }} titulo={<>Haz el día completo <em>desde aquí</em></>} />}
+      {!previa && s.lat !== null && <RutaCercana key={s.slug} spot={{ slug: s.slug, lat: s.lat, lng: s.lng! }} compartir={{ url: `/spots/${s.slug}/`, corto: `/s/${s.id}/ruta` }} titulo={<>Haz el día completo <em>desde aquí</em></>} />}
       {grande !== null && s.fotos[grande] && (
         <Visor fotos={s.fotos} i={grande} nombre={s.nombre} cambiar={setGrande} />
       )}
@@ -140,7 +140,7 @@ function CompartirSpot({ s, mio, lugar }: { s: Spot & { fotos: SpotFoto[] }; mio
   const frase = agrego ? "Agregué este spot" : mias.length ? (mias.length === 1 ? "Mi foto en" : "Mis fotos en") : "Spot para fotografiar";
   const fotos = [...new Set([...mias.map((f) => f.url), ...s.fotos.map((f) => f.url)])].slice(0, 3);
   const texto = agrego ? `Agregué este spot a Hora Dorada: ${s.nombre}` : mias.length ? `Mis fotos en ${s.nombre}` : `${s.nombre}, para fotografiar`;
-  return <Compartir url={`/fotografos/spots/${s.slug}/`} corto={`/s/${s.id}`} frase={frase} titulo={s.nombre} sub={lugar} fotos={fotos} texto={texto}
+  return <Compartir url={`/spots/${s.slug}/`} corto={`/s/${s.id}`} frase={frase} titulo={s.nombre} sub={lugar} fotos={fotos} texto={texto}
     geo={s.lat !== null ? { lat: s.lat, lng: s.lng!, entidad: s.entidad } : undefined} clase="fx-btn fx-btn-ghost fx-compartir-btn" />;
 }
 
@@ -229,7 +229,7 @@ function SubirFoto({ spot, sesion, tengo, revision, alSubir }: { spot: Spot & { 
     setPrevias([...previas, ...caben.map((archivo) => ({ archivo, url: URL.createObjectURL(archivo), encuadre: null, vista: "" }))]);
   };
   const quitar = (i: number) => { URL.revokeObjectURL(previas[i].url); setPrevias(previas.filter((_, k) => k !== i)); };
-  if (!sesion) return <p className="fx-nota-panel">¿Fotografiaste aquí? <Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para subir tus fotos a este spot.</p>;
+  if (!sesion) return <p className="fx-nota-panel">¿Fotografiaste aquí? <Link href="/spots/agregar/">Crea tu cuenta</Link> o <Link href="/cuenta/">entra</Link> para subir tus fotos a este spot.</p>;
   const subir = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!previas.length || subiendo) return;
@@ -296,7 +296,7 @@ function SubirFoto({ spot, sesion, tengo, revision, alSubir }: { spot: Spot & { 
         ? `${previas.length > 1 ? `Foto ${avance.n} de ${previas.length} · ` : ""}${avance.p < 100 ? `Subiendo… ${avance.p}%` : "Guardando…"}`
         : previas.length > 1 ? `Subir ${previas.length} fotos` : "Subir foto"}</button>
       <p className="fx-muted fx-small">La revisamos en {revision} y te avisamos cuando se publique.</p>
-      <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/fotografos/cuenta/">tu panel</Link>.</p>
+      <p className="fx-muted fx-small">Tus fotos las administras (o borras) en <Link href="/cuenta/">tu panel</Link>.</p>
     </form>
   );
 }
@@ -335,5 +335,5 @@ function DoradaHoy({ lat, lng, entidad }: { lat: number; lng: number; entidad: s
     if (h) setTxt(`${hora(h.doradaManana.inicio, tz)}–${hora(h.doradaManana.fin, tz)} y ${hora(h.doradaTarde.inicio, tz)}–${hora(h.doradaTarde.fin, tz)}`);
   }, [lat, lng, entidad]);
   if (!txt) return null;
-  return <><dt>Hora dorada hoy</dt><dd><span className="fx-hd-en-spot">{txt}</span> · <Link href="/fotografos/hora-dorada/">otros días</Link></dd></>;
+  return <><dt>Hora dorada hoy</dt><dd><span className="fx-hd-en-spot">{txt}</span> · <Link href="/hora-dorada/">otros días</Link></dd></>;
 }

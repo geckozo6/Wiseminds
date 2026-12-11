@@ -33,7 +33,7 @@ export default function ExperienciasBo({ admin, material }: { admin: boolean; ma
     if (motivo === null || (accion === "rechazar" && !motivo.trim())) return;
     tomar(await post({ accion, codigo: e.codigo, motivo }));
   };
-  const pieza = (e: Exp): Pieza => ({ tipo: e.tipoTexto, titulo: e.titulo, sub: [e.fechas[0] ? diaCorto(e.fechas[0].fecha) : "", e.ciudad || (e.modalidad === "en_linea" ? "En línea" : ""), e.precio ? pesos(e.precio) : ""].filter(Boolean).join(" · "), foto: e.foto, href: `/fotografos/experiencias/ver/?c=${e.codigo}`, boton: "Aparta tu lugar", ref: { tipo: "experiencia", id: e.codigo } });
+  const pieza = (e: Exp): Pieza => ({ tipo: e.tipoTexto, titulo: e.titulo, sub: [e.fechas[0] ? diaCorto(e.fechas[0].fecha) : "", e.ciudad || (e.modalidad === "en_linea" ? "En línea" : ""), e.precio ? pesos(e.precio) : ""].filter(Boolean).join(" · "), foto: e.foto, href: `/experiencias/ver/?c=${e.codigo}`, boton: "Aparta tu lugar", ref: { tipo: "experiencia", id: e.codigo } });
   const conteo = (k: string) => d.experiencias.filter((e) => k === "todas" ? e.estado !== "revision" : e.estado === k).length;
 
   const Tarjeta = ({ e, cola }: { e: Exp; cola?: boolean }) => (
@@ -58,7 +58,7 @@ export default function ExperienciasBo({ admin, material }: { admin: boolean; ma
         {e.estado !== "publicada" && <button className="sl-btn sl-btn-primary" onClick={() => decidir(e, "aprobar")}>Aprobar</button>}
         {["revision", "borrador"].includes(e.estado) && <button className="sl-btn sl-btn-ghost" onClick={() => decidir(e, "rechazar")}>Pedir cambios</button>}
         {e.estado === "publicada" && <button className="sl-btn sl-btn-ghost" onClick={() => decidir(e, "pausar")}>Pausar</button>}
-        <a className="bo-link" href={`/fotografos/experiencias/ver/?c=${e.codigo}`} target="_blank">Ver ↗</a>
+        <a className="bo-link" href={`/experiencias/ver/?c=${e.codigo}`} target="_blank">Ver ↗</a>
         {!cola && <button className="bo-link" onClick={() => setAbierta(abierta === e.codigo ? "" : e.codigo)}>{abierta === e.codigo ? "Menos" : "Detalle"}</button>}
         {e.estado === "publicada" && <button className="bo-vt-crear" onClick={() => material(pieza(e))}>✦ Material</button>}
       </div>

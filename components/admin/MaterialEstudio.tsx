@@ -199,8 +199,8 @@ export default function MaterialEstudio({ pieza, cerrar, destacar, inline }: { p
   const [msg, setMsg] = useState("");
   const [buscar, setBuscar] = useState("");
   const [res, setRes] = useState<Res[] | null>(null);
-  const dominio = typeof location !== "undefined" ? location.host.replace(/^www\./, "") : "wiseminds.mx";
-  const origen = typeof location !== "undefined" ? location.origin : "https://wiseminds.mx";
+  const dominio = typeof location !== "undefined" ? location.host.replace(/^www\./, "") : "horadorada.mx";
+  const origen = typeof location !== "undefined" ? location.origin : "https://horadorada.mx";
   useEffect(() => { setImg(undefined); if (p) cargar(fotoGrande(p.foto)).then((i) => setImg(i)); }, [p?.foto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setP(pieza ?? null); setDestino(null); setVistas({}); setMsg(""); }, [pieza]);
   useEffect(() => { if (inline || !cerrar) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [cerrar, inline]);

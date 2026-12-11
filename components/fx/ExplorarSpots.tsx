@@ -108,12 +108,12 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
   const todos: Item[] = useMemo(() => [
     ...(spots ?? []).filter((s) => s.lat !== null && s.lng !== null).map((s) => ({
       id: `s${s.id}`, lat: s.lat!, lng: s.lng!, tipo: "libre" as const, titulo: s.nombre, sub: [s.ciudad, s.entidad].filter(Boolean).join(", "),
-      href: `/fotografos/spots/${s.slug}/`, mini: s.mini, fotos: typeof s.fotos === "number" ? s.fotos : 0, fui: s.fui ?? 0, quiero: s.quiero ?? 0,
+      href: `/spots/${s.slug}/`, mini: s.mini, fotos: typeof s.fotos === "number" ? s.fotos : 0, fui: s.fui ?? 0, quiero: s.quiero ?? 0,
       vistas: s.vistas ?? 0, creado: s.creado ?? "", destacado: !!s.destacado, entidad: s.entidad, cat: s.categoria, texto: `${s.nombre} ${s.ciudad} ${s.entidad}`,
       sinFoto: !s.fotos, sinTips: !s.descripcion || !s.acceso,
     })),
     ...rentas.map((r) => ({
-      id: `r${r.slug}`, lat: r.lat, lng: r.lng, tipo: "renta" as const, titulo: r.name, sub: r.zona, href: `/fotografos/locaciones/${r.slug}/`, mini: r.img,
+      id: `r${r.slug}`, lat: r.lat, lng: r.lng, tipo: "renta" as const, titulo: r.name, sub: r.zona, href: `/locaciones/${r.slug}/`, mini: r.img,
       fotos: 1, fui: 0, quiero: 0, vistas: 0, creado: "", destacado: false, entidad: "", cat: "", texto: `${r.name} ${r.zona}`,
     })),
   ], [spots, rentas]);
@@ -226,8 +226,8 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
               <b>Sube la primera foto</b><span>+1 por foto · {faltan.foto} spots sin fotos</span></button>
             <button type="button" aria-pressed={aporta === "tips"} onClick={() => { setAporta(aporta === "tips" ? "" : "tips"); setTipo("todos"); }}>
               <b>Completa tips y acceso</b><span>+4 por spot · {faltan.tips} por completar</span></button>
-            <Link href="/fotografos/spots/agregar/"><b>Comparte un spot nuevo</b><span>+5 al aprobarse</span></Link>
-            <Link href="/fotografos/cuenta/"><b>Ve tu nivel</b><span>Puntos, insignias y dónde sumar</span></Link>
+            <Link href="/spots/agregar/"><b>Comparte un spot nuevo</b><span>+5 al aprobarse</span></Link>
+            <Link href="/cuenta/"><b>Ve tu nivel</b><span>Puntos, insignias y dónde sumar</span></Link>
           </div>
           <button type="button" className="fx-gana-x" aria-label="Cerrar Gana puntos" onClick={() => setAporta(null)}>✕</button>
         </div>
@@ -236,7 +236,7 @@ export default function ExplorarSpots({ rentas, inicial = {} }: { rentas: Renta[
       <div className="fx-explorar-cuerpo">
         <div className="fx-explorar-lista">
           {sinFiltros && deSemana && (
-            <Link href={`/fotografos/spots/${deSemana.slug}/`} className="fx-semana" onMouseEnter={() => setActivo(`s${deSemana.id}`)} onMouseLeave={() => setActivo(undefined)}>
+            <Link href={`/spots/${deSemana.slug}/`} className="fx-semana" onMouseEnter={() => setActivo(`s${deSemana.id}`)} onMouseLeave={() => setActivo(undefined)}>
               {deSemana.mini && <ImgEncuadre src={deSemana.mini.replace("t=1&", "")} alt="" loading="lazy" encuadre={deSemana.encuadre} />}
               <span><small>{etiquetaSemana}</small><b>{deSemana.nombre}</b><span>{[deSemana.ciudad, deSemana.entidad].filter(Boolean).join(", ")}</span></span>
             </Link>

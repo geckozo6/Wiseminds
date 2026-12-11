@@ -33,15 +33,15 @@ if (isset($d['estado'])) {
     // Automatización: al pasar a "pago", el fotógrafo recibe la invitación a su panel.
     if (!empty($d['avisar']) && $nuevo === 'pago' && $actual['sector'] === 'fotografos') {
       $ok = enviar_correo($actual['correo'], 'Tu panel de Hora Dorada está listo',
-        "Hola" . ($actual['nombre'] ? " {$actual['nombre']}" : '') . ":\n\nYa puedes entrar a tu panel para armar tu página y subir tus fotos:\n\n" . url_base() . "/fotografos/cuenta/\n\nEscribe este mismo correo y te llegará un enlace para entrar.\n\nHora Dorada",
-        'contacto@wiseminds.mx');
+        "Hola" . ($actual['nombre'] ? " {$actual['nombre']}" : '') . ":\n\nYa puedes entrar a tu panel para armar tu página y subir tus fotos:\n\n" . url_base() . "/cuenta/\n\nEscribe este mismo correo y te llegará un enlace para entrar.\n\nHora Dorada",
+        CORREO_HD);
       evento($pdo, $id, 'correo_bienvenida', $ok ? 'enviado' : 'falló');
     }
     // Al publicarse, le avisamos con su enlace.
     if (!empty($d['avisar']) && $nuevo === 'publicado' && $actual['sector'] === 'fotografos' && $actual['slug']) {
       $ok = enviar_correo($actual['correo'], 'Tu página ya está publicada',
-        "Hola" . ($actual['nombre'] ? " {$actual['nombre']}" : '') . ":\n\nTu página ya está en línea:\n\n" . url_base() . "/f/{$actual['slug']}/\n\nCompártela con tus clientes. Puedes seguir cambiando fotos y textos desde tu panel:\n" . url_base() . "/fotografos/cuenta/\n\nHora Dorada",
-        'contacto@wiseminds.mx');
+        "Hola" . ($actual['nombre'] ? " {$actual['nombre']}" : '') . ":\n\nTu página ya está en línea:\n\n" . url_base() . "/f/{$actual['slug']}/\n\nCompártela con tus clientes. Puedes seguir cambiando fotos y textos desde tu panel:\n" . url_base() . "/cuenta/\n\nHora Dorada",
+        CORREO_HD);
       evento($pdo, $id, 'correo_publicado', $ok ? 'enviado' : 'falló');
     }
   }

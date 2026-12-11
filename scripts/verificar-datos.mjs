@@ -1,13 +1,13 @@
-// Verifica que los datos del sitio sean consistentes antes de publicar. Corre después de `npm run build`
-// (lee out/). Si algo no cuadra, sale con error y la publicación se detiene.
+// Verifica que los datos de los dos sitios sean consistentes antes de publicar. Corre después de `npm run build`
+// (lee out-wm/ de wiseminds.mx y out-hd/ de horadorada.mx). Si algo no cuadra, sale con error y no se publica.
 // Referencia: los datos estructurados (JSON-LD) de la portada, que salen de lib/site.ts.
 
 import fs from "node:fs";
 import path from "node:path";
 
-const OUT = process.env.OUT_DIR ?? "out";
 const errores = [];
-const falla = (msg) => errores.push(msg);
+let SITIO = "", OUT = "";
+const falla = (msg) => errores.push(`[${SITIO}] ${msg}`);
 const leer = (rel) => fs.readFileSync(path.join(OUT, rel), "utf8");
 
 function paginas(dir = OUT) {
@@ -36,6 +36,8 @@ function analizar(rel) {
   return { raw, ld, texto };
 }
 
+// --- Wiseminds (out-wm): referencia, precios, contacto y preguntas frecuentes ---
+SITIO = "wiseminds.mx"; OUT = "out-wm";
 // --- Referencia ---
 const portada = analizar("index.html");
 const org = portada.ld.find((n) => Array.isArray(n["@type"]) && n["@type"].includes("Organization"));
@@ -48,11 +50,6 @@ const preciosPortada = ofertas(org).filter((o) => o.price).map((o) => Number(o.p
 const llms = leer("llms.txt");
 const llmsTexto = deMarkdown(llms);
 const fuentes = [...paginas().map((rel) => [rel, analizar(rel).texto]), ["llms.txt", llmsTexto]];
-
-// 0. Datos pendientes: no se publica nada con "[PENDIENTE…]" o "[CONFIRMAR…]".
-for (const [rel, texto] of fuentes) {
-  for (const m of texto.matchAll(/\[(PENDIENTE|CONFIRMAR)[^\]]*\]/g)) falla(`${rel}: dato pendiente → ${m[0]}`);
-}
 
 // 1. Precios y contacto oficiales visibles en la portada y en llms.txt.
 for (const p of preciosPortada) {
@@ -89,8 +86,27 @@ for (const rel of paginas()) {
   if (rel !== RUTA_FAQ && analizar(rel).ld.some((n) => n["@type"] === "FAQPage")) falla(`${rel}: tiene FAQPage (solo va en /preguntas-frecuentes/)`);
 }
 
+const fuentesWm = fuentes;
+let total = fuentes.length;
+revisarComun(fuentes, String(org.email), (org.telephone ?? ""), precios);
+
+// --- Hora Dorada (out-hd): reglas comunes con su propio correo; sin precios oficiales propios (los de muestra van con data-ejemplo) ---
+SITIO = "horadorada.mx"; OUT = "out-hd";
+const correoHd = (fs.readFileSync("lib/fotografos.ts", "utf8").match(/correo:\s*"([^"]+)"/) ?? [])[1];
+if (!correoHd) falla("Falta fx.correo en lib/fotografos.ts");
+const preciosHd = [...new Set(paginas().flatMap((rel) => analizar(rel).ld.flatMap(ofertas)).filter((o) => o.price).map((o) => Number(o.price)))];
+const fuentesHd = [...paginas().map((rel) => [rel, analizar(rel).texto]), ["llms.txt", deMarkdown(leer("llms.txt"))]];
+total += fuentesHd.length;
+revisarComun(fuentesHd, String(correoHd), "", [...precios, ...preciosHd]);
+
+function revisarComun(fuentes, correoOk, telefono, precios) {
+// 0. Datos pendientes: no se publica nada con "[PENDIENTE…]" o "[CONFIRMAR…]".
+for (const [rel, texto] of fuentes) {
+  for (const m of texto.matchAll(/\[(PENDIENTE|CONFIRMAR)[^\]]*\]/g)) falla(`${rel}: dato pendiente → ${m[0]}`);
+}
+
 // 3. Reglas en todas las páginas y llms.txt.
-const telefonoOk = (org.telephone ?? "").replace(/\D/g, "");
+const telefonoOk = telefono.replace(/\D/g, "");
 for (const [rel, texto] of fuentes) {
   // Precios siempre con MXN y solo los oficiales.
   for (const m of texto.matchAll(/\$\s?(\d[\d,]*)(?!\d)(\s?MXN)?/g)) {
@@ -99,7 +115,7 @@ for (const [rel, texto] of fuentes) {
   }
   // Solo el correo oficial.
   for (const m of texto.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) {
-    if (m[0].toLowerCase() !== String(org.email).toLowerCase()) falla(`${rel}: correo que no es oficial → "${m[0]}"`);
+    if (m[0].toLowerCase() !== correoOk.toLowerCase()) falla(`${rel}: correo que no es oficial → "${m[0]}"`);
   }
   // Solo el teléfono oficial.
   for (const m of texto.matchAll(/(?<![\w/])\+?\d[\d .-]{6,}\d(?![\w/])/g)) {
@@ -113,7 +129,7 @@ for (const [rel, texto] of fuentes) {
 
 // 4. Enlaces internos y sitemap.
 // Las rutas curadas las sirve PHP desde la base (.htaccess → api/pagina-ruta-curada.php): valen las de la semilla.
-const rutasPhp = new Set(JSON.parse(fs.readFileSync("public/api/semilla/rutas-curadas.json", "utf8")).map((r) => `/fotografos/rutas/${r.slug}/`));
+const rutasPhp = new Set(JSON.parse(fs.readFileSync("public/api/semilla/rutas-curadas.json", "utf8")).map((r) => `/rutas/${r.slug}/`));
 for (const rel of paginas()) {
   for (const m of leer(rel).matchAll(/<a[^>]+href="(\/[^"#?]*)/g)) {
     const ruta = decodeURI(m[1]);
@@ -127,6 +143,8 @@ for (const rel of paginas()) {
 const sitemap = leer("sitemap.xml");
 for (const m of sitemap.matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)) {
   if (!fs.existsSync(path.join(OUT, m[1], "index.html"))) falla(`sitemap.xml apunta a una página que no existe: /${m[1]}`);
+}
+
 }
 
 // Subir fotos: todo componente que suba imágenes debe dejar arrastrar y soltar (ZonaArchivos u onDrop) y encuadrar
@@ -146,7 +164,7 @@ for (const archivo of [...recorrer(path.join(RAIZ, "components")), ...recorrer(p
 
 // Estilo unificado (docs/PRINCIPIOS.md §3): los componentes usan colores por variable (--sl-*, --fx-*), no escritos a mano.
 // Excepciones: archivos que dibujan en canvas/SVG/mapa, marcas de redes y el theme-color del layout.
-const COLOR_PERMITIDO = new Set(["app/layout.tsx", "components/admin/VistasBo.tsx", "components/admin/MaterialEstudio.tsx", "components/fx/Mapa.tsx",
+const COLOR_PERMITIDO = new Set(["app/layout.tsx", "app/layout.wm.tsx", "components/admin/VistasBo.tsx", "components/admin/MaterialEstudio.tsx", "components/fx/Mapa.tsx",
   "components/fx/Encuadre.tsx", "components/fx/Camara.tsx", "components/fx/Logo.tsx", "components/fx/Cielo.tsx", "components/fx/Compartir.tsx",
   "components/fx/ImgEncuadre.tsx", "components/sl/Preview.tsx"]);
 for (const archivo of [...recorrer(path.join(RAIZ, "components")), ...recorrer(path.join(RAIZ, "app"))]) {
@@ -162,4 +180,4 @@ if (errores.length) {
   if (process.env.GITHUB_ACTIONS) for (const e of errores) console.log(`::error title=Verificación de datos::${e}`);
   process.exit(1);
 }
-console.log(`✓ Datos consistentes: ${preguntas.length} preguntas (${enPortada.length} en portada), ${fuentes.length} fuentes revisadas.`);
+console.log(`✓ Datos consistentes en los dos sitios: ${preguntas.length} preguntas (${enPortada.length} en portada), ${total} fuentes revisadas.`);

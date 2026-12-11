@@ -1,6 +1,6 @@
 <?php
 // Rutas que arma la comunidad: cualquiera con cuenta arma o remezcla una ruta con spots del mapa.
-// Se ven por link (/fotografos/rutas/u/<codigo>/); quien la armó puede pedir que sea oficial y el admin decide.
+// Se ven por link (/rutas/u/<codigo>/); quien la armó puede pedir que sea oficial y el admin decide.
 //   GET  ?c=codigo     → la ruta, sus paradas (spots) y si es de quien la ve.
 //   GET  ?mias=1       → las rutas de quien tiene sesión, con sus vistas.
 //   GET  ?oficiales=1  → las rutas oficiales de la comunidad (para el índice de rutas).
@@ -40,7 +40,7 @@ $autor = function (int $cliente) use ($pdo): array {
   $c = $q->fetch();
   if (!$c) return ['nombre' => ANONIMO, 'url' => ''];
   $d = json_decode((string)$c['datos'], true) ?: [];
-  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'] ?: ANONIMO, 'url' => $c['slug'] ? '/fotografos/comunidad/' . $c['slug'] . '/' : ''];
+  return ['nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'] ?: ANONIMO, 'url' => $c['slug'] ? '/comunidad/' . $c['slug'] . '/' : ''];
 };
 
 $vistas = function (string $codigo) use ($pdo): array {
@@ -127,7 +127,7 @@ if ($accion === 'guardar') {
     // Si ya era oficial y la cambian, vuelve a revisión para que lo publicado no cambie sin que el admin lo vea.
     // Mientras, en el sitio se sigue viendo la versión aprobada (columna aprobada).
     $estado = $r['estado'] === 'oficial' ? 'solicitada' : $r['estado'];
-    if ($r['estado'] === 'oficial') enviar_correo('contacto@wiseminds.mx', "Cambios en una ruta oficial: {$titulo}", "Quien armó la ruta «{$titulo}» la cambió. Sigue publicada la versión aprobada hasta que revises los cambios.\n\n" . url_base() . "/fotografos/rutas/u/{$r['codigo']}/\n\nRevísala en el backoffice (Rutas): " . url_base() . '/admin/');
+    if ($r['estado'] === 'oficial') enviar_correo(correo_equipo(), "Cambios en una ruta oficial: {$titulo}", "Quien armó la ruta «{$titulo}» la cambió. Sigue publicada la versión aprobada hasta que revises los cambios.\n\n" . url_base() . "/rutas/u/{$r['codigo']}/\n\nRevísala en el backoffice (Rutas): " . url_base() . '/admin/');
     $pdo->prepare('UPDATE rutas_usuario SET titulo = ?, descripcion = ?, paradas = ?, estado = ?, actualizado = NOW() WHERE id = ?')->execute([$titulo, $desc, $json, $estado, $r['id']]);
     $codigo = $r['codigo'];
   } else {
@@ -170,7 +170,7 @@ if ($accion === 'oficializar') {
   if (mb_strlen($r['descripcion']) < 40) responder(400, ['ok' => false, 'error' => 'oficial_descripcion']);
   if ($r['estado'] === 'link') {
     $pdo->prepare("UPDATE rutas_usuario SET estado = 'solicitada', motivo = '', actualizado = NOW() WHERE id = ?")->execute([$r['id']]);
-    enviar_correo('contacto@wiseminds.mx', "Ruta para oficializar: {$r['titulo']}", "Piden oficializar la ruta «{$r['titulo']}».\n\n" . url_base() . "/fotografos/rutas/u/{$r['codigo']}/\n\nRevísala en el backoffice: " . url_base() . '/admin/');
+    enviar_correo(correo_equipo(), "Ruta para oficializar: {$r['titulo']}", "Piden oficializar la ruta «{$r['titulo']}».\n\n" . url_base() . "/rutas/u/{$r['codigo']}/\n\nRevísala en el backoffice: " . url_base() . '/admin/');
   }
   responder(200, ['ok' => true]);
 }

@@ -39,7 +39,7 @@ export default function RutaUsuario() {
 
   if (r === undefined) return <p className="fx-muted" style={{ padding: "60px 0" }}>Cargando la ruta…</p>;
   if (r === null) return (
-    <div className="fx-empty"><p>No encontramos esta ruta. Puede que su autor la haya borrado.</p><Link href="/fotografos/rutas/" className="fx-btn fx-btn-ghost">Ver todas las rutas</Link></div>
+    <div className="fx-empty"><p>No encontramos esta ruta. Puede que su autor la haya borrado.</p><Link href="/rutas/" className="fx-btn fx-btn-ghost">Ver todas las rutas</Link></div>
   );
 
   const p = orden ?? r.paradas ?? [];
@@ -60,21 +60,21 @@ export default function RutaUsuario() {
     setMsg("");
     const j = await fetch("/api/rutas-usuario.php", { method: "POST", credentials: "same-origin", body: new URLSearchParams({ accion: a, codigo: r.codigo }) }).then((x) => x.json()).catch(() => null);
     if (!j?.ok) return setMsg(errores[j?.error] ?? "No se pudo. Intenta de nuevo.");
-    if (a === "borrar") return location.assign("/fotografos/cuenta/?tab=rutas");
+    if (a === "borrar") return location.assign("/cuenta/?tab=rutas");
     if (a === "oficializar") setMsg("Listo: la revisamos y te avisamos por correo.");
     cargar(r.codigo);
   };
-  const puntos = p.map((x, i) => ({ id: String(x.id), lat: x.lat, lng: x.lng, tipo: "libre" as const, titulo: `${i + 1}. ${x.nombre}`, href: `/fotografos/spots/${x.slug}/`, mini: x.mini, num: i + 1 }));
+  const puntos = p.map((x, i) => ({ id: String(x.id), lat: x.lat, lng: x.lng, tipo: "libre" as const, titulo: `${i + 1}. ${x.nombre}`, href: `/spots/${x.slug}/`, mini: x.mini, num: i + 1 }));
 
   return (
     <>
-      <Migas ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]} />
+      <Migas ruta={[{ href: "/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]} />
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{r.estado === "oficial" ? "Ruta oficial de la comunidad" : "Ruta de la comunidad"} · por {r.autor.url ? <Link href={r.autor.url}>{r.autor.nombre}</Link> : r.autor.nombre}</p>
           <h1 className="fx-h1">{r.titulo}</h1>
           {r.descripcion && <p className="fx-lead fx-lead-dark">{r.descripcion}</p>}
-          {base && <p className="fx-muted fx-small">Basada en la ruta <a href={`/fotografos/rutas/${base.slug}/`}>{base.titulo}</a></p>}
+          {base && <p className="fx-muted fx-small">Basada en la ruta <a href={`/rutas/${base.slug}/`}>{base.titulo}</a></p>}
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export default function RutaUsuario() {
           {r.motivo && r.estado === "link" && <p className="fx-small">Lo que le falta para ser oficial: {r.motivo}</p>}
           {enRevision > 0 && <p className="fx-small">{enRevision === 1 ? "1 parada está" : `${enRevision} paradas están`} en revisión: solo tú las ves hasta que se aprueben.</p>}
           <div className="fx-ru-botones">
-            <Link href={`/fotografos/rutas/armar/?c=${r.codigo}`} className="fx-btn fx-btn-ghost">Editar</Link>
+            <Link href={`/rutas/armar/?c=${r.codigo}`} className="fx-btn fx-btn-ghost">Editar</Link>
             {p.length > 2 && !editando && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => { setOrden([...(r.paradas ?? [])]); setMsg(""); }}>⇅ Reordenar paradas</button>}
             {r.estado === "link" && <button type="button" className="fx-btn fx-btn-ghost" onClick={() => accion("oficializar")}>Pedir que sea oficial</button>}
             <button type="button" className="fx-btn fx-btn-ghost" onClick={() => accion("borrar", "¿Borrar esta ruta? Su link deja de funcionar.")}>Borrar</button>
@@ -108,7 +108,7 @@ export default function RutaUsuario() {
         </ul>
         <div className="fx-ru-botones">
           <CompartirRutaU ruta={r} />
-          <Link href={`/fotografos/rutas/armar/?remezclar=${r.codigo}`} className="fx-btn fx-btn-ghost">Remezclar</Link>
+          <Link href={`/rutas/armar/?remezclar=${r.codigo}`} className="fx-btn fx-btn-ghost">Remezclar</Link>
         </div>
       </div>
 
@@ -121,9 +121,9 @@ export default function RutaUsuario() {
               <figure className="fx-rc-foto">{x.mini ? <img src={x.mini} alt={x.nombre} loading="lazy" /> : <span className="fx-rc-sinfoto" aria-hidden="true" />}</figure>
               <div className="fx-rc-txt">
                 {x.luz && <p className="fx-rc-momento">{luces[x.luz]}</p>}
-                <h2>{x.estado === "publicado" ? <Link href={`/fotografos/spots/${x.slug}/`}>{x.nombre}</Link> : <>{x.nombre} <small className="fx-muted">(en revisión)</small></>}</h2>
+                <h2>{x.estado === "publicado" ? <Link href={`/spots/${x.slug}/`}>{x.nombre}</Link> : <>{x.nombre} <small className="fx-muted">(en revisión)</small></>}</h2>
                 {x.nota && <p>{x.nota}</p>}
-                {x.estado === "publicado" && <span className="fx-rc-acciones"><Link href={`/fotografos/spots/${x.slug}/`} className="fx-link-sutil">Fotos, acceso y cómo llegar →</Link><Link href={`/fotografos/spots/${x.slug}/#sube-tu-foto`} className="fx-rc-subir">¿Ya fuiste? Sube tu foto</Link></span>}
+                {x.estado === "publicado" && <span className="fx-rc-acciones"><Link href={`/spots/${x.slug}/`} className="fx-link-sutil">Fotos, acceso y cómo llegar →</Link><Link href={`/spots/${x.slug}/#sube-tu-foto`} className="fx-rc-subir">¿Ya fuiste? Sube tu foto</Link></span>}
               </div>
               {i < p.length - 1 && <p className="fx-rc-tramo">{kmTexto(tramos[i])} hasta la siguiente</p>}
             </li>
@@ -135,7 +135,7 @@ export default function RutaUsuario() {
           <p className="fx-muted fx-small">Ruta armada por la comunidad. Distancias aproximadas; los horarios y cobros de cada lugar cambian: confírmalos antes de ir.</p>
         </aside>
       </div>
-      <p className="fx-fuentes"><Link href="/fotografos/rutas/">← Todas las rutas</Link> · <Link href="/fotografos/rutas/armar/">Arma tu propia ruta</Link></p>
+      <p className="fx-fuentes"><Link href="/rutas/">← Todas las rutas</Link> · <Link href="/rutas/armar/">Arma tu propia ruta</Link></p>
     </>
   );
 }

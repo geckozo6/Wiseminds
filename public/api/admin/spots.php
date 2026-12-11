@@ -86,7 +86,7 @@ if ($accion === 'crear') {
     ->execute([slug_libre($pdo, $n['nombre']), $credito !== '' ? null : $autor, $n['nombre'], $n['lat'], $n['lng'], $n['ciudad'], $n['entidad'], $n['categoria'], $n['luz'], $n['acceso'], $n['costo'], $n['descripcion'], $g ?: null]);
   $sid = (int)$pdo->lastInsertId();
   $f = $subirFotos($sid);
-  registrar_accion($pdo, $yo, 'Spot: alta', "«{$n['nombre']}» con $f foto(s) · " . url_base() . '/fotografos/spots/' . $pdo->query("SELECT slug FROM spots WHERE id = $sid")->fetchColumn() . '/');
+  registrar_accion($pdo, $yo, 'Spot: alta', "«{$n['nombre']}» con $f foto(s) · " . url_base() . '/spots/' . $pdo->query("SELECT slug FROM spots WHERE id = $sid")->fetchColumn() . '/');
   responder(200, ['ok' => true, 'creado' => $sid, 'fotos' => $f] + $lista());
 }
 
@@ -125,25 +125,25 @@ if ($accion === 'editar') {
   $s = $spot((int)($d['id'] ?? 0));
   $nuevo = renombrar_slug_spot($pdo, $s);
   if ($nuevo === $s['slug']) responder(400, ['ok' => false, 'error' => 'igual']);
-  registrar_accion($pdo, $yo, 'Spot: cambió su dirección', "«{$s['nombre']}»: /fotografos/spots/{$s['slug']}/ → /fotografos/spots/$nuevo/");
+  registrar_accion($pdo, $yo, 'Spot: cambió su dirección', "«{$s['nombre']}»: /spots/{$s['slug']}/ → /spots/$nuevo/");
 } elseif ($accion === 'correccion') {
   // Corrección de nombre o ubicación que propuso alguien de la comunidad: se aplica tal cual o se rechaza con motivo.
   $q = $pdo->prepare("SELECT k.*, c.correo FROM spot_correcciones k LEFT JOIN clientes c ON c.id = k.cliente_id WHERE k.id = ? AND k.estado = 'pendiente'");
   $q->execute([(int)($d['id'] ?? 0)]);
   if (!$k = $q->fetch()) responder(404, ['ok' => false, 'error' => 'correccion']);
   $s = $spot((int)$k['spot_id']);
-  $url = url_base() . "/fotografos/spots/{$s['slug']}/";
+  $url = url_base() . "/spots/{$s['slug']}/";
   $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300);
   if (!empty($d['aplicar'])) {
     $pdo->prepare('UPDATE spots SET nombre = COALESCE(?, nombre), lat = COALESCE(?, lat), lng = COALESCE(?, lng), google = COALESCE(?, google), pin_aprox = IF(? IS NULL, pin_aprox, 0) WHERE id = ?')
       ->execute([$k['nombre'] ?: null, $k['lat'], $k['lng'], $k['google'] ?: null, $k['lat'], $s['id']]);
     $pdo->prepare("UPDATE spot_correcciones SET estado = 'aplicada', revisado = NOW() WHERE id = ?")->execute([$k['id']]);
-    avisar($pdo, (int)$k['cliente_id'], "Aplicamos tu corrección a «{$s['nombre']}». ¡Gracias!", "/fotografos/spots/{$s['slug']}/");
-    if ($k['correo']) enviar_correo((string)$k['correo'], "Aplicamos tu corrección a «{$s['nombre']}»", "Hola:\n\nYa quedó tu corrección al spot «{$s['nombre']}»:\n\n$url\n\nGracias por ayudar a que el mapa esté bien.\n\nHora Dorada", 'contacto@wiseminds.mx');
+    avisar($pdo, (int)$k['cliente_id'], "Aplicamos tu corrección a «{$s['nombre']}». ¡Gracias!", "/spots/{$s['slug']}/");
+    if ($k['correo']) enviar_correo((string)$k['correo'], "Aplicamos tu corrección a «{$s['nombre']}»", "Hola:\n\nYa quedó tu corrección al spot «{$s['nombre']}»:\n\n$url\n\nGracias por ayudar a que el mapa esté bien.\n\nHora Dorada", CORREO_HD);
     registrar_accion($pdo, $yo, 'Spot: aplicó corrección de la comunidad', "«{$s['nombre']}»");
   } else {
     $pdo->prepare("UPDATE spot_correcciones SET estado = 'rechazada', motivo = ?, revisado = NOW() WHERE id = ?")->execute([$motivo, $k['id']]);
-    avisar($pdo, (int)$k['cliente_id'], "No aplicamos tu corrección a «{$s['nombre']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/spots/{$s['slug']}/");
+    avisar($pdo, (int)$k['cliente_id'], "No aplicamos tu corrección a «{$s['nombre']}»" . ($motivo ? ": $motivo" : ''), "/spots/{$s['slug']}/");
     registrar_accion($pdo, $yo, 'Spot: no aplicó corrección de la comunidad', "«{$s['nombre']}»" . ($motivo ? ": $motivo" : ''));
   }
 } elseif ($accion === 'destacar') {
@@ -166,14 +166,14 @@ if ($accion === 'editar') {
   if ($accion === 'aprobar') $pdo->prepare("UPDATE spot_fotos SET estado = 'publicada', revisada = COALESCE(revisada, NOW()) WHERE spot_id = ? AND estado = 'pendiente' AND cliente_id <=> ?")->execute([$s['id'], $s['cliente_id']]);
   if ($s['correo'] && $s['estado'] === 'pendiente' && $accion !== 'ocultar') {
     $txt = $accion === 'aprobar'
-      ? "Tu spot «{$s['nombre']}» ya está en el mapa de Hora Dorada:\n\n" . url_base() . "/fotografos/spots/{$s['slug']}/\n\nGracias por compartirlo."
+      ? "Tu spot «{$s['nombre']}» ya está en el mapa de Hora Dorada:\n\n" . url_base() . "/spots/{$s['slug']}/\n\nGracias por compartirlo."
       : "Revisamos tu spot «{$s['nombre']}» y por ahora no lo publicamos." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nSi quieres, corrígelo y vuelve a proponerlo desde tu panel.";
-    enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", 'contacto@wiseminds.mx');
+    enviar_correo($s['correo'], $accion === 'aprobar' ? 'Tu spot ya está publicado' : 'Sobre el spot que propusiste', "Hola:\n\n$txt\n\nHora Dorada", CORREO_HD);
   }
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, "spot_$estado", $s['nombre']);
   if ($s['cliente_id'] && $s['estado'] === 'pendiente' && $accion !== 'ocultar') avisar($pdo, (int)$s['cliente_id'], $accion === 'aprobar'
     ? "Tu spot «{$s['nombre']}» ya está en el mapa" : "No publicamos tu spot «{$s['nombre']}»" . ($motivo ? ": $motivo" : ''),
-    $accion === 'aprobar' ? "/fotografos/spots/{$s['slug']}/" : '/fotografos/cuenta/#spots');
+    $accion === 'aprobar' ? "/spots/{$s['slug']}/" : '/cuenta/#spots');
   if ($s['cliente_id']) guardar_puntos($pdo, (int)$s['cliente_id']);
   registrar_accion($pdo, $yo, ['aprobar' => 'Spot: aprobó', 'rechazar' => 'Spot: rechazó', 'ocultar' => 'Spot: ocultó'][$accion], "«{$s['nombre']}»" . ($motivo ? " · $motivo" : ''));
 } elseif ($accion === 'resolver_borrado') {
@@ -185,7 +185,7 @@ if ($accion === 'editar') {
   $pdo->prepare('UPDATE spots SET borrar_pedido = NULL, borrar_motivo = NULL' . ($ocultar ? ", estado = 'oculto'" : '') . ' WHERE id = ?')->execute([$s['id']]);
   if ($s['correo']) enviar_correo($s['correo'], 'Sobre tu solicitud para borrar un spot', "Hola:\n\n" . ($ocultar
     ? "Quitamos del mapa el spot «{$s['nombre']}», como pediste."
-    : "Revisamos tu solicitud y por ahora el spot «{$s['nombre']}» se queda en el mapa.") . ($nota ? "\n\n$nota" : '') . "\n\nHora Dorada", 'contacto@wiseminds.mx');
+    : "Revisamos tu solicitud y por ahora el spot «{$s['nombre']}» se queda en el mapa.") . ($nota ? "\n\n$nota" : '') . "\n\nHora Dorada", CORREO_HD);
   evento($pdo, $s['cliente_id'] ? (int)$s['cliente_id'] : null, $ocultar ? 'spot_borrado_aceptado' : 'spot_borrado_negado', $s['nombre']);
   registrar_accion($pdo, $yo, $ocultar ? 'Spot: ocultó (lo pidió su autor)' : 'Spot: negó solicitud de borrado', "«{$s['nombre']}»");
 } elseif ($accion === 'foto') {
@@ -202,9 +202,9 @@ if ($accion === 'editar') {
     $pdo->prepare("UPDATE spot_fotos SET estado = 'rechazada', principal = 0, motivo = ?, revisada = COALESCE(revisada, NOW()) WHERE id = ?")->execute([$motivo ?: null, $fid]);
     if ($f['cliente_id'] && (int)$f['cliente_id'] !== (int)($yo['cliente_id'] ?? 0)) {
       guardar_puntos($pdo, (int)$f['cliente_id']);
-      avisar($pdo, (int)$f['cliente_id'], "No publicamos tu foto de «{$f['nombre']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/spots/{$f['slug']}/#tus-fotos");
+      avisar($pdo, (int)$f['cliente_id'], "No publicamos tu foto de «{$f['nombre']}»" . ($motivo ? ": $motivo" : ''), "/spots/{$f['slug']}/#tus-fotos");
       if ($f['correo']) enviar_correo((string)$f['correo'], 'Sobre tu foto en Hora Dorada', "Hola:\n\nRevisamos tu foto de «{$f['nombre']}» y por ahora no la publicamos."
-        . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nPuedes subir otra desde la ficha del spot:\n\n" . url_base() . "/fotografos/spots/{$f['slug']}/\n\nHora Dorada", 'contacto@wiseminds.mx');
+        . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nPuedes subir otra desde la ficha del spot:\n\n" . url_base() . "/spots/{$f['slug']}/\n\nHora Dorada", CORREO_HD);
     }
   }
   registrar_accion($pdo, $yo, $estado === 'publicada' ? 'Foto: aprobó' : 'Foto: ocultó', 'foto ' . (int)($d['id'] ?? 0) . (($d['motivo'] ?? '') !== '' ? ' · ' . mb_substr((string)$d['motivo'], 0, 300) : ''));

@@ -36,7 +36,7 @@ export default function HeroBo() {
 
   return (
     <div className="bo-hero">
-      <p className="sl-muted">Las fotos activas rotan en el hero de <a href="/fotografos/" target="_blank" rel="noopener">/fotografos/</a> cada 7 segundos, en este orden. Haz clic sobre la foto para marcar el punto que no se debe cortar (en celular se ve más angosta).</p>
+      <p className="sl-muted">Las fotos activas rotan en el hero de <a href="/" target="_blank" rel="noopener">/</a> cada 7 segundos, en este orden. Haz clic sobre la foto para marcar el punto que no se debe cortar (en celular se ve más angosta).</p>
       {fotos.map((f, i) => <Fila key={f.id} f={f} i={i} total={fotos.length} mover={mover} post={post} />)}
       <div className="bo-hero-nueva">
         <h3 className="bo-sub">Agregar una foto</h3>

@@ -73,7 +73,7 @@ if ($accion === 'guardar') {
     $antes = [$e['tipo'], $e['titulo'], (string)$e['descripcion'], $e['incluye'], $e['modalidad'], $e['lugar'], (int)$e['precio']];
     $ahora = [$vals[0], $vals[1], $vals[2], $vals[3], $vals[5], $vals[6], $vals[11]];
     $estado = $e['estado'] === 'rechazada' ? 'borrador' : (in_array($e['estado'], ['publicada', 'pausada'], true) && $antes !== $ahora ? 'revision' : $e['estado']);
-    if ($estado === 'revision' && $e['estado'] !== 'revision') enviar_correo('contacto@wiseminds.mx', "Experiencia editada por revisar: $titulo", "Un miembro cambió el texto, lugar o precio de «{$titulo}», que estaba publicada. Volvió a revisión.\n\nRevísala en el backoffice (Talleres): " . url_base() . '/admin/?tab=experiencias');
+    if ($estado === 'revision' && $e['estado'] !== 'revision') enviar_correo(correo_equipo(), "Experiencia editada por revisar: $titulo", "Un miembro cambió el texto, lugar o precio de «{$titulo}», que estaba publicada. Volvió a revisión.\n\nRevísala en el backoffice (Talleres): " . url_base() . '/admin/?tab=experiencias');
     $pdo->prepare('UPDATE experiencias SET tipo=?, titulo=?, descripcion=?, incluye=?, nivel=?, modalidad=?, lugar=?, ciudad=?, entidad=?, spot_slug=?, duracion=?, precio=?, cupo=?, fechas=?, estado=? WHERE id=?')
       ->execute([...$vals, $estado, (int)$e['id']]);
     $codigo = $e['codigo'];
@@ -108,7 +108,7 @@ if ($accion === 'foto') {
   if ($e['modalidad'] === 'presencial' && $e['lugar'] === '') $faltan[] = 'lugar';
   if ($faltan) responder(400, ['ok' => false, 'error' => 'faltan', 'faltan' => $faltan]);
   $pdo->prepare("UPDATE experiencias SET estado = 'revision', motivo = '' WHERE id = ?")->execute([(int)$e['id']]);
-  enviar_correo('contacto@wiseminds.mx', "Experiencia por revisar: {$e['titulo']}", "Un miembro mandó a revisión «{$e['titulo']}».\n\nRevísala en el backoffice (Experiencias): " . url_base() . '/admin/');
+  enviar_correo(correo_equipo(), "Experiencia por revisar: {$e['titulo']}", "Un miembro mandó a revisión «{$e['titulo']}».\n\nRevísala en el backoffice (Experiencias): " . url_base() . '/admin/');
 } elseif ($accion === 'pausar') {
   // Si la pausó quien organiza, al reanudar vuelve publicada; si la pausó el equipo (deja motivo), vuelve a revisión.
   $pdo->prepare("UPDATE experiencias SET estado = IF(estado = 'pausada', IF(motivo = '', 'publicada', 'revision'), 'pausada') WHERE id = ? AND estado IN ('publicada', 'pausada')")->execute([(int)$e['id']]);

@@ -10,11 +10,22 @@ function raiz_publica(): string {
   return rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__, 2)), '/');
 }
 
+// Dónde está la carpeta privada wiseminds-datos: junto a la carpeta pública (public_html o horadorada.mx) o, si el
+// dominio quedó dentro de public_html (public_html/horadorada.mx), un nivel más arriba. Los dos sitios comparten la
+// misma: misma base, mismas fotos y misma configuración.
+function raiz_datos(): string {
+  static $r = null;
+  if ($r !== null) return $r;
+  $uno = dirname(raiz_publica());
+  foreach ([$uno, dirname($uno)] as $d) if (is_file("$d/wiseminds-datos/config.php")) return $r = "$d/wiseminds-datos";
+  return $r = "$uno/wiseminds-datos";
+}
+
 // Carpeta privada para la configuración, respaldos y límites.
 function dir_datos(): string {
   static $dir = null;
   if ($dir !== null) return $dir;
-  $dir = dirname(raiz_publica()) . '/wiseminds-datos';
+  $dir = raiz_datos();
   if ((!is_dir($dir) && !@mkdir($dir, 0700, true)) || !is_writable($dir)) {
     $dir = raiz_publica() . '/_datos';
     if (!is_dir($dir)) @mkdir($dir, 0700, true);
@@ -26,7 +37,7 @@ function dir_datos(): string {
 function config(): array {
   static $c = null;
   if ($c !== null) return $c;
-  $archivo = dirname(raiz_publica()) . '/wiseminds-datos/config.php';
+  $archivo = raiz_datos() . '/config.php';
   $c = is_file($archivo) ? (array)(include $archivo) : [];
   return $c;
 }
@@ -82,7 +93,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '39';
+  $VERSION = '40';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -474,33 +485,33 @@ function migrar(PDO $pdo): void {
       'rutas' => [
         ['Barragán y Goeritz', 'Las Torres de Satélite, Casa Gilardi, la Cuadra San Cristóbal y la Casa Estudio: qué se puede fotografiar en cada una, a qué hora y con qué permiso.', '', 'torres-satelite', 'Torres de Satélite, Naucalpan', 1],
         ['Arquitectura contemporánea en CDMX', 'Concreto, cristal y luz cenital: la Biblioteca Vasconcelos, el Anahuacalli, la Torre Insignia y más, en un día.', '', 'vasconcelos-2', 'Biblioteca Vasconcelos, CDMX', 1],
-        ['Palacios del Centro Histórico', 'Escaleras, patios y bóvedas del MUNAL, Bellas Artes y los palacios virreinales, con la ruta a pie y los horarios.', '/fotografos/rutas/centro-historico-cdmx/', 'munal-escalera', 'Museo Nacional de Arte, CDMX', 0],
+        ['Palacios del Centro Histórico', 'Escaleras, patios y bóvedas del MUNAL, Bellas Artes y los palacios virreinales, con la ruta a pie y los horarios.', '/rutas/centro-historico-cdmx/', 'munal-escalera', 'Museo Nacional de Arte, CDMX', 0],
       ],
       'ciudades' => [
-        ['Ciudad de México', 'Ver los spots', '/fotografos/lugares-para-fotos/ciudad-de-mexico/', 'bellas-artes-1', 'Palacio de Bellas Artes', 0],
-        ['Puerto Vallarta', 'Ver los spots', '/fotografos/lugares-para-fotos/puerto-vallarta/', 'muelle-los-muertos', 'Muelle de Playa Los Muertos', 0],
-        ['Guanajuato', 'Ver los spots', '/fotografos/lugares-para-fotos/guanajuato/', 'basilica-guanajuato', 'Basílica de Guanajuato', 0],
-        ['Zacatlán', 'Ver los spots', '/fotografos/lugares-para-fotos/zacatlan/', 'reloj-floral-zacatlan', 'Reloj floral', 0],
-        ['Toluca', 'Ver los spots', '/fotografos/lugares-para-fotos/toluca/', 'kiosco-toluca', 'Plaza González Arratia', 0],
-        ['Guadalajara', 'Ver los spots', '/fotografos/lugares-para-fotos/guadalajara/', 'puente-matute-remus', 'Puente Matute Remus', 0],
-        ['Oaxaca', 'Ver los spots', '/fotografos/lugares-para-fotos/oaxaca/', 'teatro-macedonio', 'Teatro Macedonio Alcalá', 0],
+        ['Ciudad de México', 'Ver los spots', '/lugares-para-fotos/ciudad-de-mexico/', 'bellas-artes-1', 'Palacio de Bellas Artes', 0],
+        ['Puerto Vallarta', 'Ver los spots', '/lugares-para-fotos/puerto-vallarta/', 'muelle-los-muertos', 'Muelle de Playa Los Muertos', 0],
+        ['Guanajuato', 'Ver los spots', '/lugares-para-fotos/guanajuato/', 'basilica-guanajuato', 'Basílica de Guanajuato', 0],
+        ['Zacatlán', 'Ver los spots', '/lugares-para-fotos/zacatlan/', 'reloj-floral-zacatlan', 'Reloj floral', 0],
+        ['Toluca', 'Ver los spots', '/lugares-para-fotos/toluca/', 'kiosco-toluca', 'Plaza González Arratia', 0],
+        ['Guadalajara', 'Ver los spots', '/lugares-para-fotos/guadalajara/', 'puente-matute-remus', 'Puente Matute Remus', 0],
+        ['Oaxaca', 'Ver los spots', '/lugares-para-fotos/oaxaca/', 'teatro-macedonio', 'Teatro Macedonio Alcalá', 0],
       ],
       'sesiones' => [
-        ['XV años', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/xv-anos/', 'castillo-chapultepec', 'Castillo de Chapultepec', 0],
-        ['Preboda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/preboda/', 'santa-maria-regla', 'Ex Hacienda de Santa María Regla', 0],
-        ['Boda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/boda/', 'ex-convento-churubusco', 'Ex Convento de Churubusco', 0],
-        ['Familia', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/familia/', 'anahuacalli-1', 'Museo Anahuacalli', 0],
-        ['Retrato y moda', 'Lugares para la sesión', '/fotografos/lugares-para-sesion-de-fotos/retrato/', 'casa-wabi-1', 'Casa Wabi, Oaxaca', 0],
+        ['XV años', 'Lugares para la sesión', '/lugares-para-sesion-de-fotos/xv-anos/', 'castillo-chapultepec', 'Castillo de Chapultepec', 0],
+        ['Preboda', 'Lugares para la sesión', '/lugares-para-sesion-de-fotos/preboda/', 'santa-maria-regla', 'Ex Hacienda de Santa María Regla', 0],
+        ['Boda', 'Lugares para la sesión', '/lugares-para-sesion-de-fotos/boda/', 'ex-convento-churubusco', 'Ex Convento de Churubusco', 0],
+        ['Familia', 'Lugares para la sesión', '/lugares-para-sesion-de-fotos/familia/', 'anahuacalli-1', 'Museo Anahuacalli', 0],
+        ['Retrato y moda', 'Lugares para la sesión', '/lugares-para-sesion-de-fotos/retrato/', 'casa-wabi-1', 'Casa Wabi, Oaxaca', 0],
       ],
       'luz' => [
-        ['Hora dorada hoy', 'A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días.', '/fotografos/hora-dorada/', 'carcamo-dolores', 'Cárcamo de Dolores, CDMX', 0],
-        ['Fase lunar', 'Cómo está la luna, a qué hora sale y las próximas llenas y nuevas.', '/fotografos/fase-lunar/', 'reloj-floral-zacatlan', 'Reloj floral, Zacatlán', 0],
-        ['Vía Láctea', 'Qué noches del mes se ve el núcleo sin luna, y a qué hora.', '/fotografos/via-lactea/', 'laguna-chignahuapan', 'Laguna de Chignahuapan, Puebla', 0],
+        ['Hora dorada hoy', 'A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días.', '/hora-dorada/', 'carcamo-dolores', 'Cárcamo de Dolores, CDMX', 0],
+        ['Fase lunar', 'Cómo está la luna, a qué hora sale y las próximas llenas y nuevas.', '/fase-lunar/', 'reloj-floral-zacatlan', 'Reloj floral, Zacatlán', 0],
+        ['Vía Láctea', 'Qué noches del mes se ve el núcleo sin luna, y a qué hora.', '/via-lactea/', 'laguna-chignahuapan', 'Laguna de Chignahuapan, Puebla', 0],
       ],
       'antes' => [
-        ['Permisos para fotografiar', 'INAH, museos, parques y calles: cuándo se pide permiso, a quién y cuánto cuesta.', '/fotografos/guias/permisos-para-fotografiar/', 'munal-patio', 'Patio del MUNAL, CDMX', 0],
-        ['Volar dron en México', 'La NOM-107, dónde sí y dónde no, y cómo transportarlo.', '/fotografos/guias/drones-en-mexico/', 'tuliman-2', 'Cascadas de Tulimán, Puebla', 0],
-        ['Qué fotografiar cada mes', 'Fiestas, temporadas y cielo, mes por mes. Está en Escena.', '/fotografos/calendario-fotografico/', 'calvario-metepec', 'El Calvario de Metepec', 0],
+        ['Permisos para fotografiar', 'INAH, museos, parques y calles: cuándo se pide permiso, a quién y cuánto cuesta.', '/guias/permisos-para-fotografiar/', 'munal-patio', 'Patio del MUNAL, CDMX', 0],
+        ['Volar dron en México', 'La NOM-107, dónde sí y dónde no, y cómo transportarlo.', '/guias/drones-en-mexico/', 'tuliman-2', 'Cascadas de Tulimán, Puebla', 0],
+        ['Qué fotografiar cada mes', 'Fiestas, temporadas y cielo, mes por mes. Está en Escena.', '/calendario-fotografico/', 'calvario-metepec', 'El Calvario de Metepec', 0],
       ],
       'pronto' => [
         ['Técnicas', 'Líneas verticales en arquitectura, larga exposición, composición, retrato con luz natural: explicadas con fotos hechas en México.', '', 'vasconcelos-3', 'Biblioteca Vasconcelos, CDMX', 1],
@@ -540,6 +551,12 @@ function migrar(PDO $pdo): void {
     token CHAR(64) NOT NULL, fotos VARCHAR(8) NOT NULL DEFAULT 'borrar', estado VARCHAR(12) NOT NULL DEFAULT 'pedido', previo TEXT NULL,
     pedido DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, confirmado DATETIME NULL, ejecutar DATETIME NULL, hecho DATETIME NULL,
     UNIQUE KEY (token), KEY (correo), KEY (estado, ejecutar)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // v40: Hora Dorada se mudó a la raíz de horadorada.mx. Las ligas guardadas que empezaban con /fotografos/ pierden ese
+  // prefijo (sólo al inicio: /img/fotografos/… son archivos y no cambian). La bitácora del equipo se queda como se escribió.
+  foreach (['guia_tarjetas' => 'href', 'portada_destacado' => 'href', 'avisos' => 'liga'] as $t => $c) {
+    $pdo->exec("UPDATE $t SET $c = CONCAT('/', SUBSTRING($c, 13)) WHERE $c LIKE '/fotografos/%'");
+    $pdo->exec("UPDATE $t SET $c = '/' WHERE $c = '/fotografos'");
+  }
   @file_put_contents($marca, $VERSION);
 }
 
@@ -568,16 +585,16 @@ function stats_rutas(PDO $pdo): array {
   $r = [];
   $v = $pdo->query("SELECT ruta, SUM(n) FROM ruta_vistas WHERE dia >= CURDATE() - INTERVAL 30 DAY GROUP BY ruta")->fetchAll(PDO::FETCH_KEY_PAIR);
   $c = [];
-  try { $c = $pdo->query("SELECT destino, SUM(n) FROM compartidos WHERE destino LIKE '/fotografos/rutas/%' GROUP BY destino")->fetchAll(PDO::FETCH_KEY_PAIR); } catch (Throwable) {}
+  try { $c = $pdo->query("SELECT destino, SUM(n) FROM compartidos WHERE destino LIKE '/rutas/%' GROUP BY destino")->fetchAll(PDO::FETCH_KEY_PAIR); } catch (Throwable) {}
   $f = $pdo->query("SELECT ruta, COUNT(*) FROM ruta_fotos GROUP BY ruta")->fetchAll(PDO::FETCH_KEY_PAIR);
   foreach ($pdo->query("SELECT slug FROM rutas_curadas")->fetchAll(PDO::FETCH_COLUMN) as $s)
-    $r[$s] = ['v30' => (int)($v[$s] ?? 0), 'compartidas' => (int)($c["/fotografos/rutas/$s/"] ?? 0), 'fotos' => (int)($f[$s] ?? 0)];
+    $r[$s] = ['v30' => (int)($v[$s] ?? 0), 'compartidas' => (int)($c["/rutas/$s/"] ?? 0), 'fotos' => (int)($f[$s] ?? 0)];
   $fs = $pdo->query("SELECT spot_id, COUNT(*) FROM spot_fotos WHERE estado = 'publicada' GROUP BY spot_id")->fetchAll(PDO::FETCH_KEY_PAIR);
   foreach ($pdo->query("SELECT codigo, paradas FROM rutas_usuario WHERE estado <> 'borrada'")->fetchAll() as $u) {
     $n = 0;
     foreach (json_decode((string)$u['paradas'], true) ?: [] as $p) $n += (int)($fs[(int)($p['id'] ?? 0)] ?? 0);
     $k = "u:{$u['codigo']}";
-    $r[$k] = ['v30' => (int)($v[$k] ?? 0), 'compartidas' => (int)($c["/fotografos/rutas/u/{$u['codigo']}/"] ?? 0), 'fotos' => $n];
+    $r[$k] = ['v30' => (int)($v[$k] ?? 0), 'compartidas' => (int)($c["/rutas/u/{$u['codigo']}/"] ?? 0), 'fotos' => $n];
   }
   return $r;
 }
@@ -619,9 +636,9 @@ function foto_publicada(PDO $pdo, int $foto, ?int $quien = null): void {
   if ($f['cliente_id']) guardar_puntos($pdo, (int)$f['cliente_id']);
   if ($f['estado'] !== 'pendiente' || !$f['correo'] || $f['spot_estado'] !== 'publicado' || ($quien && (int)$f['cliente_id'] === $quien)) return;
   evento($pdo, (int)$f['cliente_id'], 'spot_foto_publicada', (string)$f['nombre']);
-  avisar($pdo, (int)$f['cliente_id'], "Tu foto de «{$f['nombre']}» ya está publicada", "/fotografos/spots/{$f['slug']}/");
+  avisar($pdo, (int)$f['cliente_id'], "Tu foto de «{$f['nombre']}» ya está publicada", "/spots/{$f['slug']}/");
   enviar_correo((string)$f['correo'], 'Tu foto ya está publicada', "Hola:\n\nTu foto de «{$f['nombre']}» ya está publicada en Hora Dorada, con tu nombre:\n\n"
-    . url_base() . "/fotografos/spots/{$f['slug']}/\n\nCompártela: cada visita que llegue por tu liga cuenta para tu siguiente insignia.\n\nHora Dorada", 'contacto@wiseminds.mx');
+    . url_base() . "/spots/{$f['slug']}/\n\nCompártela: cada visita que llegue por tu liga cuenta para tu siguiente insignia.\n\nHora Dorada", CORREO_HD);
 }
 
 // Rory: el reconocimiento que más mueve es saber que eligieron tu foto. Si alguien del equipo hace ★ principal la foto de
@@ -633,12 +650,12 @@ function avisar_destacada(PDO $pdo, int $foto, array $yo, ?array $ruta = null): 
   $f = $q->fetch();
   if (!$f || !$f['correo'] || (int)$f['cliente_id'] === (int)($yo['cliente_id'] ?? 0)) return;
   [$asunto, $que, $liga] = $ruta
-    ? ['Tu foto es la portada de una ruta', "Elegimos tu foto de «{$f['nombre']}» como portada de la ruta «{$ruta['titulo']}».", "/fotografos/rutas/{$ruta['slug']}/"]
-    : ['Tu foto es la principal de un spot', "Elegimos tu foto como la principal de «{$f['nombre']}»: es la que sale primero en el mapa, en la ficha y en las rutas que pasan por ahí.", "/fotografos/spots/{$f['slug']}/"];
+    ? ['Tu foto es la portada de una ruta', "Elegimos tu foto de «{$f['nombre']}» como portada de la ruta «{$ruta['titulo']}».", "/rutas/{$ruta['slug']}/"]
+    : ['Tu foto es la principal de un spot', "Elegimos tu foto como la principal de «{$f['nombre']}»: es la que sale primero en el mapa, en la ficha y en las rutas que pasan por ahí.", "/spots/{$f['slug']}/"];
   evento($pdo, (int)$f['cliente_id'], $ruta ? 'foto_portada_ruta' : 'foto_principal', (string)($ruta['titulo'] ?? $f['nombre']));
   avisar($pdo, (int)$f['cliente_id'], $ruta ? "★ Tu foto de «{$f['nombre']}» es la portada de la ruta «{$ruta['titulo']}»" : "★ Tu foto es la principal de «{$f['nombre']}»", $liga);
   enviar_correo((string)$f['correo'], $asunto, "Hola:\n\n$que\n\n" . url_base() . "$liga\n\n"
-    . "Vale 3 puntos para tu nivel y cuenta para la insignia Ojo de portada. Compártela: cada visita que llegue por tu liga también suma.\n\nHora Dorada", 'contacto@wiseminds.mx');
+    . "Vale 3 puntos para tu nivel y cuenta para la insignia Ojo de portada. Compártela: cada visita que llegue por tu liga también suma.\n\nHora Dorada", CORREO_HD);
 }
 
 // Cuánto tarda la revisión de una foto, con las últimas 30 revisadas (si hay menos de 5, una promesa prudente).
@@ -753,8 +770,8 @@ function avisar(PDO $pdo, int $cliente, string $texto, string $liga = '', ?strin
 // Insignias y nivel nuevos: un aviso por cada uno, la primera vez que se gana.
 function avisar_logros(PDO $pdo, int $id, bool $visto = false, ?array $l = null): void {
   $l ??= logros($pdo, $id);
-  if ($l['nivel']['n'] > 1) avisar($pdo, $id, "Subiste a nivel {$l['nivel']['n']}: {$l['nivel']['nombre']}", '/fotografos/cuenta/', "nivel:{$l['nivel']['n']}", $visto);
-  foreach ($l['insignias'] as $x) if ($x['ganada']) avisar($pdo, $id, "Ganaste la insignia {$x['nombre']}: {$x['pide']}", '/fotografos/cuenta/', "insignia:{$x['clave']}", $visto);
+  if ($l['nivel']['n'] > 1) avisar($pdo, $id, "Subiste a nivel {$l['nivel']['n']}: {$l['nivel']['nombre']}", '/cuenta/', "nivel:{$l['nivel']['n']}", $visto);
+  foreach ($l['insignias'] as $x) if ($x['ganada']) avisar($pdo, $id, "Ganaste la insignia {$x['nombre']}: {$x['pide']}", '/cuenta/', "insignia:{$x['clave']}", $visto);
 }
 
 function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): void {
@@ -763,7 +780,11 @@ function evento(PDO $pdo, ?int $cliente, string $tipo, string $detalle = ''): vo
 
 // ---------- Panel: origen, sesión y correo ----------
 
-const ORIGENES_OK = ['https://wiseminds.mx', 'https://www.wiseminds.mx'];
+// Hora Dorada vive en horadorada.mx. La misma API también se publica en wiseminds.mx (Sitio Listo y los cron viejos),
+// por eso se aceptan ambos orígenes; las ligas de los correos siempre van a horadorada.mx.
+const DOMINIO_HD = 'horadorada.mx';
+const CORREO_HD = 'hola@horadorada.mx'; // Buzón público (responder a): se crea en cPanel.
+const ORIGENES_OK = ['https://horadorada.mx', 'https://www.horadorada.mx', 'https://wiseminds.mx', 'https://www.wiseminds.mx'];
 // Estados en los que el cliente puede entrar al panel (los cambias en phpMyAdmin, columna "estado").
 const ESTADOS_PANEL = ['pago', 'configurando', 'publicado', 'activo'];
 // Estados en los que su página es pública.
@@ -782,7 +803,7 @@ function es_local(): bool {
 
 function url_base(): string {
   if (es_local()) return 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-  return 'https://wiseminds.mx';
+  return 'https://' . DOMINIO_HD;
 }
 
 // Las peticiones que cambian algo solo se aceptan desde el propio sitio.
@@ -882,7 +903,7 @@ function cerrar_sesion(PDO $pdo): void {
 }
 
 function enviar_correo(string $para, string $asunto, string $texto, string $responderA = ''): bool {
-  $remitente = 'no-responder@wiseminds.mx';
+  $remitente = 'no-responder@' . DOMINIO_HD;
   $cab = ['From: Hora Dorada <' . $remitente . '>', 'Content-Type: text/plain; charset=UTF-8'];
   if ($responderA) $cab[] = 'Reply-To: ' . str_replace(["\r", "\n"], '', $responderA);
   if (es_local()) { // En local no hay servidor de correo: se deja en un archivo.
@@ -961,12 +982,12 @@ function ficha_valida(string $uso, string $ficha, int $min = 5, int $max = 7200)
   return $edad >= $min && $edad <= $max;
 }
 
-// Locaciones publicadas (las genera la compilación en /fotografos/locaciones.json).
+// Locaciones publicadas (las genera la compilación en /locaciones.json).
 function locaciones(): array {
   static $l = null;
   if ($l === null) {
     $l = [];
-    foreach (json_decode((string)@file_get_contents(raiz_publica() . '/fotografos/locaciones.json'), true) ?: [] as $x) $l[$x['slug']] = $x;
+    foreach (json_decode((string)@file_get_contents(raiz_publica() . '/locaciones.json'), true) ?: [] as $x) $l[$x['slug']] = $x;
   }
   return $l;
 }
@@ -1021,6 +1042,11 @@ const ESTADOS = ['nuevo', 'contactado', 'pago', 'configurando', 'publicado', 'ac
 // Correos con acceso al backoffice: 'admins' en config.php, o el de contacto.
 function admins(): array {
   return array_map('mb_strtolower', (array)(config()['admins'] ?? ['contacto@wiseminds.mx']));
+}
+
+// A dónde llegan los avisos internos (spot nuevo, reserva, algo por revisar): al primer admin.
+function correo_equipo(): string {
+  return admins()[0];
 }
 
 // ── Equipo del backoffice ──
@@ -1119,7 +1145,7 @@ function slug_de(string $texto): string {
 
 const NOMBRE_FX = 'Hora Dorada';
 
-// Rutas que ya usa el sitio bajo /fotografos/spots/: un spot no puede llamarse así.
+// Rutas que ya usa el sitio bajo /spots/: un spot no puede llamarse así.
 const SLUGS_RESERVADOS = ['agregar', 'ficha', 'en', 'tipo', 'top'];
 
 // Cambia la dirección de un spot a la de su nombre actual: la vieja queda redirigiendo y las rutas que lo usan se actualizan.
@@ -1194,7 +1220,7 @@ function autor_de(array $f, bool $real = false): array {
   if ($anonimo) return ['nombre' => "$nombre (anónimo)", 'url' => ''];
   // Su página de fotógrafo (si la tiene publicada) o su perfil de comunidad; y su primera liga verificada (Instagram, web…).
   $pagina = !empty($f['pagina_slug']) ? '/f/' . $f['pagina_slug'] . '/' : '';
-  $url = $pagina ?: (!empty($f['autor_slug']) ? '/fotografos/comunidad/' . $f['autor_slug'] . '/' : '');
+  $url = $pagina ?: (!empty($f['autor_slug']) ? '/comunidad/' . $f['autor_slug'] . '/' : '');
   $pdo = db();
   $red = $pdo ? (ligas_de($pdo, (int)$f['cliente_id'])[0] ?? null) : null;
   return ['nombre' => $nombre, 'url' => $url, 'red' => $red ? ['id' => $red['id'], 'url' => $red['url'], 'etiqueta' => $red['etiqueta'], 'tipo' => $red['tipo']] : null];
@@ -1501,7 +1527,7 @@ function firma_de(array $datos, string $nombre, int $cliente, PDO $pdo): string 
 
 // Pone la firma abajo a la derecha, con sombra para que se lea en cualquier foto: el autor arriba y, más chico, de dónde
 // salió (para que quien la descargue o la comparta sepa dónde verla). Devuelve la ruta del archivo firmado (en caché).
-const FIRMA_SITIO = 'Hora Dorada · wiseminds.mx';
+const FIRMA_SITIO = 'Hora Dorada · horadorada.mx';
 function foto_firmada(string $ruta, string $firma): string {
   $dest = $ruta . '-f' . substr(md5($firma . FIRMA_SITIO), 0, 8);
   if (is_file($dest) && filemtime($dest) >= filemtime($ruta)) return $dest;
@@ -1600,7 +1626,7 @@ function top_comunidad(PDO $pdo, ?string $desde = null, int $limite = 20): array
     HAVING spots + fotos + datos > 0 ORDER BY spots * 10 + fotos * 3 + datos DESC, c.id LIMIT " . (int)$limite;
   return array_map(function ($c) use ($pdo) {
     $d = json_decode((string)$c['datos'], true) ?: [];
-    $url = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : ($c['slug'] ? '/fotografos/comunidad/' . $c['slug'] . '/' : '');
+    $url = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : ($c['slug'] ? '/comunidad/' . $c['slug'] . '/' : '');
     return ['id' => (int)$c['id'], 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'url' => $url,
       'spots' => (int)$c['spots'], 'fotos' => (int)$c['fotos'], 'datos' => (int)$c['datos'],
       'puntos' => (int)$c['spots'] * 10 + (int)$c['fotos'] * 3 + (int)$c['datos'], 'insignias' => insignias($pdo, (int)$c['id'])];
@@ -1836,7 +1862,7 @@ function enviar_enlace(PDO $pdo, int $id, string $correo, string $intro = 'Entra
   $pdo->prepare('INSERT INTO accesos (cliente_id, hash, vence) VALUES (?, ?, NOW() + INTERVAL 15 MINUTE)')->execute([$id, hash('sha256', $codigo)]);
   $enlace = url_base() . '/api/entrar.php?t=' . $codigo . (in_array($ir, IR_PANEL, true) ? "&ir=$ir" : '');
   enviar_correo($correo, 'Tu enlace para entrar a Hora Dorada',
-    "Hola:\n\n$intro Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nPara volver después: wiseminds.mx/panel\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
+    "Hola:\n\n$intro Vence en 15 minutos y sirve una sola vez:\n\n$enlace\n\nPara volver después: horadorada.mx/panel\n\nSi no lo pediste, ignora este correo.\n\nHora Dorada");
   evento($pdo, $id, 'acceso_solicitado');
 }
 

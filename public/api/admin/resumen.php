@@ -77,12 +77,12 @@ try {
 
 $top = $topRutas = [];
 try {
-  $top = array_map(fn($r) => ['nombre' => $r['nombre'], 'href' => "/fotografos/spots/{$r['slug']}/", 'n' => (int)$r['n']], $pdo->query(
+  $top = array_map(fn($r) => ['nombre' => $r['nombre'], 'href' => "/spots/{$r['slug']}/", 'n' => (int)$r['n']], $pdo->query(
     "SELECT s.nombre, s.slug, SUM(v.n) AS n FROM spot_vistas v JOIN spots s ON s.id = v.spot_id
      WHERE v.dia >= CURDATE() - INTERVAL 6 DAY AND s.estado = 'publicado' GROUP BY s.id ORDER BY n DESC LIMIT 5")->fetchAll());
   $topRutas = array_map(function ($r) {
     $u = str_starts_with($r['ruta'], 'u:');
-    return ['nombre' => $r['titulo'] ?: ($u ? 'Ruta de la comunidad' : $r['ruta']), 'href' => $u ? '/fotografos/rutas/u/?c=' . substr($r['ruta'], 2) : "/fotografos/rutas/ver/?r={$r['ruta']}", 'n' => (int)$r['n']];
+    return ['nombre' => $r['titulo'] ?: ($u ? 'Ruta de la comunidad' : $r['ruta']), 'href' => $u ? '/rutas/u/?c=' . substr($r['ruta'], 2) : "/rutas/ver/?r={$r['ruta']}", 'n' => (int)$r['n']];
   }, $pdo->query("SELECT v.ruta, COALESCE(c.titulo, u.titulo) AS titulo, SUM(v.n) AS n FROM ruta_vistas v
       LEFT JOIN rutas_curadas c ON c.slug = v.ruta LEFT JOIN rutas_usuario u ON CONCAT('u:', u.codigo) = v.ruta
       WHERE v.dia >= CURDATE() - INTERVAL 6 DAY GROUP BY v.ruta ORDER BY n DESC LIMIT 5")->fetchAll());

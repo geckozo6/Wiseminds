@@ -75,7 +75,7 @@ if ($accion === 'grupo_crear') {
   } while ($q->fetchColumn());
   $pdo->prepare('INSERT INTO spot_grupos (codigo, nombre, para, mensaje, spots) VALUES (?,?,?,?,?)')
     ->execute([$codigo, $nombre, $txt($d['para'] ?? '', 90), $txt($d['mensaje'] ?? '', 400), json_encode($ids)]);
-  responder(200, ['ok' => true, 'codigo' => $codigo, 'url' => url_base() . "/fotografos/spots/completar/?g=$codigo"]);
+  responder(200, ['ok' => true, 'codigo' => $codigo, 'url' => url_base() . "/spots/completar/?g=$codigo"]);
 }
 
 if ($accion === 'grupo_quitar') {
@@ -90,9 +90,9 @@ if ($accion === 'rechazar') {
   if (!$p) responder(404, ['ok' => false, 'error' => 'propuesta']);
   $motivo = $txt($d['motivo'] ?? '', 300);
   $pdo->prepare("UPDATE spot_propuestas SET estado = 'rechazada', motivo = ? WHERE id = ?")->execute([$motivo, $p['id']]);
-  if ($p['cliente_id']) avisar($pdo, (int)$p['cliente_id'], "No publicamos lo que propusiste para «{$p['spot']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/spots/{$p['slug']}/#completar");
+  if ($p['cliente_id']) avisar($pdo, (int)$p['cliente_id'], "No publicamos lo que propusiste para «{$p['spot']}»" . ($motivo ? ": $motivo" : ''), "/spots/{$p['slug']}/#completar");
   if ($motivo && $p['correo']) enviar_correo((string)$p['correo'], "Sobre lo que propusiste para «{$p['spot']}»",
-    "Gracias por ayudar a completar este spot. Esta vez no lo publicamos:\n\n$motivo\n\nSi quieres, puedes corregirlo desde la misma ficha:\n" . url_base() . "/fotografos/spots/{$p['slug']}/#completar");
+    "Gracias por ayudar a completar este spot. Esta vez no lo publicamos:\n\n$motivo\n\nSi quieres, puedes corregirlo desde la misma ficha:\n" . url_base() . "/spots/{$p['slug']}/#completar");
   responder(200, ['ok' => true]);
 }
 
@@ -120,13 +120,13 @@ if ($accion === 'aprobar') {
   $pdo->prepare('UPDATE spots SET descripcion = COALESCE(NULLIF(?, \'\'), descripcion), acceso = COALESCE(NULLIF(?, \'\'), acceso),
     costo = COALESCE(NULLIF(?, \'\'), costo), luz = COALESCE(NULLIF(?, \'\'), luz), aporte_id = COALESCE(?, aporte_id) WHERE id = ?')
     ->execute([$desc, $acceso, $costo, $luz, $aporte, $s['id']]);
-  $url = url_base() . "/fotografos/spots/{$s['slug']}/";
+  $url = url_base() . "/spots/{$s['slug']}/";
   foreach ($pend as $p) {
     $ok = in_array((int)$p['id'], $incluye, true);
     $pdo->prepare('UPDATE spot_propuestas SET estado = ? WHERE id = ?')->execute([$ok ? 'aprobada' : 'descartada', $p['id']]);
     if ($ok && $p['cliente_id']) guardar_puntos($pdo, (int)$p['cliente_id']);
     $propio = (int)$p['cliente_id'] === (int)$s['cliente_id']; // editó su propio spot: no suma puntos
-    if ($ok && $p['cliente_id']) avisar($pdo, (int)$p['cliente_id'], $propio ? "Ya se publicaron tus cambios a «{$s['nombre']}»" : "Ya está publicado lo que aportaste a «{$s['nombre']}»", "/fotografos/spots/{$s['slug']}/");
+    if ($ok && $p['cliente_id']) avisar($pdo, (int)$p['cliente_id'], $propio ? "Ya se publicaron tus cambios a «{$s['nombre']}»" : "Ya está publicado lo que aportaste a «{$s['nombre']}»", "/spots/{$s['slug']}/");
     if ($ok && $p['correo']) enviar_correo((string)$p['correo'], $propio ? "Ya se publicaron tus cambios a «{$s['nombre']}»" : "Ya está publicado lo que aportaste a «{$s['nombre']}»",
       $propio ? "Tus cambios a este spot ya se ven en Hora Dorada:\n\n$url" : "¡Gracias! Lo que aportaste a este spot ya se ve en Hora Dorada:\n\n$url\n\nTe suma 4 puntos para tu nivel y cuenta para la insignia Completa spots. Compártelo desde la ficha (botón Compartir): sale una imagen lista para tu estado o historia.");
   }

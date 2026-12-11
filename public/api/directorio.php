@@ -56,7 +56,7 @@ foreach ($filas as $c) {
   $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
   $personas[] = [
     'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'],
-    'perfil' => '/fotografos/comunidad/' . $c['slug'] . '/',
+    'perfil' => '/comunidad/' . $c['slug'] . '/',
     'pagina' => $pag ? '/f/' . $c['pagina_slug'] . '/' : '',
     'especialidad' => $pag['especialidad'] ?? '', 'ciudad' => ($pag['ciudad'] ?? '') ?: trim((string)($d['ciudad'] ?? '') . ((!empty($d['ciudad']) && !empty($d['entidad'])) ? ', ' : '') . (string)($d['entidad'] ?? '')), 'desde' => (int)preg_replace('/\D/', '', (string)($pag['precio'] ?? '')) ?: null,
     'foto' => $foto, 'fotos_estado' => (object)($porEstado[(int)$c['id']] ?? []), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => $sesiones, 'disponible' => $sesiones && !empty($d['disponible']),

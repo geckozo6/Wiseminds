@@ -1,5 +1,5 @@
 <?php
-// Contenido administrable de las guías: tarjetas de la página /fotografos/guias/ y textos sueltos (intro y consejos de cada
+// Contenido administrable de las guías: tarjetas de la página /guias/ y textos sueltos (intro y consejos de cada
 // tipo de sesión…). Lo ve todo el mundo; si quien pide es admin, también trae lo oculto y avisa que puede editar ahí mismo.
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';

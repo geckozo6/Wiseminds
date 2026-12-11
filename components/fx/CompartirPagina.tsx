@@ -18,7 +18,7 @@ export default function CompartirPagina({ frase, sub = "Guía para fotógrafos e
   useEffect(() => {
     const leer = () => {
     const url = location.pathname;
-    let resto = url.replace(/^\/fotografos\/?/, "").replace(/\/$/, "");
+    let resto = url.replace(/^\//, "").replace(/\/$/, "");
     for (const [largo, corto] of Object.entries(ALIAS)) if (resto === largo || resto.startsWith(largo + "/")) resto = corto + resto.slice(largo.length);
     const main = document.querySelector("main");
     const titulo = (main?.querySelector("h1")?.textContent ?? document.title).replace(/\s+/g, " ").trim();
@@ -26,7 +26,7 @@ export default function CompartirPagina({ frase, sub = "Guía para fotógrafos e
     const fotos = [...new Set([...(main?.querySelectorAll<HTMLImageElement>("img") ?? [])]
       .filter((i) => !i.closest("nav, header, .fx-comp") && /^\/(img\/(guias|fotografos)|api\/(spot-foto|img)\.php)/.test(i.getAttribute("src") ?? "") && !/\.svg/.test(i.getAttribute("src") ?? ""))
       .map((i) => (i.getAttribute("src") ?? "").replace("&t=1", "").replace("t=1&", "")))].slice(0, 3);
-    setD({ url, corto: resto ? `/g/${resto}` : "/fotografos", titulo, fotos: fotos.length ? fotos : base });
+    setD({ url, corto: resto ? `/g/${resto}` : "/", titulo, fotos: fotos.length ? fotos : base });
     };
     // Varias páginas cargan sus spots después: se vuelven a buscar fotos un par de veces.
     leer();

@@ -101,7 +101,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
       <div className="fx-fila-entre">
         <div>
           <h2 className="fx-h3">Tus spots</h2>
-          <p className="fx-muted">Comparte lugares buenos para fotografiar. Salen en el <Link href="/fotografos/spots/">mapa de spots</Link> con tu nombre (o como anónimo, si lo prefieres) y tus fotos.</p>
+          <p className="fx-muted">Comparte lugares buenos para fotografiar. Salen en el <Link href="/spots/">mapa de spots</Link> con tu nombre (o como anónimo, si lo prefieres) y tus fotos.</p>
         </div>
       </div>
       {aviso && <p className="fx-ok" role="status">{aviso}</p>}
@@ -135,11 +135,11 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
                 </section>
               )}
               {pubSel && elegido.pinAprox && (
-                <p className="fx-ms-pin">El pin de este lugar es aproximado. <Link href={`/fotografos/spots/${elegido.slug}/#corregir`}>Ponerlo en el lugar exacto →</Link></p>
+                <p className="fx-ms-pin">El pin de este lugar es aproximado. <Link href={`/spots/${elegido.slug}/#corregir`}>Ponerlo en el lugar exacto →</Link></p>
               )}
               <div className="fx-ms-pie">
                 <label className="fx-check fx-small"><input type="checkbox" checked={!!elegido.anonimo} onChange={(e) => anonimo(elegido, e.target.checked)} /> Mostrar como anónimo</label>
-                {pubSel && <Link href={`/fotografos/spots/${elegido.slug}/`} target="_blank" className="fx-small">Verlo en el mapa ↗</Link>}
+                {pubSel && <Link href={`/spots/${elegido.slug}/`} target="_blank" className="fx-small">Verlo en el mapa ↗</Link>}
                 {elegido.borrarPedido ? <span className="fx-small fx-muted">Pediste borrarlo · en revisión</span>
                   : ["publicado", "pendiente"].includes(elegido.estado) && <button className="fx-link fx-ms-borrar" onClick={() => pedirBorrar(elegido)}>Pedir que se borre</button>}
               </div>
@@ -249,7 +249,7 @@ function GrupoFotos({ spotId, nombre, slug, puedeSubir, fotos, alCambiar, sinTit
 
   return (
     <section className="fx-grupo-fotos">
-      {sinTitulo ? <p className="fx-muted fx-small">Arrastra o usa las flechas para cambiar el orden, sube más o bórralas. Solo tocas las tuyas.</p> : <h4>{slug ? <Link href={`/fotografos/spots/${slug}/`}>{nombre}</Link> : nombre} <span className="fx-muted fx-small">· {orden.length} de {MAX}</span></h4>}
+      {sinTitulo ? <p className="fx-muted fx-small">Arrastra o usa las flechas para cambiar el orden, sube más o bórralas. Solo tocas las tuyas.</p> : <h4>{slug ? <Link href={`/spots/${slug}/`}>{nombre}</Link> : nombre} <span className="fx-muted fx-small">· {orden.length} de {MAX}</span></h4>}
       {orden.length > 0 && (
         <ul className="fx-mis-fotos">
           {orden.map((f, i) => (
@@ -302,7 +302,7 @@ function FotosNoPublicadas({ fotos, alCambiar }: { fotos: MiFoto[]; alCambiar: (
           <li key={f.id}>
             <img src={f.mini || f.url} alt="" loading="lazy" />
             <span>
-              <b>{f.slug ? <Link href={`/fotografos/spots/${f.slug}/#sube-tu-foto`}>{f.spot}</Link> : f.spot}</b>
+              <b>{f.slug ? <Link href={`/spots/${f.slug}/#sube-tu-foto`}>{f.spot}</Link> : f.spot}</b>
               <span className="fx-small">{f.motivo ? `Motivo: ${f.motivo}` : "No cumplió con lo que buscamos para el mapa."}</span>
               <button type="button" className="fx-link" onClick={() => quitar(f.id)}>Quitar de esta lista</button>
             </span>
@@ -327,7 +327,7 @@ function Guardados() {
         <ul className="fx-guardados">
           {spots.map((s) => (
             <li key={s.id}>
-              <Link href={`/fotografos/spots/${s.slug}/`}>
+              <Link href={`/spots/${s.slug}/`}>
                 {s.mini ? <img src={s.mini} alt="" loading="lazy" /> : <span className="fx-spot-sinfoto" />}
                 <b>{s.nombre}</b><span className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</span>
               </Link>

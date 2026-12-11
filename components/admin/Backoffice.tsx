@@ -142,7 +142,7 @@ function Tablero({ yo, salir }: { yo: Yo; salir: () => void }) {
           );
         })}
         <div className="bo-menu-pie">
-          <a href="/fotografos/" target="_blank" rel="noopener">Ver sitio ↗</a>
+          <a href="/" target="_blank" rel="noopener">Ver sitio ↗</a>
           <span title={yo.correo}>{yo.correo}<small>{yo.dueno ? "dueño" : yo.rol}</small></span>
           <button type="button" onClick={salir}>Salir</button>
         </div>
@@ -232,7 +232,7 @@ function Ficha({ id, estados, cerrar, cambio }: { id: number; estados: string[];
       <p className="bo-links">
         <a href={`mailto:${c.correo}`}>{c.correo}</a>
         {wa && <a href={`https://wa.me/52${wa.slice(-10)}`} target="_blank" rel="noopener">WhatsApp</a>}
-        {c.slug && <a href={`/fotografos/perfil/?u=${c.slug}`} target="_blank">Ver página</a>}
+        {c.slug && <a href={`/perfil/?u=${c.slug}`} target="_blank">Ver página</a>}
       </p>
 
       <div className="bo-bloque">

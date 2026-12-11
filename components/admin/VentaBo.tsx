@@ -39,7 +39,7 @@ export default function VentaBo() {
               <b>{f.titulo || "Sin título"}</b> <span className="sl-muted">{f.ancho}×{f.alto} · {f.mb} MB · {f.creado.slice(0, 10)}</span>
               <p className="sl-muted">
                 {f.cuenta.nombre} · {f.cuenta.correo} · cuenta desde {f.cuenta.alta} · {f.cuenta.publicadas} fotos publicadas en spots
-                {f.cuenta.slug && <> · <a href={`/fotografos/comunidad/${f.cuenta.slug}/`} target="_blank" rel="noopener">perfil ↗</a></>}
+                {f.cuenta.slug && <> · <a href={`/comunidad/${f.cuenta.slug}/`} target="_blank" rel="noopener">perfil ↗</a></>}
               </p>
               <p className="sl-muted">Declaró como <b>{f.cuenta.declaracion?.nombre ?? "—"}</b> el {f.cuenta.declaracion?.fecha ?? "—"}</p>
               {f.alertas.length > 0 && <p>{f.alertas.map((a) => <span key={a} className="bo-badge">{ALERTA[a] ?? a}</span>)}</p>}

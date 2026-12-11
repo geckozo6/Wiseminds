@@ -21,22 +21,22 @@ type Logros = {
 
 const num = (n: number) => n.toLocaleString("es-MX");
 const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const C = "/fotografos/spots/completar/?f=";
+const C = "/spots/completar/?f=";
 const ACCION: Record<string, { txt: string; href: string }> = {
-  spots: { txt: "Proponer un spot", href: "/fotografos/cuenta/?tab=spots&nuevo=1" },
+  spots: { txt: "Proponer un spot", href: "/cuenta/?tab=spots&nuevo=1" },
   fotos: { txt: "Spots sin foto", href: C + "foto" },
   principales: { txt: "Spots sin foto ★ principal", href: C + "principal" },
-  rutas: { txt: "Armar una ruta", href: "/fotografos/rutas/armar/" },
-  visitas: { txt: "Compartir tus rutas", href: "/fotografos/cuenta/?tab=rutas" },
-  perfil: { txt: "Completar perfil", href: "/fotografos/cuenta/?tab=miperfil" },
+  rutas: { txt: "Armar una ruta", href: "/rutas/armar/" },
+  visitas: { txt: "Compartir tus rutas", href: "/cuenta/?tab=rutas" },
+  perfil: { txt: "Completar perfil", href: "/cuenta/?tab=miperfil" },
   datos: { txt: "Spots donde nadie ha contado", href: C + "contar" },
   completados: { txt: "Spots sin tips", href: C + "descripcion" },
 };
 // Cada insignia lleva justo a donde puedes ganarla (o seguir sumando).
 const IR: Record<string, string> = {
-  "primera-luz": C + "foto", "cazador-de-spots": "/fotografos/cuenta/?tab=spots&nuevo=1", "ojo-de-portada": C + "principal",
-  trotamundos: C + "lejos", madrugador: C + "manana", "ruta-propia": "/fotografos/rutas/armar/", "guia-local": "/fotografos/cuenta/?tab=rutas",
-  embajador: "/fotografos/cuenta/?tab=rutas", informante: C + "estuve", "primero-en-contar": C + "contar", "completa-spots": C + "descripcion",
+  "primera-luz": C + "foto", "cazador-de-spots": "/cuenta/?tab=spots&nuevo=1", "ojo-de-portada": C + "principal",
+  trotamundos: C + "lejos", madrugador: C + "manana", "ruta-propia": "/rutas/armar/", "guia-local": "/cuenta/?tab=rutas",
+  embajador: "/cuenta/?tab=rutas", informante: C + "estuve", "primero-en-contar": C + "contar", "completa-spots": C + "descripcion",
 };
 
 // Anillo de avance hacia el siguiente nivel.
@@ -58,7 +58,7 @@ function Medalla({ i, casi }: { i: Insignia; casi: boolean }) {
   const r = 26, c = 2 * Math.PI * r, av = i.ganada ? 1 : i.tienes / i.meta;
   return (
     <li className={`fx-mn-medalla${i.ganada ? " is-ganada" : ""}${casi ? " is-casi" : ""}`}>
-      <Link href={IR[i.clave] ?? "/fotografos/spots/completar/"} aria-label={`${i.nombre}: ${i.ganada ? "ganada" : `llevas ${i.tienes} de ${i.meta}`}. Ir a sumar`}>
+      <Link href={IR[i.clave] ?? "/spots/completar/"} aria-label={`${i.nombre}: ${i.ganada ? "ganada" : `llevas ${i.tienes} de ${i.meta}`}. Ir a sumar`}>
       <span className="fx-mn-medalla-disco">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r={r} className="fx-mn-m-fondo" />
@@ -125,7 +125,7 @@ export default function MiNivel() {
               </>
             ) : <p className="fx-small">Llegaste a lo más alto. El mapa tiene tu luz por todos lados.</p>}
             {yo?.slug && (
-              <Compartir url={`/fotografos/comunidad/${yo.slug}/`} corto={`/g/comunidad/${yo.slug}`} frase={`Nivel ${nivel.n} en Hora Dorada`}
+              <Compartir url={`/comunidad/${yo.slug}/`} corto={`/g/comunidad/${yo.slug}`} frase={`Nivel ${nivel.n} en Hora Dorada`}
                 titulo={nivel.nombre} sub={`${yo.nombre} · ${num(l.puntos)} puntos · ${ganadas.length} insignias`} fotos={yo.fotos} autor={yo.nombre}
                 etiqueta="Presumir mi nivel" clase="fx-btn fx-btn-accent fx-btn-chico fx-compartir-btn" />
             )}
@@ -161,7 +161,7 @@ export default function MiNivel() {
                   const m = x.que.match(/^(.*?)\s*·\s*(\+\d+)$/);
                   return (
                     <li key={x.slug + x.ancla}>
-                      <Link href={`/fotografos/spots/${x.slug}/#${x.ancla}`}>
+                      <Link href={`/spots/${x.slug}/#${x.ancla}`}>
                         <em>{m ? m[2] : "+"}</em>
                         <b>{x.nombre}</b>
                         {x.lugar && <small>{x.lugar.split(", ").filter((v, k, a) => a.indexOf(v) === k).join(", ")}</small>}

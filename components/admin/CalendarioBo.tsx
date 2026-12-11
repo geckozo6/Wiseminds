@@ -1,5 +1,5 @@
 "use client";
-// Eventos del calendario que propone la comunidad. Se corrigen aquí y se publican; los publicados salen en /fotografos/calendario-fotografico/.
+// Eventos del calendario que propone la comunidad. Se corrigen aquí y se publican; los publicados salen en /calendario-fotografico/.
 import { useEffect, useState } from "react";
 import { meses } from "@/lib/guias";
 
@@ -20,7 +20,7 @@ export default function CalendarioBo() {
   const c = (k: keyof Ev) => (x: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => edita && setEdita({ ...edita, [k]: k === "mes" || k === "hasta" ? Number(x.target.value) : x.target.value });
   return (
     <div>
-      <p className="sl-muted">Eventos propuestos desde el <a href="/fotografos/calendario-fotografico/" target="_blank" rel="noopener">calendario fotográfico</a>. Corrige lo que haga falta y publícalo; «sospechoso» = traía varios enlaces o repetía un evento reciente.</p>
+      <p className="sl-muted">Eventos propuestos desde el <a href="/calendario-fotografico/" target="_blank" rel="noopener">calendario fotográfico</a>. Corrige lo que haga falta y publícalo; «sospechoso» = traía varios enlaces o repetía un evento reciente.</p>
       <div className="bo-filtros">
         <button className={!filtro ? "is-on" : ""} onClick={() => setFiltro("")}>Todos <b>{d.eventos.length}</b></button>
         {d.estados.map((e) => <button key={e} className={filtro === e ? "is-on" : ""} onClick={() => setFiltro(e)}>{e} <b>{d.eventos.filter((x) => x.estado === e).length}</b></button>)}

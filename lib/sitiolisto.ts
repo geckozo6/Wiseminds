@@ -1,5 +1,5 @@
 // Sitio Listo: páginas web por suscripción para profesionales. En validación dentro de wiseminds.mx
-// (/consultorio/, /legal/, /fotografos/), sin índice en Google. Cada sector es solo configuración:
+// (/consultorio/, /legal/, /), sin índice en Google. Cada sector es solo configuración:
 // textos, preguntas del cuestionario, plantillas y reglas de publicidad.
 
 export const sl = {
@@ -237,7 +237,7 @@ export const sectores: Sector[] = [
     reglas: promesas,
     siguiente: [
       { quien: "Nosotros", que: "te escribimos para confirmar el plan y el pago." },
-      { quien: "Tú", que: "entras a tu panel en wiseminds.mx/panel con este mismo correo: subes fotos, armas álbumes y eliges diseño." },
+      { quien: "Tú", que: "entras a tu panel en horadorada.mx/panel con este mismo correo: subes fotos, armas álbumes y eliges diseño." },
       { quien: "Juntos", que: "cuando le des «Mi página está lista», la revisamos y la publicamos." },
     ],
   },

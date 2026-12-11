@@ -6,3 +6,5 @@ scratch
 next-env.d.ts
 .env*
 capturas/
+out-hd
+out-wm

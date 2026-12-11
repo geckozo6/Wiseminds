@@ -5,7 +5,7 @@ require __DIR__ . '/inc/base.php';
 
 $pdo = db();
 $t = (string)($_GET['t'] ?? '');
-$destino = '/fotografos/cuenta/';
+$destino = '/cuenta/';
 if (!$pdo || !preg_match('/^[a-f0-9]{64}$/', $t)) { header("Location: $destino?error=enlace"); exit; }
 
 $q = $pdo->prepare('SELECT id, cliente_id FROM accesos WHERE hash = ? AND usado IS NULL AND vence > NOW()');

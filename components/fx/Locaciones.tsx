@@ -29,7 +29,7 @@ export default function Locaciones({ items }: { items: Locacion[] }) {
               </div>
               <div className="fx-loc-body">
                 <p className="fx-eyebrow">{l.zona}</p>
-                <h3><Link href={`/fotografos/locaciones/${l.slug}/`} className="fx-stretch">{l.name}</Link></h3>
+                <h3><Link href={`/locaciones/${l.slug}/`} className="fx-stretch">{l.name}</Link></h3>
                 <p className="fx-loc-price"><b data-ejemplo="">{money(l.precioHora)}</b> / hora · mínimo {l.minHoras} h</p>
                 <ul className="fx-tags">{l.etiquetas.map((t) => <li key={t}>{t}</li>)}</ul>
               </div>

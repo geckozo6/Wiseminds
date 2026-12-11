@@ -21,7 +21,7 @@ export default function GaleriaMirada({ fotos, nombre, editar }: { fotos: FotoMi
         {fotos.slice(0, 7).map((f) => {
           const activa = editar?.activa === f.id && editar.acomodo;
           const img = <ImgEncuadre src={f.url || f.mini} encuadre={activa ? textoAcomodo(editar!.acomodo!) : f.encuadre} alt={nombre ? `${f.spot}, foto de ${nombre}` : ""} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />;
-          if (!editar) return <li key={f.id}><Link href={`/fotografos/spots/${f.slug}/`}>{img}<span>{f.spot}</span></Link></li>;
+          if (!editar) return <li key={f.id}><Link href={`/spots/${f.slug}/`}>{img}<span>{f.spot}</span></Link></li>;
           return (
             <li key={f.id} data-foto={f.id} className={activa ? "is-acomodando" : ""}>
               <div className="fx-pp-galeria-marco" {...(activa ? editar.manejadores : {})}

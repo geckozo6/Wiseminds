@@ -46,7 +46,7 @@ if (!$f) responder(404, ['ok' => false, 'error' => 'foto']);
 $titulo = $f['titulo'] !== '' ? "«{$f['titulo']}»" : 'tu foto';
 if (($d['accion'] ?? '') === 'aprobar') {
   $pdo->prepare("UPDATE venta_fotos SET estado = 'aprobada', motivo = '', revisado = NOW() WHERE id = ?")->execute([(int)$f['id']]);
-  enviar_correo((string)$f['correo'], 'Tu foto quedó lista para vender', "Revisamos $titulo y quedó en tu catálogo de venta. Te avisamos cuando abramos los pedidos.\n\n" . url_base() . "/fotografos/cuenta/?tab=vender");
+  enviar_correo((string)$f['correo'], 'Tu foto quedó lista para vender', "Revisamos $titulo y quedó en tu catálogo de venta. Te avisamos cuando abramos los pedidos.\n\n" . url_base() . "/cuenta/?tab=vender");
   responder(200, ['ok' => true]);
 }
 if (($d['accion'] ?? '') === 'rechazar') {
@@ -54,7 +54,7 @@ if (($d['accion'] ?? '') === 'rechazar') {
   if ($motivo === '') responder(400, ['ok' => false, 'error' => 'motivo']);
   $pdo->prepare("UPDATE venta_fotos SET estado = 'rechazada', motivo = ?, revisado = NOW() WHERE id = ?")->execute([$motivo, (int)$f['id']]);
   @unlink(dir_datos() . "/originales/{$f['archivo']}.jpg");
-  enviar_correo((string)$f['correo'], 'No pudimos aceptar tu foto para venta', "Revisamos $titulo y no la podemos poner a la venta: $motivo\n\n" . url_base() . "/fotografos/cuenta/?tab=vender");
+  enviar_correo((string)$f['correo'], 'No pudimos aceptar tu foto para venta', "Revisamos $titulo y no la podemos poner a la venta: $motivo\n\n" . url_base() . "/cuenta/?tab=vender");
   responder(200, ['ok' => true]);
 }
 responder(400, ['ok' => false, 'error' => 'accion']);

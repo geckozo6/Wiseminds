@@ -13,7 +13,7 @@ const ERRORES: Record<string, string> = { correo: "Ese correo no es válido.", r
 const ROL: Record<string, string> = { admin: "Admin", moderador: "Moderador", dueno: "Dueño" };
 
 const LigaPerfil = ({ p }: { p: Perfil | null }) => p
-  ? (p.slug ? <a href={`/fotografos/comunidad/${p.slug}/`} target="_blank" rel="noopener">{p.nombre}</a> : <>{p.nombre}</>)
+  ? (p.slug ? <a href={`/comunidad/${p.slug}/`} target="_blank" rel="noopener">{p.nombre}</a> : <>{p.nombre}</>)
   : <span className="sl-muted">sin perfil (firma «Hora Dorada»)</span>;
 
 export default function EquipoBo() {

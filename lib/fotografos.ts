@@ -1,12 +1,14 @@
-// /fotografos: comunidad de fotógrafos y renta de locaciones por hora.
+// Hora Dorada (horadorada.mx): comunidad de fotógrafos y renta de locaciones por hora.
 // Nombre provisional del proyecto (se cambia aquí). Todo lo que está abajo es contenido de EJEMPLO:
 // en la página se marca con data-ejemplo para que la verificación no lo tome como precio oficial.
 
 export const fx = {
-  name: "Hora Dorada", // Provisional, sin dominio comprado.
-  domain: "horadorada.mx", // Provisional.
+  name: "Hora Dorada",
+  domain: "horadorada.mx",
+  url: "https://horadorada.mx",
+  correo: "hola@horadorada.mx", // Buzón público de Hora Dorada (se crea en cPanel).
   anticipo: 50, // % que se paga al reservar una locación (propuesta).
-  // Interruptor único de Google y agentes de IA para todo /fotografos/. Con false todo está hecho pero apagado:
+  // Interruptor único de Google y agentes de IA para todo Hora Dorada. Con false todo está hecho pero apagado:
   // noindex en cada página (las fichas PHP de spots, miembros y estados lo heredan de su plantilla), fuera del
   // sitemap, sin sitemap-spots en robots.txt y fuera de /llms.txt. Con true se enciende todo junto.
   indexar: false,

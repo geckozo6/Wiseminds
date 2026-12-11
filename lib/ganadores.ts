@@ -1,6 +1,6 @@
 // Ganadores de concursos de fotografía (datos en lib/ganadores.json, los actualiza el agente semanal).
 // Nunca se borran ediciones: la más reciente de cada concurso va en la portada de Ganadores y las demás
-// quedan como histórico, cada una con su página en /fotografos/ganadores/<id>/.
+// quedan como histórico, cada una con su página en /ganadores/<id>/.
 import datos from "./ganadores.json";
 
 export type Ganador = { premio: string; nombre: string; pais: string; obra: string; nota?: string; liga?: string; mexicano?: boolean };

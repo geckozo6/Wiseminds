@@ -51,7 +51,7 @@ export default function SpotsPortada() {
   const zonas = useMemo(() => zonasDensas(spots), [spots]);
   const zona = todo ? null : zonas[i % Math.max(zonas.length, 1)];
   const puntos = useMemo(() => spots.filter((s) => s.lat !== null).map((s) => ({
-    id: String(s.id), lat: s.lat!, lng: s.lng!, tipo: "libre" as const, titulo: s.nombre, sub: [s.ciudad, s.entidad].filter(Boolean).join(", "), href: `/fotografos/spots/${s.slug}/`, mini: s.mini,
+    id: String(s.id), lat: s.lat!, lng: s.lng!, tipo: "libre" as const, titulo: s.nombre, sub: [s.ciudad, s.entidad].filter(Boolean).join(", "), href: `/spots/${s.slug}/`, mini: s.mini,
   })), [spots]);
   const enVista = useMemo(() => (caja ? spots.filter((s) => s.lat! >= caja.s && s.lat! <= caja.n && s.lng! >= caja.w && s.lng! <= caja.e) : [])
     .sort((a, b) => peso(b) - peso(a)), [spots, caja]);
@@ -66,7 +66,7 @@ export default function SpotsPortada() {
       {galeria.length > 0 && (
         <ul className={`fx-spots-fotos fx-spots-fotos-${galeria.length}`} aria-label="Fotos de la comunidad">
           {galeria.map((s) => (
-            <li key={s.id}><Link href={`/fotografos/spots/${s.slug}/`}>
+            <li key={s.id}><Link href={`/spots/${s.slug}/`}>
               <img src={s.mini} alt="" loading="lazy" />
               <span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span>
             </Link></li>
@@ -87,7 +87,7 @@ export default function SpotsPortada() {
             <ul className="fx-zona-spots">
               {tarjetas.map((s) => (
                 <li key={s.id} className={s.mini ? undefined : "fx-zona-sinfoto"} onMouseEnter={() => setActivo(String(s.id))} onMouseLeave={() => setActivo(undefined)}>
-                  <Link href={`/fotografos/spots/${s.slug}/`}>
+                  <Link href={`/spots/${s.slug}/`}>
                     {s.mini && <img src={s.mini} alt="" loading="lazy" width={240} height={160} />}
                     <span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span>
                   </Link>
@@ -95,15 +95,15 @@ export default function SpotsPortada() {
               ))}
             </ul>
           )}
-          {enVista.length > tarjetas.length && <Link href="/fotografos/spots/" className="fx-zona-mas">Ver los {enVista.length} spots de esta zona en el mapa completo →</Link>}
+          {enVista.length > tarjetas.length && <Link href="/spots/" className="fx-zona-mas">Ver los {enVista.length} spots de esta zona en el mapa completo →</Link>}
         </aside>
         <div className="fx-zona-mapa"><Mapa alto="100%" puntos={puntos} vista={zona?.caja ?? null} alMover={setCaja} resaltar={activo} /></div>
       </div>
       <div className="fx-spots-portada-pie">
         <p>{spots.length > 0 ? <><b>{spots.length} spots</b>{estados > 0 && <> en {estados} estados</>}, y contando.</> : "El mapa que arma la comunidad."}</p>
         <div className="fx-actions">
-          <Link href="/fotografos/spots/" className="fx-btn fx-btn-accent">Abrir el mapa</Link>
-          <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-ghost">Comparte un spot</Link>
+          <Link href="/spots/" className="fx-btn fx-btn-accent">Abrir el mapa</Link>
+          <Link href="/spots/agregar/" className="fx-btn fx-btn-ghost">Comparte un spot</Link>
         </div>
       </div>
       <TopMini />

@@ -58,7 +58,7 @@ export default function Convocatorias({ limite }: { limite?: number }) {
                     {c.costo && <li><b>Inscripción:</b> {c.costo}</li>}
                   </ul>
                   {(() => { const a = anterior(c); return a && (
-                    <Link href={`/fotografos/ganadores/${a.e.id}/`} className={`fx-conv-antes${a.mx ? " is-mx" : ""}`}>
+                    <Link href={`/ganadores/${a.e.id}/`} className={`fx-conv-antes${a.mx ? " is-mx" : ""}`}>
                       <small>{a.mx ? `En la edición ${a.e.edicion} premiaron a alguien de México` : `Edición ${a.e.edicion}`}</small>
                       <span><b>{a.g.nombre}</b>{a.mx && " 🇲🇽"} · {a.g.premio}{a.g.obra && <> con <em>«{a.g.obra}»</em></>}</span>
                       <span className="fx-conv-antes-ir">{a.mx ? "Esta vez puedes ser tú. Ver ganadores →" : "Ver quién ganó →"}</span>

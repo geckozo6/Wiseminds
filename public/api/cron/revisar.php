@@ -1,6 +1,6 @@
 <?php
 // Revisor automático de propuestas para completar spots. Lo dispara el cron del hosting cada 2 días:
-//   wget -qO- "https://wiseminds.mx/api/cron/revisar.php?k=<clave del cron>"
+//   wget -qO- "https://horadorada.mx/api/cron/revisar.php?k=<clave del cron>"
 // Por cada spot con propuestas sin revisar le pide a Claude que califique cada propuesta, marque spam o datos dudosos y
 // redacte una versión combinada SOLO con lo que dicen las propuestas, el spot y los votos de la comunidad. No publica nada:
 // guarda la sugerencia en spot_propuestas.revision y el admin decide en el back (pestaña Completar spots).

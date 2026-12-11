@@ -13,7 +13,7 @@ type Tarjeta = ConNumeros & { clave: string; href: string; foto?: string; arriba
 
 const deCurada = (r: RutaCurada & ConNumeros, foto?: string): Tarjeta => {
   const { km, horas } = medir(r);
-  return { ...r, clave: r.slug, href: `/fotografos/rutas/${r.slug}/`, foto, arriba: `${r.lugar} · ${r.modo}`, titulo: r.titulo, abajo: `${r.paradas.length} paradas · ${kmTexto(km)} · ~${horasTexto(horas)}` };
+  return { ...r, clave: r.slug, href: `/rutas/${r.slug}/`, foto, arriba: `${r.lugar} · ${r.modo}`, titulo: r.titulo, abajo: `${r.paradas.length} paradas · ${kmTexto(km)} · ~${horasTexto(horas)}` };
 };
 const deComunidad = (r: RutaU & ConNumeros): Tarjeta => {
   const p = r.paradas ?? [];

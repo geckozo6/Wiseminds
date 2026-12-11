@@ -1,5 +1,5 @@
 "use client";
-// Página de una ruta curada. La sirve api/pagina-ruta-curada.php en /fotografos/rutas/<slug>/ con los datos ya incrustados
+// Página de una ruta curada. La sirve api/pagina-ruta-curada.php en /rutas/<slug>/ con los datos ya incrustados
 // (<script id="ruta-datos">); si no vienen (por ejemplo, un borrador que solo ve el equipo), los pide a la API.
 import { useEffect, useState } from "react";
 import PaginaGuia from "./PaginaGuia";
@@ -17,7 +17,7 @@ export default function RutaCuradaVista() {
   useEffect(() => {
     const incrustada = document.getElementById("ruta-datos")?.textContent;
     if (incrustada) { try { setR(JSON.parse(incrustada)); return; } catch { /* se pide abajo */ } }
-    const slug = new URLSearchParams(location.search).get("r") ?? location.pathname.match(/\/fotografos\/rutas\/([a-z0-9-]+)\/?$/)?.[1] ?? "";
+    const slug = new URLSearchParams(location.search).get("r") ?? location.pathname.match(/^\/rutas\/([a-z0-9-]+)\/?$/)?.[1] ?? "";
     if (!slug || slug === "ver") { setR(null); return; }
     fetch(`/api/rutas.php?r=${slug}`, { credentials: "same-origin" }).then((x) => x.json()).then((j) => setR(j.ok ? j.ruta : null)).catch(() => setR(null));
   }, []);
@@ -30,16 +30,16 @@ export default function RutaCuradaVista() {
     return () => k.forEach(clearTimeout);
   }, [r]);
 
-  if (r === undefined) return <PaginaGuia compartir={false} ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: "…" }]} eyebrow="Ruta" titulo={<>Cargando la ruta…</>} lead=""><div style={{ minHeight: "40vh" }} /></PaginaGuia>;
+  if (r === undefined) return <PaginaGuia compartir={false} ruta={[{ href: "/rutas/", nombre: "Rutas" }, { nombre: "…" }]} eyebrow="Ruta" titulo={<>Cargando la ruta…</>} lead=""><div style={{ minHeight: "40vh" }} /></PaginaGuia>;
   if (r === null) return (
-    <PaginaGuia compartir={false} ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }]} eyebrow="Ruta" titulo={<>No encontramos esta ruta</>} lead="Puede que haya cambiado de nombre o que ya no esté publicada.">
-      <p><a href="/fotografos/rutas/" className="fx-btn fx-btn-ghost">Ver todas las rutas</a></p>
+    <PaginaGuia compartir={false} ruta={[{ href: "/rutas/", nombre: "Rutas" }]} eyebrow="Ruta" titulo={<>No encontramos esta ruta</>} lead="Puede que haya cambiado de nombre o que ya no esté publicada.">
+      <p><a href="/rutas/" className="fx-btn fx-btn-ghost">Ver todas las rutas</a></p>
     </PaginaGuia>
   );
 
   const { km, horas } = medir(r);
   return (
-    <PaginaGuia compartir={false} ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]}
+    <PaginaGuia compartir={false} ruta={[{ href: "/rutas/", nombre: "Rutas" }, { nombre: r.titulo }]}
       eyebrow={`Ruta · ${r.lugar}`} titulo={<>{r.titulo}</>} lead={r.resumen}>
       {r.estado && ESTADO[r.estado] && <p className="fx-rc-admin"><b>{ESTADO[r.estado]}.</b> Publícala desde el back cuando esté lista.</p>}
       <FotosRuta ruta={r.slug}>
@@ -52,7 +52,7 @@ export default function RutaCuradaVista() {
           </ul>
           <div className="fx-ru-botones">
             <CompartirRuta ruta={r.slug} titulo={r.titulo} sub={`${r.paradas.length} paradas · ${kmTexto(km)} ${r.modo} · ${r.lugar}`} spots={r.paradas.flatMap((p) => (p.spot ? [p.spot] : []))} puntos={r.paradas.map((p) => ({ lat: p.lat, lng: p.lng }))} />
-            <a href={`/fotografos/rutas/armar/?base=${r.slug}`} className="fx-btn fx-btn-ghost">Remezclar esta ruta</a>
+            <a href={`/rutas/armar/?base=${r.slug}`} className="fx-btn fx-btn-ghost">Remezclar esta ruta</a>
           </div>
         </div>
         <div className="fx-rc-cuando">
@@ -61,7 +61,7 @@ export default function RutaCuradaVista() {
         </div>
         <Cuerpo r={r} alCambiar={(paradas) => setR({ ...r, paradas })} />
       </FotosRuta>
-      <p className="fx-fuentes"><a href="/fotografos/rutas/">← Todas las rutas</a></p>
+      <p className="fx-fuentes"><a href="/rutas/">← Todas las rutas</a></p>
     </PaginaGuia>
   );
 }

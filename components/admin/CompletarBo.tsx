@@ -66,7 +66,7 @@ function CasoBo({ c, listo }: { c: Caso; listo: () => void }) {
   return (
     <article className="bo-caso">
       <header>
-        <h3><a href={`/fotografos/spots/${c.spot.slug}/`} target="_blank" rel="noopener">{c.spot.nombre}</a></h3>
+        <h3><a href={`/spots/${c.spot.slug}/`} target="_blank" rel="noopener">{c.spot.nombre}</a></h3>
         <p className="sl-muted">{c.spot.lugar} · {c.spot.fotos} fotos publicadas{c.spot.fotosPendientes ? ` · ${c.spot.fotosPendientes} fotos por aprobar en la pestaña Spots` : ""}</p>
       </header>
       {r && (r.error ? <p className="bo-rev bo-rev-error">El revisor no pudo con este spot: {r.error}</p> : (
@@ -125,7 +125,7 @@ function Grupos({ grupos, listo }: { grupos: Grupo[]; listo: () => void }) {
   const entidades = useMemo(() => [...new Set(inc.map((s) => s.entidad).filter(Boolean))].sort(), [inc]);
   const t = buscar.trim().toLowerCase();
   const visibles = inc.filter((s) => (!entidad || s.entidad === entidad) && (!t || `${s.nombre} ${s.ciudad}`.toLowerCase().includes(t)));
-  const url = (g: string) => `${location.origin}/fotografos/spots/completar/?g=${g}`;
+  const url = (g: string) => `${location.origin}/spots/completar/?g=${g}`;
 
   const crear = async () => {
     const j = await post({ accion: "grupo_crear", ...f, spots: sel });
@@ -139,7 +139,7 @@ function Grupos({ grupos, listo }: { grupos: Grupo[]; listo: () => void }) {
   return (
     <section>
       <h2 className="bo-subtitulo">Grupos para invitar <span className="bo-num">{grupos.length}</span></h2>
-      <p className="sl-muted">Elige spots y manda el link a alguien («Laura, ¿me ayudas con estos de Oaxaca?») o publícalo abierto. Ve su avance aquí. Todos los incompletos están siempre en <a href="/fotografos/spots/completar/" target="_blank" rel="noopener">/fotografos/spots/completar/</a>.</p>
+      <p className="sl-muted">Elige spots y manda el link a alguien («Laura, ¿me ayudas con estos de Oaxaca?») o publícalo abierto. Ve su avance aquí. Todos los incompletos están siempre en <a href="/spots/completar/" target="_blank" rel="noopener">/spots/completar/</a>.</p>
       {msg && <p className="sl-muted" role="status">{msg}</p>}
       {grupos.length > 0 && (
         <table className="bo-tabla">

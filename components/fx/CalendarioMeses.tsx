@@ -62,7 +62,7 @@ export default function CalendarioMeses() {
       const m = i + 1;
       abiertas.filter((c) => Number(c.cierre.slice(5, 7)) === m).forEach((c) => {
         const d = Math.round((Date.parse(c.cierre) - Date.parse(hoy)) / 864e5);
-        tira.push({ k: c.id, arriba: d <= 1 ? "Concurso · cierra ya" : `Concurso · te quedan ${d} días`, titulo: c.nombre.split(" · ")[0], abajo: "Ver concursos abiertos →", liga: "/fotografos/convocatorias/" });
+        tira.push({ k: c.id, arriba: d <= 1 ? "Concurso · cierra ya" : `Concurso · te quedan ${d} días`, titulo: c.nombre.split(" · ")[0], abajo: "Ver concursos abiertos →", liga: "/convocatorias/" });
       });
       ventana.filter((ev) => ev.mes === m && (!filtro || ev.tipo === filtro) && !yaArriba.has(ev.nombre)).forEach((ev) => {
         tira.push({ k: ev.nombre, arriba: `${n === 0 ? "Este mes" : meses[i]} · ${tiposEvento[ev.tipo]}`, titulo: ev.nombre, abajo: ev.donde ? ev.donde.split(",")[0] : "Ver en el calendario →", mes: m });

@@ -52,7 +52,7 @@ export default function DuenoEspacio() {
           </div>
           <p className="fx-dueno2-calc-r" data-ejemplo><b>{mxn(precio * sesiones * horas)}</b> al mes <span className="fx-muted">· cuenta de ejemplo, antes de gastos</span></p>
         </div>
-        <p className="fx-actions"><Link href="/fotografos/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
+        <p className="fx-actions"><Link href="/publicar-locacion/" className="fx-btn fx-btn-accent">Publicar mi espacio</Link></p>
       </div>
     </div>
   );

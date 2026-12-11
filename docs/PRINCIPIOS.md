@@ -78,7 +78,7 @@ Botón de compartir con imagen (`Compartir`) en cada ruta, spot, perfil, taller 
 
 | Zona | Tema | Base |
 |---|---|---|
-| Front de Hora Dorada (`/fotografos`) | Oscuro, cálido, fotográfico | Clases `fx-*`, variables `--fx-*`, títulos en serif (`--fx-display`), acento ámbar (`--sl-accent`, #e9a35a) sobre fondo casi negro |
+| Front de Hora Dorada (horadorada.mx) | Oscuro, cálido, fotográfico | Clases `fx-*`, variables `--fx-*`, títulos en serif (`--fx-display`), acento ámbar (`--sl-accent`, #e9a35a) sobre fondo casi negro |
 | Back office (`/admin`) | Claro, de trabajo | Clases `bo-*` sobre `sl-*`, variables `--sl-*`, acento verde azulado |
 | Sitio Listo / Wiseminds | Claro, sobrio | Clases `sl-*` y temas por sector |
 

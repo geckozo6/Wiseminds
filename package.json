@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:hd && npm run build:wm",
     "start": "next start",
-    "verificar": "node scripts/verificar-datos.mjs"
+    "verificar": "node scripts/verificar-datos.mjs",
+    "build:hd": "SITIO=hd next build && node scripts/sitio.mjs hd",
+    "build:wm": "SITIO=wm next build && node scripts/sitio.mjs wm"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

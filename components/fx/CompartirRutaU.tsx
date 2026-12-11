@@ -18,7 +18,7 @@ export default function CompartirRutaU({ ruta, clase }: { ruta: RutaU; clase?: s
   const p = r.paradas ?? [];
   const { km, modo } = medirParadas(p);
   const fotos = p.flatMap((x) => (x.mini ? [x.mini.replace("&t=1", "").replace("t=1&", "")] : [])).slice(0, 3);
-  return <Compartir url={`/fotografos/rutas/u/${r.codigo}/`} corto={`/r/${r.codigo}`} frase={r.mia ? "Mi ruta" : "Una ruta para fotografiar"} titulo={r.titulo}
+  return <Compartir url={`/rutas/u/${r.codigo}/`} corto={`/r/${r.codigo}`} frase={r.mia ? "Mi ruta" : "Una ruta para fotografiar"} titulo={r.titulo}
     sub={`${p.length} paradas · ${kmTexto(km)} ${modo}${p[0] ? ` · ${p[0].ciudad || p[0].entidad}` : ""}`} fotos={fotos} puntos={p} geo={p[0]} autor={r.autor.nombre}
     clase={clase ?? "fx-btn fx-btn-light fx-compartir-btn"} />;
 }

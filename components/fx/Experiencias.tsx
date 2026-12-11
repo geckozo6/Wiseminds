@@ -1,5 +1,5 @@
 "use client";
-// /fotografos/experiencias/: talleres, salidas fotográficas, workshops y cursos en línea de la comunidad, con su próxima fecha y cupo.
+// /experiencias/: talleres, salidas fotográficas, workshops y cursos en línea de la comunidad, con su próxima fecha y cupo.
 import ImgEncuadre from "./ImgEncuadre";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -56,7 +56,7 @@ export default function Experiencias() {
             const quedan = f?.quedan ?? e.cupo;
             return (
               <li key={e.codigo}>
-                <Link href={`/fotografos/experiencias/ver/?c=${e.codigo}`} className="fx-exp-card">
+                <Link href={`/experiencias/ver/?c=${e.codigo}`} className="fx-exp-card">
                   <span className="fx-exp-foto">{e.foto ? <ImgEncuadre src={e.foto} alt="" loading="lazy" encuadre={e.encuadre} /> : <i />}<b>{e.tipoTexto}</b>
                     {f && quedan <= 3 && <em>{quedan ? `Quedan ${quedan}` : "Lleno"}</em>}</span>
                   <span className="fx-exp-cuerpo">
@@ -86,7 +86,7 @@ export default function Experiencias() {
           <h2 className="fx-h2">Publica tu taller o salida</h2>
           <p className="fx-muted">Lo describes, pones fechas, cupo y precio. Lo revisamos, lo publicamos y la gente aparta y paga aquí. Tú solo llegas a dar el taller: te avisamos de cada inscripción y ves la lista en tu panel.</p>
         </div>
-        <Link href="/fotografos/cuenta/?tab=experiencias" className="fx-btn fx-btn-accent">Publicar una experiencia →</Link>
+        <Link href="/cuenta/?tab=experiencias" className="fx-btn fx-btn-accent">Publicar una experiencia →</Link>
       </aside>
     </div>
   );

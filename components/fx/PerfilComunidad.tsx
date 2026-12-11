@@ -36,7 +36,7 @@ function TarjetaSpot({ s }: { s: SpotMini }) {
   return (
     <article className="fx-spot-card">
       {s.mini ? <img src={s.mini} alt="" loading="lazy" width={320} height={220} draggable={false} /> : <span className="fx-spot-sinfoto">Sin fotos todavía</span>}
-      <div><h3><Link href={`/fotografos/spots/${s.slug}/`} className="fx-stretch">{s.nombre}</Link></h3><p className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</p></div>
+      <div><h3><Link href={`/spots/${s.slug}/`} className="fx-stretch">{s.nombre}</Link></h3><p className="fx-muted fx-small">{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</p></div>
     </article>
   );
 }
@@ -87,7 +87,7 @@ function RutasDe({ rutas, nombre }: { rutas: RutaPerfil[]; nombre: string }) {
           <article key={r.codigo} className="fx-spot-card fx-pp-ruta">
             {r.mini ? <img src={r.mini} alt="" loading="lazy" width={320} height={220} draggable={false} /> : <span className="fx-spot-sinfoto">Ruta</span>}
             {r.oficial && <span className="fx-pp-ruta-sello">★ Oficial</span>}
-            <div><h3><Link href={`/fotografos/rutas/u/${r.codigo}/`} className="fx-stretch">{r.titulo}</Link></h3><p className="fx-muted fx-small">{r.n} paradas{r.oficial ? " · ruta oficial" : ""}</p></div>
+            <div><h3><Link href={`/rutas/u/${r.codigo}/`} className="fx-stretch">{r.titulo}</Link></h3><p className="fx-muted fx-small">{r.n} paradas{r.oficial ? " · ruta oficial" : ""}</p></div>
           </article>
         ))}
       </div>
@@ -108,7 +108,7 @@ export default function PerfilComunidad() {
     }).catch(() => setP(null));
   }, []);
   if (p === undefined) return <div className="fx-wrap"><p className="fx-muted">Cargando…</p></div>;
-  if (p === null) return <div className="fx-wrap"><div className="fx-empty"><p>No encontramos este perfil.</p><Link href="/fotografos/comunidad/" className="fx-btn fx-btn-ghost">Ver la comunidad</Link></div></div>;
+  if (p === null) return <div className="fx-wrap"><div className="fx-empty"><p>No encontramos este perfil.</p><Link href="/comunidad/" className="fx-btn fx-btn-ghost">Ver la comunidad</Link></div></div>;
   const [anio, mes] = p.desde.split("-");
   const favoritos = p.favoritos ?? [];
   const sesiones = p.sesiones ?? [];
@@ -127,7 +127,7 @@ export default function PerfilComunidad() {
       <header className={`fx-pp-banner${p.portada ? "" : " is-vacio"}`}>
         {p.portada && <ImgEncuadre src={p.portada} encuadre={p.portadaEnfoque} alt="" className="fx-pp-fondo" draggable={false} onContextMenu={(e) => e.preventDefault()} />}
         <div className="fx-wrap fx-pp-cabeza">
-          <Migas ruta={[{ href: "/fotografos/comunidad/", nombre: "Comunidad" }, { nombre: p.nombre }]} />
+          <Migas ruta={[{ href: "/comunidad/", nombre: "Comunidad" }, { nombre: p.nombre }]} />
           <div className="fx-pp-quien">
             <div className="fx-pp-avatar">{p.avatar ? <img src={p.avatar} alt={p.nombre} width={160} height={160} /> : <span aria-hidden>{iniciales(p.nombre)}</span>}</div>
             <div className="fx-pp-nombre">

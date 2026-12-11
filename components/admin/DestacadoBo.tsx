@@ -81,7 +81,7 @@ export default function DestacadoBo() {
           <label>Título<input value={f.titulo} maxLength={120} onChange={set("titulo")} /></label>
           <label>Detalle (lugar, fecha, precio)<input value={f.sub} maxLength={120} onChange={set("sub")} /></label>
           <label>Descripción corta (opcional)<textarea rows={3} value={f.texto} maxLength={400} onChange={set("texto")} /></label>
-          <label>Liga<input value={f.href} maxLength={300} onChange={set("href")} placeholder="/fotografos/… o https://…" className={ligaMal ? "is-mal" : ""} />
+          <label>Liga<input value={f.href} maxLength={300} onChange={set("href")} placeholder="/… o https://…" className={ligaMal ? "is-mal" : ""} />
             {ligaMal && <small className="bo-dest-mal">Debe empezar con / (una página del sitio) o con https://</small>}</label>
           {f.ref.tipo && <p className="bo-dest-ref">Ligado a: {f.ref.tipo} · {f.ref.id} <button className="bo-link" onClick={() => setF((x) => ({ ...x, ref: { tipo: "", id: "" } }))}>soltar</button></p>}
           {/* Un solo paso: «Publicar en portada» guarda y lo prende. Guardar a secas deja el borrador sin mostrarlo. */}
@@ -123,7 +123,7 @@ export default function DestacadoBo() {
               {f.href && <span className="bo-dest-btn">{f.boton || "Ver más"} →</span>}
             </div>
           </div>
-          {d.activo && <a href="/fotografos/#comunidad" target="_blank" rel="noopener" className="bo-link">Ver en la portada ↗</a>}
+          {d.activo && <a href="/#comunidad" target="_blank" rel="noopener" className="bo-link">Ver en la portada ↗</a>}
         </div>
       </div>
     </section>

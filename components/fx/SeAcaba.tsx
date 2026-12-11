@@ -68,7 +68,7 @@ export default function SeAcaba({ lista }: { lista: Pronto[] }) {
               <p className="fx-pronto-escasez">Si no vas, la próxima es el {fechaLarga(p.despues.ini)}.</p>
               <button type="button" className="fx-btn fx-btn-light fx-btn-chico" onClick={() => descargarIcs({
                 id: ev.id ?? "evento", titulo: ev.nombre, ini: p.ini, fin: p.fin, lugar: ev.donde,
-                texto: ev.detalle, url: "https://wiseminds.mx/fotografos/calendario-fotografico/",
+                texto: ev.detalle, url: "https://horadorada.mx/calendario-fotografico/",
               })}>Agregar a mi calendario</button>
               {ev.pie && <small className="fx-pronto-pie">Foto: {ev.pie}</small>}
             </div>

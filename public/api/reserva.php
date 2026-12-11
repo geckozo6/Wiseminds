@@ -4,7 +4,6 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 
-const AVISOS = 'contacto@wiseminds.mx';
 
 exigir_post();
 $d = cuerpo_json();
@@ -27,7 +26,7 @@ $hoy = new DateTime('today');
 if (!$dia || $dia->format('Y-m-d') !== $r['fecha'] || $dia < $hoy || $dia > (clone $hoy)->modify('+1 year')) responder(400, ['ok' => false, 'error' => 'fecha']);
 if (!preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', $r['hora'])) responder(400, ['ok' => false, 'error' => 'hora']);
 
-$total = null; $clienteId = null; $locacion = null; $para = AVISOS; $que = '';
+$total = null; $clienteId = null; $locacion = null; $para = correo_equipo(); $que = '';
 if ($tipo === 'locacion') {
   $l = locaciones()[$txt('locacion', 80)] ?? null;
   if (!$l) responder(400, ['ok' => false, 'error' => 'locacion']);
@@ -57,8 +56,8 @@ evento($pdo, $clienteId, 'reserva_nueva', "#$id");
 $r += ['total' => $total];
 
 // Aviso a quien confirma (fotógrafo, o nosotros para las locaciones) y acuse a quien pidió.
-$panel = url_base() . ($tipo === 'sesion' ? '/fotografos/cuenta/' : '/admin/');
+$panel = url_base() . ($tipo === 'sesion' ? '/cuenta/' : '/admin/');
 enviar_correo($para, "Nueva solicitud de reserva: $que", "Llegó una solicitud de reserva para $que.\n\n" . texto_reserva($r) . "\n\nConfírmala o recházala aquí: $panel", $r['correo']);
-if ($tipo === 'sesion') enviar_correo(AVISOS, "Reserva #$id: $que", texto_reserva($r));
+if ($tipo === 'sesion') enviar_correo(correo_equipo(), "Reserva #$id: $que", texto_reserva($r));
 enviar_correo($r['correo'], "Recibimos tu solicitud: $que", "Hola, {$r['nombre']}.\n\nRecibimos tu solicitud para $que. Todavía no está confirmada: te avisamos por correo en cuanto se revise la disponibilidad.\n\n" . texto_reserva($r) . "\n\nHora Dorada");
 responder(200, ['ok' => true, 'id' => $id]);

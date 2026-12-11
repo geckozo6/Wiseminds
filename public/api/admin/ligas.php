@@ -18,9 +18,9 @@ if (!$l) responder(404, ['ok' => false, 'error' => 'liga']);
 $red = TIPOS_LIGA[$l['tipo']] ?? 'red';
 if (($d['accion'] ?? '') === 'verificar') {
   $pdo->prepare('UPDATE perfil_ligas SET verificada = NOW(), revisar = 0 WHERE id = ?')->execute([$l['id']]);
-  enviar_correo($l['correo'], "Tu $red quedó verificado", "Hola:\n\nYa verificamos tu $red ({$l['url']}). Desde ahora sale con tu crédito en tus fotos y en tu perfil de Hora Dorada, y la gente puede llegar a ti desde ahí.\n\nYa puedes quitar el código {$l['codigo']} de tu bio.\n\nHora Dorada", 'contacto@wiseminds.mx');
+  enviar_correo($l['correo'], "Tu $red quedó verificado", "Hola:\n\nYa verificamos tu $red ({$l['url']}). Desde ahora sale con tu crédito en tus fotos y en tu perfil de Hora Dorada, y la gente puede llegar a ti desde ahí.\n\nYa puedes quitar el código {$l['codigo']} de tu bio.\n\nHora Dorada", CORREO_HD);
 } elseif (($d['accion'] ?? '') === 'rechazar') {
   $pdo->prepare('UPDATE perfil_ligas SET revisar = 0 WHERE id = ?')->execute([$l['id']]);
-  enviar_correo($l['correo'], "No pudimos verificar tu $red", "Hola:\n\nRevisamos tu $red ({$l['url']}) y no encontramos el código {$l['codigo']} en tu presentación (bio).\n\nAgrégalo, guarda y vuelve a pedir la verificación desde tu panel. Puedes quitarlo en cuanto quede verificado.\n\nHora Dorada", 'contacto@wiseminds.mx');
+  enviar_correo($l['correo'], "No pudimos verificar tu $red", "Hola:\n\nRevisamos tu $red ({$l['url']}) y no encontramos el código {$l['codigo']} en tu presentación (bio).\n\nAgrégalo, guarda y vuelve a pedir la verificación desde tu panel. Puedes quitarlo en cuanto quede verificado.\n\nHora Dorada", CORREO_HD);
 } else responder(400, ['ok' => false, 'error' => 'accion']);
 responder(200, $lista());

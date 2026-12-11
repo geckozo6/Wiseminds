@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import MisSpots from "./MisSpots";
 import RegistroComunidad from "./RegistroComunidad";
 
-// /fotografos/spots/agregar/: con sesión abre el formulario; sin sesión, el registro gratuito.
+// /spots/agregar/: con sesión abre el formulario; sin sesión, el registro gratuito.
 export default function AgregarPagina() {
   const [sesion, setSesion] = useState<boolean | null>(null);
   useEffect(() => { fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => setSesion(r.ok)).catch(() => setSesion(false)); }, []);

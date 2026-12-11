@@ -215,7 +215,7 @@ export default function Compartir(p: Props) {
     if (contado.current) return;
     contado.current = true;
     const destino = p.url.split(/[?#]/)[0];
-    if (destino.startsWith("/fotografos/")) fetch("/api/compartido.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destino }) }).catch(() => {});
+    if (destino.startsWith("/")) fetch("/api/compartido.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destino }) }).catch(() => {});
   };
   const archivo = () => (img ? new File([img.blob], nombre, { type: "image/jpeg" }) : null);
   const puedeImagen = typeof navigator !== "undefined" && !!img && !!navigator.canShare?.({ files: [archivo()!] });

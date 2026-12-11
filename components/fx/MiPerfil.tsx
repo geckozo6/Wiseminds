@@ -151,7 +151,7 @@ export default function MiPerfil() {
           </div>
         </div>
         <div className="fx-pr-avance">
-          <div className="fx-fila-entre"><b>{listos === pasos.length ? "Perfil completo" : `${listos} de ${pasos.length} listos`}</b><Link href={`/fotografos/comunidad/${p.slug}/`} target="_blank" className="fx-link">Ver mi perfil ↗</Link></div>
+          <div className="fx-fila-entre"><b>{listos === pasos.length ? "Perfil completo" : `${listos} de ${pasos.length} listos`}</b><Link href={`/comunidad/${p.slug}/`} target="_blank" className="fx-link">Ver mi perfil ↗</Link></div>
           <div className="fx-pr-barra"><i style={{ width: `${(listos / pasos.length) * 100}%` }} /></div>
           {sigue ? <button className="fx-link" onClick={() => ir(sigue.id)}>Sigue: {sigue.txt.toLowerCase()} →</button> : <p className="fx-muted fx-small">Así da gusto mandarte gente.</p>}
         </div>
@@ -264,7 +264,7 @@ export default function MiPerfil() {
           <header><div><h3>Tu firma y tu privacidad</h3><p>Si tu foto viaja por WhatsApp, que viaje con tu nombre.</p></div></header>
           <div className="fx-pr-firma">
             <label className="fx-pr-switch"><input type="checkbox" checked={form.firma} onChange={(e) => setForm({ ...form, firma: e.target.checked })} /><span><b>Firmar mis fotos</b><small>Abajo a la derecha, chica, en tus fotos de spots en tamaño completo (también las que ya subiste). Tu @ sale cuando lo verifiquemos.</small></span></label>
-            <div className={`fx-firma-muestra${form.firma ? "" : " is-off"}`} aria-hidden="true">{<span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre} `)}<br /><small>Hora Dorada · wiseminds.mx</small></span>}</div>
+            <div className={`fx-firma-muestra${form.firma ? "" : " is-off"}`} aria-hidden="true">{<span>{p.textoFirma.replace(/^© [^·]+/, `© ${form.nombre} `)}<br /><small>Hora Dorada · horadorada.mx</small></span>}</div>
           </div>
           <label className="fx-pr-switch"><input type="checkbox" checked={form.oculto} onChange={(e) => setForm({ ...form, oculto: e.target.checked })} /><span><b>No salir en la lista de la comunidad</b><small>Tu perfil sigue abierto para quien tenga tu liga.</small></span></label>
         </div>
@@ -304,7 +304,7 @@ function Favoritos({ favoritos, cambiar }: { favoritos: Spot[]; cambiar: (spot: 
         <div className="fx-favoritos-buscar">
           <input type="search" value={q} placeholder="Busca un spot por nombre, ciudad o estado" onChange={(e) => setQ(e.target.value)} aria-label="Buscar spot" />
           {hallados.length > 0 && <ul>{hallados.map((s) => <li key={s.id}><button onClick={() => { cambiar(s.id, true); setQ(""); }}>{s.mini && <img src={s.mini} alt="" />}<span><b>{s.nombre}</b><small>{[s.ciudad, s.entidad].filter(Boolean).join(", ")}</small></span><em>+ Agregar</em></button></li>)}</ul>}
-          {q.length >= 2 && todos && hallados.length === 0 && <p className="fx-muted fx-small">No encontramos ese spot. <a href="/fotografos/spots/agregar/">Compártelo</a>.</p>}
+          {q.length >= 2 && todos && hallados.length === 0 && <p className="fx-muted fx-small">No encontramos ese spot. <a href="/spots/agregar/">Compártelo</a>.</p>}
         </div>
       )}
     </div>

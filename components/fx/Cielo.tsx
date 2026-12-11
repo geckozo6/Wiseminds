@@ -167,7 +167,7 @@ export function ViaLactea({ inicial }: { inicial: Ciudad }) {
             ))}</tbody>
           </table>
           <p className="fx-muted fx-small">
-            Noche buena: oscuridad total (sol 18° bajo el horizonte), sin luna en el cielo y con el núcleo a más de 10° durante una hora o más. Calculado para {lugar.slug === AQUI ? "tu ubicación" : `el centro de ${lugar.nombre}`}; no considera nubes ni contaminación lumínica. <Link href="/fotografos/fase-lunar/">Ver la fase lunar</Link>.
+            Noche buena: oscuridad total (sol 18° bajo el horizonte), sin luna en el cielo y con el núcleo a más de 10° durante una hora o más. Calculado para {lugar.slug === AQUI ? "tu ubicación" : `el centro de ${lugar.nombre}`}; no considera nubes ni contaminación lumínica. <Link href="/fase-lunar/">Ver la fase lunar</Link>.
           </p>
         </div>
       )}

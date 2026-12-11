@@ -42,7 +42,7 @@ export function MarcasSpot({ spot }: { spot: number }) {
       <button className={c.mias.includes("favorito") ? "is-on" : ""} aria-pressed={c.mias.includes("favorito")} onClick={() => marcar("favorito")} title="Sale en tu perfil de la comunidad">
         <span aria-hidden="true">★</span> {c.mias.includes("favorito") ? "En mis favoritos" : "Favorito"}
       </button>
-      {aviso && <p className="fx-small fx-marcas-aviso"><Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para guardar spots.</p>}
+      {aviso && <p className="fx-small fx-marcas-aviso"><Link href="/spots/agregar/">Crea tu cuenta</Link> o <Link href="/cuenta/">entra</Link> para guardar spots.</p>}
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function DatosComunidad({ spot }: { spot: number }) {
       )}
       {gracias && <p className="fx-datos-gracias" role="status">{gracias}</p>}
       {!c.sesion ? (
-        <p className="fx-small"><Link href="/fotografos/cuenta/">Entra</Link> y {conDatos.length ? "completa lo que falta" : "sé la primera persona en contar cómo está"}: suma puntos para tu nivel.</p>
+        <p className="fx-small"><Link href="/cuenta/">Entra</Link> y {conDatos.length ? "completa lo que falta" : "sé la primera persona en contar cómo está"}: suma puntos para tu nivel.</p>
       ) : !editar ? (
         <button className={mios ? "fx-btn fx-btn-ghost fx-btn-chico" : "fx-btn fx-btn-light fx-btn-chico"} onClick={() => setEditar(true)}>{mios ? "Actualizar lo que sabes" : conDatos.length ? "Completar lo que falta" : "Ser el primero en contar"}</button>
       ) : (

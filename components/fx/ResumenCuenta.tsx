@@ -56,13 +56,13 @@ export default function ResumenCuenta({ servicios, panel, ir, pagina }: {
     { t: "Comunidad", que: "Tus spots, tus fotos con tu crédito y tus redes verificadas.", on: true, estado: "Miembro ✓" },
     vivo(f)
       ? { t: "Mi página", que: "Tu sitio con dominio, galería y reservas.", on: true, estado: estados[f!.estado] ?? f!.estado, accion: panel ? { txt: "Editarla", tab: "perfil" } : undefined }
-      : { t: "Mi página", que: "Tu sitio con dominio y reservas.", on: false, estado: "Sin activar", accion: { txt: "Armar mi sitio →", href: "/fotografos/empezar/" } },
+      : { t: "Mi página", que: "Tu sitio con dominio y reservas.", on: false, estado: "Sin activar", accion: { txt: "Armar mi sitio →", href: "/empezar/" } },
     sesiones.length
       ? { t: "Ofrecer sesiones", que: `Sales en el directorio con ${sesiones.length} tipo${sesiones.length === 1 ? "" : "s"} de sesión.`, on: true, estado: p?.disponible ? "● Disponible" : "En pausa", accion: { txt: "Cambiar", tab: "miperfil" } }
       : { t: "Ofrecer sesiones", que: "Sal en el directorio para que te contraten.", on: false, estado: "Sin activar", accion: { txt: "Activar →", tab: "miperfil" } },
     vivo(l)
       ? { t: "Rentar mi espacio", que: "Las solicitudes de reserva te llegan por correo.", on: true, estado: `${estados[l!.estado] ?? l!.estado}${l!.nombre ? ` · ${l!.nombre}` : ""}` }
-      : { t: "Rentar mi espacio", que: "Renta tu estudio o casa por hora.", on: false, estado: "Sin activar", accion: { txt: "Publicar mi espacio →", href: "/fotografos/publicar-locacion/" } },
+      : { t: "Rentar mi espacio", que: "Renta tu estudio o casa por hora.", on: false, estado: "Sin activar", accion: { txt: "Publicar mi espacio →", href: "/publicar-locacion/" } },
     (() => {
       // Vender fotos: sección propia. Solo cuenta como activo cuando ya hay fotos en el catálogo (y aún sin pedidos).
       const ok = vt?.fotos.filter((x) => x.estado === "aprobada").length ?? 0, rev = vt?.fotos.filter((x) => x.estado === "revision").length ?? 0;
@@ -128,7 +128,7 @@ export default function ResumenCuenta({ servicios, panel, ir, pagina }: {
               </span>
               <div>
                 <h2 className="fx-h4">Tu perfil</h2>
-                <Link href={`/fotografos/comunidad/${p.slug}/`} target="_blank" className="fx-small">Verlo como lo ven los demás ↗</Link>
+                <Link href={`/comunidad/${p.slug}/`} target="_blank" className="fx-small">Verlo como lo ven los demás ↗</Link>
               </div>
             </div>
             {faltan.length === 0
@@ -164,7 +164,7 @@ function Hoy({ lg, p, pagina, ir }: { lg: Logros; p: MiPerfil; pagina?: Pagina; 
     const s = lg.sugerencias?.[0];
     if (s) {
       const m = s.que.match(/^(.*?)\s*·\s*(\+\d+)$/);
-      paso = { eyebrow: m ? `${m[2]} puntos` : "Para sumar", t: <>{m ? m[1] : s.que}: <b>{s.nombre}</b>.</>, btn: "Ir al spot", href: `/fotografos/spots/${s.slug}/#${s.ancla}` };
+      paso = { eyebrow: m ? `${m[2]} puntos` : "Para sumar", t: <>{m ? m[1] : s.que}: <b>{s.nombre}</b>.</>, btn: "Ir al spot", href: `/spots/${s.slug}/#${s.ancla}` };
     } else paso = { eyebrow: "Para sumar", t: <>Comparte un lugar bueno para fotografiar.</>, btn: "Proponer un spot", tab: "spots" };
   }
   const yo = lg.yo, r = 30, c = 2 * Math.PI * r;

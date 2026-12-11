@@ -1,10 +1,10 @@
 <?php
-// Sirve la ficha de un spot (/fotografos/spots/<slug>/) con su propio título, descripción, imagen para compartir
+// Sirve la ficha de un spot (/spots/<slug>/) con su propio título, descripción, imagen para compartir
 // y datos estructurados, para que Google y WhatsApp vean cada spot como página distinta. El contenido lo pinta la plantilla.
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 
-$plantilla = @file_get_contents(dirname(__DIR__) . '/fotografos/spots/ficha/index.html');
+$plantilla = @file_get_contents(dirname(__DIR__) . '/spots/ficha/index.html');
 if ($plantilla === false) { http_response_code(500); exit('Falta la plantilla'); }
 header('Content-Type: text/html; charset=utf-8');
 $slug = (string)($_GET['s'] ?? '');
@@ -20,7 +20,7 @@ if (!$s && $pdo) {
   try {
     $q = $pdo->prepare("SELECT s.slug FROM spot_slugs v JOIN spots s ON s.id = v.spot_id WHERE v.slug = ? AND s.estado = 'publicado'");
     $q->execute([$slug]);
-    if ($nuevo = $q->fetchColumn()) { header('Location: ' . url_base() . "/fotografos/spots/$nuevo/", true, 301); exit; }
+    if ($nuevo = $q->fetchColumn()) { header('Location: ' . url_base() . "/spots/$nuevo/", true, 301); exit; }
   } catch (Throwable) {}
 }
 if (!$s) {
@@ -34,7 +34,7 @@ header('Cache-Control: public, max-age=300');
 
 $e = fn(string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $base = url_base();
-$url = "$base/fotografos/spots/{$s['slug']}/";
+$url = "$base/spots/{$s['slug']}/";
 $lugar = implode(', ', array_filter([(string)$s['ciudad'], (string)$s['entidad']]));
 $cat = ['urbano' => 'Spot urbano', 'naturaleza' => 'Naturaleza', 'arte' => 'Murales y arte', 'arquitectura' => 'Arquitectura', 'playa' => 'Playa y agua', 'mirador' => 'Mirador', 'pueblo' => 'Pueblo'][$s['categoria']] ?? 'Spot';
 $fotos = fotos_spot($pdo, (int)$s['id']);
@@ -59,8 +59,8 @@ $luces = ['amanecer' => 'Amanecer', 'manana' => 'Mañana', 'tarde' => 'Tarde', '
 $accesos = ['libre' => 'Acceso libre', 'entrada' => 'Cobran entrada', 'permiso' => 'Hay que pedir permiso'];
 // Misma ruta que Migas.tsx: Spots / Estado / Spot. El slug del estado como slugDe() de lib/spots.ts.
 $slugEdo = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr((string)$s['entidad'], ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n','Á'=>'a','É'=>'e','Í'=>'i','Ó'=>'o','Ú'=>'u','Ñ'=>'n']))), '-');
-$cuerpo = '<nav class="fx-crumbs" aria-label="Ruta"><ol><li' . ($s['entidad'] ? '' : ' class="is-padre"') . '><a href="/fotografos/spots/">Spots</a></li>'
-  . ($s['entidad'] ? '<li class="is-padre"><a href="/fotografos/spots/en/' . $slugEdo . '/">' . $e($s['entidad']) . '</a></li>' : '')
+$cuerpo = '<nav class="fx-crumbs" aria-label="Ruta"><ol><li' . ($s['entidad'] ? '' : ' class="is-padre"') . '><a href="/spots/">Spots</a></li>'
+  . ($s['entidad'] ? '<li class="is-padre"><a href="/spots/en/' . $slugEdo . '/">' . $e($s['entidad']) . '</a></li>' : '')
   . '<li aria-current="page"><span>' . $e($s['nombre']) . '</span></li></ol></nav>'
   . '<p class="fx-eyebrow">' . $e(($lugar ?: 'México') . ($s['categoria'] && $s['categoria'] !== 'otro' ? " · $cat" : '')) . '</p>'
   . '<h1 class="fx-h1">' . $e($s['nombre']) . '</h1>';

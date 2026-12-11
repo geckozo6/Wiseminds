@@ -96,7 +96,7 @@ if ($accion === 'subir') {
   $pdo->prepare('INSERT INTO venta_fotos (cliente_id, archivo, vista, titulo, ancho, alto, bytes, huella, exif, alertas) VALUES (?,?,?,?,?,?,?,?,?,?)')
     ->execute([$id, $nombre, $nombre, $titulo, $w, $h, (int)$o['size'], $huella, json_encode($exif, JSON_UNESCAPED_UNICODE), implode(',', array_unique($alertas))]);
   evento($pdo, $id, 'venta_original', $titulo);
-  enviar_correo('contacto@wiseminds.mx', 'Foto para vender por revisar', ($datos['venta']['nombre']) . " subió un original ({$w}×{$h})" . ($alertas ? ' con alertas: ' . implode(', ', array_unique($alertas)) : '') . ".\n\nRevísalo en el backoffice: " . url_base() . "/admin/?tab=venta");
+  enviar_correo(correo_equipo(), 'Foto para vender por revisar', ($datos['venta']['nombre']) . " subió un original ({$w}×{$h})" . ($alertas ? ' con alertas: ' . implode(', ', array_unique($alertas)) : '') . ".\n\nRevísalo en el backoffice: " . url_base() . "/admin/?tab=venta");
   responder(200, ['ok' => true] + $lista());
 }
 

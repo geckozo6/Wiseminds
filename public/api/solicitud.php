@@ -7,7 +7,7 @@ require __DIR__ . '/inc/base.php';
 
 const DESTINO = 'contacto@wiseminds.mx';
 const REMITENTE = 'no-responder@wiseminds.mx';
-const ORIGENES = ['https://wiseminds.mx', 'https://www.wiseminds.mx'];
+const ORIGENES = ['https://wiseminds.mx', 'https://www.wiseminds.mx', 'https://horadorada.mx', 'https://www.horadorada.mx'];
 const SECTORES = ['consultorio', 'legal', 'fotografos', 'locaciones'];
 const MAX_BYTES = 20000;
 const MAX_POR_HORA = 5;

@@ -33,7 +33,7 @@ export default function RutaCercana(props: Props) {
 
   const { paradas } = ruta;
   const primero = paradas[0], ultimo = paradas[paradas.length - 1];
-  const puntos = paradas.map((p, i) => ({ id: p.slug, lat: p.lat, lng: p.lng, tipo: "libre" as const, titulo: `${i + 1}. ${p.nombre}`, href: `/fotografos/spots/${p.slug}/`, mini: p.mini, num: i + 1 }));
+  const puntos = paradas.map((p, i) => ({ id: p.slug, lat: p.lat, lng: p.lng, tipo: "libre" as const, titulo: `${i + 1}. ${p.nombre}`, href: `/spots/${p.slug}/`, mini: p.mini, num: i + 1 }));
   const zona = "ciudad" in props ? props.ciudad.nombre : paradas.find((p) => p.ciudad)?.ciudad || "la zona";
   const desde = paradas.find((p) => p.slug === aqui);
   // Fotos grandes para la imagen: la miniatura sin el recorte (como en las rutas de la comunidad).
@@ -55,7 +55,7 @@ export default function RutaCercana(props: Props) {
           {paradas.map((p, i) => (
             <li key={p.slug} className={p.slug === aqui ? "is-aqui" : undefined}>
               {i > 0 && <span className="fx-ruta-tramo">{kmTexto(p.tramo)}</span>}
-              <Link href={`/fotografos/spots/${p.slug}/`}>
+              <Link href={`/spots/${p.slug}/`}>
                 <span className="fx-ruta-num">{i + 1}</span>
                 {p.mini ? <img src={p.mini} alt="" loading="lazy" width={160} height={120} /> : <span className="fx-ruta-sinfoto" aria-hidden>◎</span>}
                 <span className="fx-ruta-txt">

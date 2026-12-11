@@ -178,7 +178,7 @@ export function FotoParada({ parada, spot, alt, grande = false }: { parada: stri
 export function LigaSpot({ spot, children, className, soloSiHay = false, ancla = "" }: { spot?: string; children: React.ReactNode; className?: string; soloSiHay?: boolean; ancla?: string }) {
   const c = useContext(Ctx);
   if (!spot || !c?.hay[spot]) return soloSiHay ? null : <>{children}</>;
-  return <a href={`/fotografos/spots/${spot}/${ancla}`} className={className}>{children}</a>;
+  return <a href={`/spots/${spot}/${ancla}`} className={className}>{children}</a>;
 }
 
 // Compartir una ruta armada a mano: usa la portada que subió el admin o, si no hay, la foto del primer spot que tenga.
@@ -186,5 +186,5 @@ export function CompartirRuta({ ruta, titulo, sub, spots, puntos }: { ruta: stri
   const c = useContext(Ctx);
   const minis = spots.map((s) => c?.minis[s]?.replace("t=1&", "")).filter((m): m is string => !!m);
   const fotos = [c?.fotos[""]?.url, ...minis].filter((f): f is string => !!f).slice(0, 3);
-  return <Compartir url={`/fotografos/rutas/${ruta}/`} corto={`/r/${ruta}`} frase="Ruta fotográfica" titulo={titulo} sub={sub} fotos={fotos} puntos={puntos} geo={puntos[0]} texto={`Ruta para fotografiar: ${titulo}`} clase="fx-btn fx-btn-light fx-compartir-btn" />;
+  return <Compartir url={`/rutas/${ruta}/`} corto={`/r/${ruta}`} frase="Ruta fotográfica" titulo={titulo} sub={sub} fotos={fotos} puntos={puntos} geo={puntos[0]} texto={`Ruta para fotografiar: ${titulo}`} clase="fx-btn fx-btn-light fx-compartir-btn" />;
 }

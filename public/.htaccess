@@ -1,4 +1,5 @@
-# Configuración del servidor (Neubox / Apache). Se publica junto con el sitio.
+# Configuración del servidor de horadorada.mx (Neubox / Apache). Se publica junto con el sitio.
+# La de wiseminds.mx está en sitios/wiseminds.htaccess (manda Hora Dorada a su dominio).
 
 # Compresión: los archivos de texto viajan comprimidos (60-80 % menos peso).
 <IfModule mod_brotli.c>
@@ -30,16 +31,21 @@ ErrorDocument 404 /404.html
 # Páginas de fotógrafos: /f/<nombre>/ muestra la plantilla, que se llena desde /api/publico.php.
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^f/([a-z0-9-]+)/?$ /fotografos/perfil/index.html [L]
-  # Ficha de cada spot: /fotografos/spots/<nombre>/ la sirve PHP con su título, descripción e imagen propios
+  # Un solo dominio para Google: www.horadorada.mx → horadorada.mx.
+  RewriteCond %{HTTP_HOST} ^www\.horadorada\.mx$ [NC]
+  RewriteRule ^(.*)$ https://horadorada.mx/$1 [R=301,L]
+  # Antes Hora Dorada vivía en /fotografos/: cualquier liga vieja que llegue aquí va a su lugar nuevo.
+  RewriteRule ^fotografos/?(.*)$ /$1 [R=301,L]
+  RewriteRule ^f/([a-z0-9-]+)/?$ /perfil/index.html [L]
+  # Ficha de cada spot: /spots/<nombre>/ la sirve PHP con su título, descripción e imagen propios
   # (para Google y al compartir); el contenido se llena desde /api/spots.php.
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^fotografos/spots/([a-z0-9-]+)/?$ /api/pagina-spot.php?s=$1 [L]
-  # Rutas de la comunidad: /fotografos/rutas/u/<codigo>/ la sirve PHP con su título e imagen (para compartir).
-  RewriteRule ^fotografos/rutas/u/([a-z0-9]+)/?$ /api/pagina-ruta.php?c=$1 [L]
-  # Rutas curadas: /fotografos/rutas/<slug>/ la sirve PHP desde la base (las edita el equipo en el back). armar, u y ver son páginas.
+  RewriteRule ^spots/([a-z0-9-]+)/?$ /api/pagina-spot.php?s=$1 [L]
+  # Rutas de la comunidad: /rutas/u/<codigo>/ la sirve PHP con su título e imagen (para compartir).
+  RewriteRule ^rutas/u/([a-z0-9]+)/?$ /api/pagina-ruta.php?c=$1 [L]
+  # Rutas curadas: /rutas/<slug>/ la sirve PHP desde la base (las edita el equipo en el back). armar, u y ver son páginas.
   RewriteCond $1 !^(armar|u|ver)$
-  RewriteRule ^fotografos/rutas/([a-z0-9-]+)/?$ /api/pagina-ruta-curada.php?r=$1 [L]
+  RewriteRule ^rutas/([a-z0-9-]+)/?$ /api/pagina-ruta-curada.php?r=$1 [L]
   # Links cortos que se imprimen en las imágenes para estados e historias: /r/<ruta> y /s/<id de spot>.
   # Con el código de quien la compartió al final (/s/12/k3), para contar sus visitas.
   RewriteRule ^s/([0-9]+)/ruta/([a-z0-9]{1,8})/?$ /api/corto.php?t=s&k=$1&a=ruta&d=$2 [L]
@@ -52,12 +58,12 @@ ErrorDocument 404 /404.html
   RewriteRule ^c/([a-z0-9-]+)/?$ /api/corto.php?t=c&k=$1 [L]
   RewriteRule ^g/([a-z0-9/-]+?)/?$ /api/corto.php?t=g&k=$1 [L]
   # Talleres y salidas (experiencias): /t/<código> lleva a su ficha.
-  RewriteRule ^t/([a-z0-9]{6,12})/?$ /fotografos/experiencias/ver/?c=$1 [R=302,L]
-  # Perfil de comunidad de cada miembro: /fotografos/comunidad/<nombre>/ (crédito y puente a sus redes).
+  RewriteRule ^t/([a-z0-9]{6,12})/?$ /experiencias/ver/?c=$1 [R=302,L]
+  # Perfil de comunidad de cada miembro: /comunidad/<nombre>/ (crédito y puente a sus redes).
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^fotografos/comunidad/([a-z0-9-]+)/?$ /api/pagina-miembro.php?s=$1 [L]
+  RewriteRule ^comunidad/([a-z0-9-]+)/?$ /api/pagina-miembro.php?s=$1 [L]
   # Sitemap de spots y páginas por estado y tipo (se arma con lo publicado).
   RewriteRule ^sitemap-spots\.xml$ /api/sitemap-spots.php [L]
   # Atajo fácil de recordar para el panel de clientes.
-  RewriteRule ^(panel|cuenta|entrar)/?$ /fotografos/cuenta/ [R=302,L]
+  RewriteRule ^(panel|entrar)/?$ /cuenta/ [R=302,L]
 </IfModule>

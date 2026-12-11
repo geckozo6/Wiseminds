@@ -173,7 +173,7 @@ export default function RutasBo({ yo }: { yo: Yo }) {
                 </td>
                 <td className="bo-acciones">
                   <button className="sl-btn sl-btn-ghost" onClick={() => setEditar(r)}>Editar</button>
-                  <a className="sl-btn sl-btn-ghost" href={`/fotografos/rutas/${r.slug}/`} target="_blank" rel="noopener">Ver y fotos ↗</a>
+                  <a className="sl-btn sl-btn-ghost" href={`/rutas/${r.slug}/`} target="_blank" rel="noopener">Ver y fotos ↗</a>
                   {yo.rol === "admin" && r.estado !== "publicada" && <button className="sl-btn sl-btn-ghost" onClick={() => confirm(`¿Borrar «${r.titulo}» y sus fotos? No se puede deshacer.`) && accion({ accion: "borrar", id: r.id })}>Borrar</button>}
                 </td>
               </tr>
@@ -254,7 +254,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
   return (
     <div className="bo-spot sl-card">
       <div className="bo-acciones"><button className="sl-btn sl-btn-ghost" onClick={() => alCerrar()}>← Volver a las rutas</button>
-        {ruta && <a className="sl-btn sl-btn-ghost" href={`/fotografos/rutas/${ruta.slug}/`} target="_blank" rel="noopener">Ver y subir fotos ↗</a>}</div>
+        {ruta && <a className="sl-btn sl-btn-ghost" href={`/rutas/${ruta.slug}/`} target="_blank" rel="noopener">Ver y subir fotos ↗</a>}</div>
       <h3 className="bo-sub">{ruta ? `Editar «${ruta.titulo}»` : "Nueva ruta"}</h3>
       <div className="bo-spot-grid">
         <div>
@@ -268,7 +268,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
           <label>Cuándo ir<textarea rows={2} maxLength={600} value={f.cuando} onChange={set("cuando")} /></label>
           <label>Antes de salir (opcional)<textarea rows={2} maxLength={600} value={f.ojo} onChange={set("ojo")} placeholder="Permisos, cobros, horarios…" /></label>
           <SelectorAutor sinTexto etiqueta="Firma de la ruta" inicial={ruta ? { clienteId: ruta.clienteId, nombre: ruta.autor } : undefined} onCambio={setAutoria} />
-          {ruta && <p className="sl-muted">Link: /fotografos/rutas/{ruta.slug}/ (no cambia aunque cambies el título).</p>}
+          {ruta && <p className="sl-muted">Link: /rutas/{ruta.slug}/ (no cambia aunque cambies el título).</p>}
         </div>
         <div>
           <div className="bo-rc-mapa">{validas.length > 0 ? <MapaRutaCurada paradas={validas} /> : <p className="sl-muted">Agrega paradas para ver el recorrido.</p>}</div>
@@ -309,7 +309,7 @@ function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null
             <div className="bo-parada-cuerpo">
               {foto(i)}
               <div>
-                <small className="sl-muted">{p.spot ? <>Spot del mapa: <a href={`/fotografos/spots/${p.spot}/`} target="_blank" rel="noopener">{p.spot}</a>
+                <small className="sl-muted">{p.spot ? <>Spot del mapa: <a href={`/spots/${p.spot}/`} target="_blank" rel="noopener">{p.spot}</a>
                   {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />}</small>
                 <textarea rows={3} maxLength={400} value={p.nota} onChange={(e) => cambiar(i, { nota: e.target.value })} placeholder="Qué fotografiar aquí y por qué a esa hora." />
               </div>

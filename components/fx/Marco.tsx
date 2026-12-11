@@ -12,34 +12,34 @@ import { Campanita } from "./Avisos";
 // Encabezado y pie del proyecto de fotógrafos. "sobre" = flota sobre la foto del hero.
 // Al bajar, el menú se queda arriba con fondo (también cuando flota sobre el hero).
 const LINKS: [string, string][] = [
-  ["/fotografos/comunidad/", "Comunidad"],
-  ["/fotografos/spots/", "Spots"],
-  ["/fotografos/rutas/", "Rutas"],
-  ["/fotografos/experiencias/", "Talleres"],
-  ["/fotografos/guias/", "Guías"],
-  ["/fotografos/calendario-fotografico/", "Escena"],
-  ["/fotografos/#para-fotografos", "Para fotógrafos"],
-  ["/fotografos/#renta-tu-espacio", "Renta tu espacio"],
+  ["/comunidad/", "Comunidad"],
+  ["/spots/", "Spots"],
+  ["/rutas/", "Rutas"],
+  ["/experiencias/", "Talleres"],
+  ["/guias/", "Guías"],
+  ["/calendario-fotografico/", "Escena"],
+  ["/#para-fotografos", "Para fotógrafos"],
+  ["/#renta-tu-espacio", "Renta tu espacio"],
 ];
 
 // A qué sección del menú pertenece cada ruta (para marcar dónde estás).
 const SECCION: [RegExp, string][] = [
-  [/^\/fotografos\/comunidad\//, "/fotografos/comunidad/"],
-  [/^\/fotografos\/(spots|lugares-para-fotos|locaciones)\//, "/fotografos/spots/"],
-  [/^\/fotografos\/rutas\//, "/fotografos/rutas/"],
-  [/^\/fotografos\/experiencias\//, "/fotografos/experiencias/"],
-  [/^\/fotografos\/(guias|hora-dorada|via-lactea|fase-lunar|lugares-para-sesion-de-fotos)\//, "/fotografos/guias/"],
-  [/^\/fotografos\/(calendario-fotografico|convocatorias|ganadores)\//, "/fotografos/calendario-fotografico/"],
-  [/^\/fotografos\/(empezar|ejemplo|perfil)\//, "/fotografos/#para-fotografos"],
-  [/^\/fotografos\/publicar-locacion\//, "/fotografos/#renta-tu-espacio"],
-  [/^\/fotografos\/cuenta\//, "/fotografos/cuenta/"],
+  [/^\/comunidad\//, "/comunidad/"],
+  [/^\/(spots|lugares-para-fotos|locaciones)\//, "/spots/"],
+  [/^\/rutas\//, "/rutas/"],
+  [/^\/experiencias\//, "/experiencias/"],
+  [/^\/(guias|hora-dorada|via-lactea|fase-lunar|lugares-para-sesion-de-fotos)\//, "/guias/"],
+  [/^\/(calendario-fotografico|convocatorias|ganadores)\//, "/calendario-fotografico/"],
+  [/^\/(empezar|ejemplo|perfil)\//, "/#para-fotografos"],
+  [/^\/publicar-locacion\//, "/#renta-tu-espacio"],
+  [/^\/cuenta\//, "/cuenta/"],
 ];
 function useSeccion() {
   const [s, setS] = useState("");
   useEffect(() => {
     const ver = () => {
       const p = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
-      setS(SECCION.find(([r]) => r.test(p))?.[1] ?? (p === "/fotografos/" && location.hash ? `/fotografos/${location.hash}` : ""));
+      setS(SECCION.find(([r]) => r.test(p))?.[1] ?? (p === "/" && location.hash ? `/${location.hash}` : ""));
     };
     ver();
     addEventListener("hashchange", ver); addEventListener("popstate", ver);
@@ -76,13 +76,13 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
     <>
     <header ref={ref} className={`fx-nav ${sobre ? "is-over" : ""} ${abajo || abierto ? "is-abajo" : ""} ${abierto ? "is-menu" : ""}`}>
       <div className="fx-wrap fx-nav-bar">
-        <Link href="/fotografos/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
+        <Link href="/" className="fx-brand" onClick={cerrar}><Logo className="fx-brand-logo" />{fx.name}</Link>
         <nav className="fx-links" aria-label="Principal">
           {LINKS.map(([h, t]) => <Link key={h} href={h} {...activo(h)}>{t}</Link>)}
         </nav>
         <Campanita alAbrir={cerrar} />
-        <Link href="/fotografos/cuenta/" className={`fx-entrar${seccion === "/fotografos/cuenta/" ? " is-activo" : ""}`} aria-current={seccion === "/fotografos/cuenta/" ? "page" : undefined}>Mi panel</Link>
-        <Link href="/fotografos/#unete" className="fx-btn fx-btn-light" onClick={cerrar}>Únete</Link>
+        <Link href="/cuenta/" className={`fx-entrar${seccion === "/cuenta/" ? " is-activo" : ""}`} aria-current={seccion === "/cuenta/" ? "page" : undefined}>Mi panel</Link>
+        <Link href="/#unete" className="fx-btn fx-btn-light" onClick={cerrar}>Únete</Link>
         <button type="button" className="fx-menu-btn" aria-expanded={abierto} aria-controls="fx-menu" onClick={() => setAbierto(!abierto)}>
           <span className="fx-menu-ico" aria-hidden="true"><i /><i /><i /></span>
           <span className="fx-menu-txt">{abierto ? "Cerrar" : "Menú"}</span>
@@ -92,7 +92,7 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
         <nav id="fx-menu" className="fx-menu" aria-label="Menú">
           <div className="fx-wrap">
             {LINKS.map(([h, t]) => <Link key={h} href={h} onClick={cerrar} {...activo(h)}>{t}</Link>)}
-            <Link href="/fotografos/cuenta/" className="fx-menu-panel" onClick={cerrar}>Mi panel →</Link>
+            <Link href="/cuenta/" className="fx-menu-panel" onClick={cerrar}>Mi panel →</Link>
           </div>
         </nav>
       )}
@@ -103,11 +103,11 @@ export function Encabezado({ sobre = false }: { sobre?: boolean }) {
 }
 
 const mapa: { t: string; l: [string, string][] }[] = [
-  { t: "Explora", l: [["/fotografos/spots/", "Mapa de spots"], ["/fotografos/spots/top/", "Top de la comunidad"], ["/fotografos/comunidad/", "Fotógrafos de la comunidad"], ["/fotografos/lugares-para-fotos/", "Lugares por ciudad"], ["/fotografos/spots/agregar/", "Comparte un spot"]] },
-  { t: "Guías", l: [["/fotografos/hora-dorada/", "Hora dorada hoy"], ["/fotografos/via-lactea/", "Vía Láctea"], ["/fotografos/fase-lunar/", "Fase lunar"], ["/fotografos/guias/permisos-para-fotografiar/", "Permisos para fotografiar"], ["/fotografos/guias/drones-en-mexico/", "Drones en México"], ["/fotografos/guias/", "Todas las guías"]] },
-  { t: "Escena", l: [["/fotografos/calendario-fotografico/", "Qué fotografiar cada mes"], ["/fotografos/convocatorias/", "Concursos y convocatorias"], ["/fotografos/ganadores/", "Ganadores"], ["/fotografos/experiencias/", "Talleres y salidas"], ["/fotografos/calendario-fotografico/#agregar-evento", "Agrega un evento"]] },
-  { t: "Para fotógrafos", l: [["/fotografos/empezar/", "Arma tu sitio"], ["/fotografos/ejemplo/", "Sitio de ejemplo"], ["/fotografos/cuenta/?tab=experiencias", "Publica un taller"], ["/fotografos/lugares-para-sesion-de-fotos/boda/", "Lugares para sesiones"], ["/fotografos/cuenta/", "Mi panel"]] },
-  { t: "Espacios", l: [["/fotografos/#locaciones", "Espacios en renta"], ["/fotografos/publicar-locacion/", "Publica tu espacio"], ["/fotografos/#renta-tu-espacio", "Cómo funciona"]] },
+  { t: "Explora", l: [["/spots/", "Mapa de spots"], ["/spots/top/", "Top de la comunidad"], ["/comunidad/", "Fotógrafos de la comunidad"], ["/lugares-para-fotos/", "Lugares por ciudad"], ["/spots/agregar/", "Comparte un spot"]] },
+  { t: "Guías", l: [["/hora-dorada/", "Hora dorada hoy"], ["/via-lactea/", "Vía Láctea"], ["/fase-lunar/", "Fase lunar"], ["/guias/permisos-para-fotografiar/", "Permisos para fotografiar"], ["/guias/drones-en-mexico/", "Drones en México"], ["/guias/", "Todas las guías"]] },
+  { t: "Escena", l: [["/calendario-fotografico/", "Qué fotografiar cada mes"], ["/convocatorias/", "Concursos y convocatorias"], ["/ganadores/", "Ganadores"], ["/experiencias/", "Talleres y salidas"], ["/calendario-fotografico/#agregar-evento", "Agrega un evento"]] },
+  { t: "Para fotógrafos", l: [["/empezar/", "Arma tu sitio"], ["/ejemplo/", "Sitio de ejemplo"], ["/cuenta/?tab=experiencias", "Publica un taller"], ["/lugares-para-sesion-de-fotos/boda/", "Lugares para sesiones"], ["/cuenta/", "Mi panel"]] },
+  { t: "Espacios", l: [["/#locaciones", "Espacios en renta"], ["/publicar-locacion/", "Publica tu espacio"], ["/#renta-tu-espacio", "Cómo funciona"]] },
 ];
 
 export function Pie() {
@@ -120,7 +120,7 @@ export function Pie() {
             <Logo className="fx-pie-logo" />
             <p className="fx-brand">{fx.name}</p>
             <p className="fx-muted">Fotógrafos, spots y la mejor luz de México. Un mapa que armamos entre todos.</p>
-            <p><a className="fx-pie-correo" href={`mailto:${sl.contactEmail}`}>{sl.contactEmail}</a></p>
+            <p><a className="fx-pie-correo" href={`mailto:${fx.correo}`}>{fx.correo}</a></p>
           </div>
           {mapa.map((c) => (
             <nav key={c.t} aria-label={c.t}>

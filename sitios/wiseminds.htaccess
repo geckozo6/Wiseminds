@@ -1,0 +1,38 @@
+# Configuración del servidor de wiseminds.mx (Neubox / Apache). scripts/sitio.mjs la copia como out-wm/.htaccess.
+# La de horadorada.mx es public/.htaccess.
+
+# Compresión: los archivos de texto viajan comprimidos (60-80 % menos peso).
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain text/xml application/javascript text/javascript application/json application/xml image/svg+xml
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript text/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+# Caché en el navegador.
+<IfModule mod_headers.c>
+  # JS, CSS y fuentes llevan un nombre único por versión (_next/static): se pueden guardar un año.
+  <FilesMatch "\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Imágenes: una semana.
+  <FilesMatch "\.(jpe?g|png|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  # Páginas: siempre revisar si hay versión nueva (para que los cambios se vean al momento).
+  <FilesMatch "\.(html|txt|xml)$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# Página de error propia.
+ErrorDocument 404 /404.html
+
+# Hora Dorada se mudó a horadorada.mx: todo lo suyo se manda allá con 301 (Google pasa el posicionamiento y las ligas
+# viejas que circulan en WhatsApp, correos e imágenes siguen sirviendo). /api/ se queda aquí para Sitio Listo y los cron.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^fotografos/?(.*)$ https://horadorada.mx/$1 [R=301,L,QSA]
+  RewriteRule ^((admin|f|s|c|r|g|t|panel|cuenta|entrar)(/.*)?)$ https://horadorada.mx/$1 [R=301,L,QSA]
+  RewriteRule ^sitemap-spots\.xml$ https://horadorada.mx/sitemap-spots.xml [R=301,L]
+</IfModule>

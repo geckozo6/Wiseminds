@@ -22,7 +22,7 @@ export default function HoraDoradaHoy() {
     }
   }, []);
   return (
-    <Link href="/fotografos/hora-dorada/" className="fx-pie-hd">
+    <Link href="/hora-dorada/" className="fx-pie-hd">
       <span className="fx-pie-hd-et">Próxima hora dorada · Ciudad de México</span>
       <span className="fx-pie-hd-t">{txt ? <>{txt.cuando}, <em>{txt.rango}</em></> : <>Consulta la de <em>tu ciudad</em></>}</span>
       <span className="fx-pie-hd-cta">Ver la de tu ciudad →</span>

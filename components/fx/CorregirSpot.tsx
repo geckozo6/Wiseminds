@@ -60,7 +60,7 @@ export default function CorregirSpot({ s }: { s: { id: number; slug: string; nom
       {listo || info.mia ? <>Tu corrección está en revisión. </> : s.pinAprox ? <><b>El pin de este lugar es aproximado.</b> ¿Sabes dónde está exactamente? </> : <>¿El nombre o la ubicación están mal? </>}
       {info.sesion
         ? <button type="button" className="fx-link-btn" onClick={() => setAbierto(true)}>{listo || info.mia ? "Cambiarla" : "Propón la corrección"}</button>
-        : <><Link href="/fotografos/cuenta/">Entra</Link> para proponer la corrección.</>}
+        : <><Link href="/cuenta/">Entra</Link> para proponer la corrección.</>}
     </p>
   );
   return (

@@ -1,6 +1,6 @@
 <?php
 // Resumen para los dueños de lo que hicieron los moderadores. Lo dispara el cron del hosting una vez al día:
-//   wget -qO- "https://wiseminds.mx/api/cron/equipo.php?k=<clave del cron>"
+//   wget -qO- "https://horadorada.mx/api/cron/equipo.php?k=<clave del cron>"
 // Si no hubo acciones nuevas, no manda nada. Cada acción se avisa una sola vez.
 declare(strict_types=1);
 require dirname(__DIR__) . '/inc/base.php';

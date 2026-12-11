@@ -14,7 +14,7 @@ export type Datos = { vistaPrevia: boolean; mio?: boolean; perfil: Record<string
 
 const mxn = (v: number | string) => `${new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(Number(v))}`;
 
-// Página pública del fotógrafo: /f/<slug>/ (o /fotografos/perfil/?u=<slug>). Se llena con los datos del panel
+// Página pública del fotógrafo: /f/<slug>/ (o /perfil/?u=<slug>). Se llena con los datos del panel
 // y se dibuja con el diseño que eligió (?tpl= permite verla con otro diseño sin guardarlo, para la vista previa).
 export default function PerfilPublico({ demo, mio }: { demo?: Datos; mio?: boolean }) {
   const [d, setD] = useState<Datos | null | undefined>(demo);
@@ -51,7 +51,7 @@ export default function PerfilPublico({ demo, mio }: { demo?: Datos; mio?: boole
             </button>
           ))}
         </div>
-        <Link href="/fotografos/empezar/" className="fx-btn fx-btn-accent fx-btn-chico">{mio ? "Quiero activarlo →" : "Armar el mío →"}</Link>
+        <Link href="/empezar/" className="fx-btn fx-btn-accent fx-btn-chico">{mio ? "Quiero activarlo →" : "Armar el mío →"}</Link>
       </aside>
     </>
   );
@@ -231,7 +231,7 @@ function Pagina({ d, setD, tpl, demo, editar = false, salir }: { salir?: () => v
 
       <footer className="tp-pie">
         <span>© {new Date().getFullYear()} {p.nombre}</span>
-        <a href="/fotografos/">Página hecha con {fx.name}</a>
+        <a href="/">Página hecha con {fx.name}</a>
       </footer>
 
       {editar && (

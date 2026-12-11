@@ -125,19 +125,19 @@ export default function HoraDorada({ inicial }: { inicial: Ciudad }) {
       <div className="fx-hd-spots">
         <h2 className="fx-h3">Dónde aprovecharla cerca</h2>
         {spots === null ? <p className="fx-muted">Buscando spots…</p> : spots.length === 0 ? (
-          <p className="fx-muted">Todavía no hay spots con foto cerca. <Link href="/fotografos/spots/agregar/">Comparte el primero</Link>.</p>
+          <p className="fx-muted">Todavía no hay spots con foto cerca. <Link href="/spots/agregar/">Comparte el primero</Link>.</p>
         ) : (
           <>
             <ul className="fx-hd-spots-lista">
               {spots.map((s) => (
-                <li key={s.slug}><Link href={`/fotografos/spots/${s.slug}/`}>
+                <li key={s.slug}><Link href={`/spots/${s.slug}/`}>
                   <img src={s.mini} alt="" loading="lazy" width={320} height={240} />
                   <span className="fx-hd-spot-nombre">{s.nombre}</span>
                   <span className="fx-hd-spot-lugar">{[s.ciudad, s.entidad].filter(Boolean).join(", ")} · {s.d < 1 ? "aquí" : `${Math.round(s.d)} km`}</span>
                 </Link></li>
               ))}
             </ul>
-            <p><Link href={`/fotografos/spots/en/${slugDe(lugar.entidad)}/`} className="fx-link">Ver todos los spots en {lugar.entidad} →</Link></p>
+            <p><Link href={`/spots/en/${slugDe(lugar.entidad)}/`} className="fx-link">Ver todos los spots en {lugar.entidad} →</Link></p>
           </>
         )}
       </div>

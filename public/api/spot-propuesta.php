@@ -58,5 +58,5 @@ $pdo->prepare("INSERT INTO spot_propuestas (spot_id, cliente_id, descripcion, ac
   grupo = IF(VALUES(grupo) <> '', VALUES(grupo), grupo), estado = 'pendiente', motivo = '', revision = NULL, revisado = NULL, actualizado = NOW()")
   ->execute([$s['id'], $yo, $desc ?: null, $acceso ?: null, $costo ?: null, $luz ?: null, $grupo]);
 evento($pdo, $yo, 'spot_propuesta', (string)$s['nombre']);
-if ((int)$s['cliente_id'] === $yo) enviar_correo('contacto@wiseminds.mx', "Editan un spot: {$s['nombre']}", "Quien compartió «{$s['nombre']}» propone cambios a sus datos.\n\nRevísalos en el backoffice (Completar): " . url_base() . "/admin/");
+if ((int)$s['cliente_id'] === $yo) enviar_correo(correo_equipo(), "Editan un spot: {$s['nombre']}", "Quien compartió «{$s['nombre']}» propone cambios a sus datos.\n\nRevísalos en el backoffice (Completar): " . url_base() . "/admin/");
 responder(200, ['ok' => true, 'faltan' => faltan_spot($s, (int)$s['nfotos']), 'mia' => $mia((int)$s['id'])]);

@@ -6,27 +6,27 @@ declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $t = (string)($_GET['t'] ?? '');
 $k = (string)($_GET['k'] ?? '');
-$ir = '/fotografos/';
+$ir = '/';
 if ($t === 'r' && preg_match('/^[a-z0-9-]{3,90}$/', $k)) {
-  $ir = isset(rutas_curadas()[$k]) ? "/fotografos/rutas/$k/" : (preg_match('/^[a-z0-9]{6,12}$/', $k) ? "/fotografos/rutas/u/$k/" : '/fotografos/rutas/');
+  $ir = isset(rutas_curadas()[$k]) ? "/rutas/$k/" : (preg_match('/^[a-z0-9]{6,12}$/', $k) ? "/rutas/u/$k/" : '/rutas/');
 } elseif ($t === 's' && preg_match('/^\d{1,9}$/', $k) && ($pdo = db())) {
   $q = $pdo->prepare("SELECT slug FROM spots WHERE id = ? AND estado = 'publicado'");
   $q->execute([(int)$k]);
   $slug = $q->fetchColumn();
-  $ir = $slug ? "/fotografos/spots/$slug/" . (($_GET['a'] ?? '') === 'ruta' ? '#ruta' : '') : '/fotografos/spots/';
-} elseif ($t === 'c' && preg_match('/^[a-z0-9-]{2,60}$/', $k) && is_file(raiz_publica() . "/fotografos/lugares-para-fotos/$k/index.html")) {
-  $ir = "/fotografos/lugares-para-fotos/$k/#ruta";
+  $ir = $slug ? "/spots/$slug/" . (($_GET['a'] ?? '') === 'ruta' ? '#ruta' : '') : '/spots/';
+} elseif ($t === 'c' && preg_match('/^[a-z0-9-]{2,60}$/', $k) && is_file(raiz_publica() . "/lugares-para-fotos/$k/index.html")) {
+  $ir = "/lugares-para-fotos/$k/#ruta";
 } elseif ($t === 'g' && preg_match('#^[a-z0-9-]+(/[a-z0-9-]+)*$#', $k)) {
-  // Guías y herramientas: /g/<página bajo /fotografos/>, con alias cortos (los mismos que components/fx/CompartirPagina.tsx).
+  // Guías y herramientas: /g/<página bajo />, con alias cortos (los mismos que components/fx/CompartirPagina.tsx).
   $alias = ['permisos' => 'guias/permisos-para-fotografiar', 'drones' => 'guias/drones-en-mexico', 'calendario' => 'calendario-fotografico', 'sesiones' => 'lugares-para-sesion-de-fotos'];
   $partes = explode('/', $k, 2);
   $p = ($alias[$partes[0]] ?? $partes[0]) . (isset($partes[1]) ? '/' . $partes[1] : '');
-  if (is_file(raiz_publica() . "/fotografos/$p/index.html")) $ir = "/fotografos/$p/";
+  if (is_file(raiz_publica() . "/$p/index.html")) $ir = "/$p/";
 }
 // Liga compartida por alguien de la comunidad (/s/12/k3): cuenta la visita para sus logros. Una por persona, día y destino;
 // no cuentan los robots ni las vistas previas de WhatsApp o redes, ni que la persona abra su propia liga.
 $de = id_de_ref((string)($_GET['d'] ?? ''));
-if ($de && $ir !== '/fotografos/' && ($pdo ??= db())) {
+if ($de && $ir !== '/' && ($pdo ??= db())) {
   $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
   $yo = miembro_actual($pdo);
   if ($ua !== '' && !preg_match('/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|twitter|curl|wget|python/i', $ua) && (int)($yo['id'] ?? 0) !== $de) {

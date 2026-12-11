@@ -6,19 +6,19 @@ import CompartirPagina from "./CompartirPagina";
 import { Encabezado, Pie } from "./Marco";
 
 export const recursos = [
-  { href: "/fotografos/hora-dorada/", nombre: "Hora dorada hoy", tipo: "Herramienta", desc: "A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días." },
-  { href: "/fotografos/fase-lunar/", nombre: "Fase lunar", tipo: "Herramienta", desc: "Cómo está la luna hoy, a qué hora sale y se pone, y las próximas lunas llenas y nuevas." },
-  { href: "/fotografos/via-lactea/", nombre: "Vía Láctea", tipo: "Herramienta", desc: "Qué noches del mes se ve el núcleo de la Vía Láctea sin luna, y a qué hora." },
-  { href: "/fotografos/lugares-para-fotos/", nombre: "Lugares para fotos", tipo: "Guía", desc: "Spots por ciudad y por tipo de sesión: XV años, preboda, boda, familia y retrato." },
-  { href: "/fotografos/guias/permisos-para-fotografiar/", nombre: "Permisos para fotografiar", tipo: "Guía", desc: "Zonas arqueológicas, museos y la calle: cuándo necesitas permiso y a quién pedirlo." },
-  { href: "/fotografos/guias/drones-en-mexico/", nombre: "Volar dron en México", tipo: "Guía", desc: "Qué dice la norma, registro, dónde sí y dónde no, y cómo viajar con tu dron." },
+  { href: "/hora-dorada/", nombre: "Hora dorada hoy", tipo: "Herramienta", desc: "A qué hora es la hora dorada y la hora azul en tu ciudad, hoy y los próximos días." },
+  { href: "/fase-lunar/", nombre: "Fase lunar", tipo: "Herramienta", desc: "Cómo está la luna hoy, a qué hora sale y se pone, y las próximas lunas llenas y nuevas." },
+  { href: "/via-lactea/", nombre: "Vía Láctea", tipo: "Herramienta", desc: "Qué noches del mes se ve el núcleo de la Vía Láctea sin luna, y a qué hora." },
+  { href: "/lugares-para-fotos/", nombre: "Lugares para fotos", tipo: "Guía", desc: "Spots por ciudad y por tipo de sesión: XV años, preboda, boda, familia y retrato." },
+  { href: "/guias/permisos-para-fotografiar/", nombre: "Permisos para fotografiar", tipo: "Guía", desc: "Zonas arqueológicas, museos y la calle: cuándo necesitas permiso y a quién pedirlo." },
+  { href: "/guias/drones-en-mexico/", nombre: "Volar dron en México", tipo: "Guía", desc: "Qué dice la norma, registro, dónde sí y dónde no, y cómo viajar con tu dron." },
 ];
 
 // El calendario ya no es una guía: tiene su propia entrada en el menú y dos pestañas.
 export const calendario = [
-  { href: "/fotografos/calendario-fotografico/", nombre: "Qué fotografiar" },
-  { href: "/fotografos/convocatorias/", nombre: "Concursos" },
-  { href: "/fotografos/ganadores/", nombre: "Ganadores" },
+  { href: "/calendario-fotografico/", nombre: "Qué fotografiar" },
+  { href: "/convocatorias/", nombre: "Concursos" },
+  { href: "/ganadores/", nombre: "Ganadores" },
 ];
 
 // compartir={false} en páginas que ya traen su propio botón (las rutas curadas).
@@ -45,9 +45,9 @@ export default function PaginaGuia({ ruta, eyebrow, titulo, lead, actual, compar
             </nav>
           )}
           {children}
-          {actual !== "/fotografos/guias/" && <nav className="fx-hd-ciudades" aria-label="Más guías para fotógrafos">
+          {actual !== "/guias/" && <nav className="fx-hd-ciudades" aria-label="Más guías para fotógrafos">
             <h2 className="fx-h3">Más guías</h2>
-            <ul>{recursos.filter((r) => r.href !== actual).map((r) => <li key={r.href}><Link href={r.href}>{r.nombre}</Link></li>)}<li><Link href="/fotografos/guias/#sugerir">+ Sugiere un tema</Link></li></ul>
+            <ul>{recursos.filter((r) => r.href !== actual).map((r) => <li key={r.href}><Link href={r.href}>{r.nombre}</Link></li>)}<li><Link href="/guias/#sugerir">+ Sugiere un tema</Link></li></ul>
           </nav>}
         </div>
       </main>

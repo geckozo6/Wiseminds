@@ -22,7 +22,7 @@ export function Campanita({ alAbrir }: { alAbrir?: () => void }) {
   }, []);
   if (!n) return null;
   return (
-    <Link href="/fotografos/cuenta/#novedades" className="fx-campana" aria-label={`${n} ${n === 1 ? "aviso nuevo" : "avisos nuevos"}`} onClick={() => { alAbrir?.(); dispatchEvent(new Event(IR_NOVEDADES)); }}>
+    <Link href="/cuenta/#novedades" className="fx-campana" aria-label={`${n} ${n === 1 ? "aviso nuevo" : "avisos nuevos"}`} onClick={() => { alAbrir?.(); dispatchEvent(new Event(IR_NOVEDADES)); }}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" /></svg>
       <span>{n > 9 ? "9+" : n}</span>
     </Link>

@@ -18,7 +18,7 @@ export default function ComunidadPortada() {
           <h2 className="fx-h2">Fotógrafos <em>que se dejan encontrar</em></h2>
         </div>
         {personas && personas.length >= 4 && (
-          <Link href="/fotografos/comunidad/" className="fx-btn fx-btn-ghost">Ver toda la comunidad ({personas.length}) →</Link>
+          <Link href="/comunidad/" className="fx-btn fx-btn-ghost">Ver toda la comunidad ({personas.length}) →</Link>
         )}
       </div>
       {personas === null ? <div className="fx-people fx-people-carga" aria-busy="true">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div> : (
@@ -28,7 +28,7 @@ export default function ComunidadPortada() {
           {reales.length < 4 && <Sumate total={personas.length} />}
         </div>
       )}
-      <p className="fx-centro"><Link href="/fotografos/comunidad/">Explorar la comunidad: busca por estado, especialidad o quién aporta más →</Link></p>
+      <p className="fx-centro"><Link href="/comunidad/">Explorar la comunidad: busca por estado, especialidad o quién aporta más →</Link></p>
     </>
   );
 }
@@ -38,7 +38,7 @@ export default function ComunidadPortada() {
 function Sumate({ total }: { total: number }) {
   const fondo = "/img/fotografos/hero-calixtlahuaca.webp";
   return (
-    <Link href="/fotografos/#unete" className="fx-person fx-sumate">
+    <Link href="/#unete" className="fx-person fx-sumate">
       <span className="fx-sumate-foto">
         <img src={fondo} alt="" loading="lazy" />
         <span className="fx-sumate-sello">Disponible</span>

@@ -31,7 +31,7 @@ $lista = function () use ($pdo): array {
     $vis = ruta_u_visible($r, 0);
     return ['codigo' => $r['codigo'], 'titulo' => $vis['titulo'], 'tituloNuevo' => $r['titulo'], 'estado' => $r['estado'], 'cambios' => $r['estado'] === 'solicitada' && !empty($r['aprobada']),
       'autor' => (string)($d['nombre'] ?? '') ?: (string)$r['autor_nombre'] ?: ANONIMO, 'paradas' => count(json_decode((string)$vis['paradas'], true) ?: []),
-      'orden' => $r['orden'] === null ? null : (int)$r['orden'], 'actualizado' => substr((string)$r['actualizado'], 0, 16), 'url' => "/fotografos/rutas/u/{$r['codigo']}/"]
+      'orden' => $r['orden'] === null ? null : (int)$r['orden'], 'actualizado' => substr((string)$r['actualizado'], 0, 16), 'url' => "/rutas/u/{$r['codigo']}/"]
       + ($st["u:{$r['codigo']}"] ?? ['v30' => 0, 'compartidas' => 0, 'fotos' => 0]);
   }, $cu);
   return ['ordenSitio' => ajuste($pdo, 'orden_rutas', 'manual'), 'criterios' => ORDEN_RUTAS, 'comunidad' => $comunidad, 'rutas' => array_map(function ($r) use ($st) {
@@ -54,7 +54,7 @@ $ruta = function (int $id) use ($pdo): array {
   if (!$r) responder(404, ['ok' => false, 'error' => 'ruta']);
   return $r;
 };
-$url = fn(string $slug) => url_base() . "/fotografos/rutas/$slug/";
+$url = fn(string $slug) => url_base() . "/rutas/$slug/";
 
 if ($accion === 'guardar') {
   $t = fn($k, $max) => mb_substr(trim(strip_tags((string)($d[$k] ?? ''))), 0, $max);

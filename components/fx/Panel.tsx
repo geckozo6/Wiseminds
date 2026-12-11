@@ -79,14 +79,14 @@ function Entrar({ aviso }: { aviso: string }) {
             <button type="submit" className="fx-btn fx-btn-accent">Enviarme el enlace</button>
           </form>
         )}
-        <p className="fx-muted fx-small">Para volver después, recuerda: <b>wiseminds.mx/panel</b></p>
+        <p className="fx-muted fx-small">Para volver después, recuerda: <b>horadorada.mx/panel</b></p>
       </div>
       <aside className="fx-acceso-info">
         <h2>Una sola cuenta para todo</h2>
         <p className="fx-muted fx-small">Con tu correo entras a todo lo que tienes en Hora Dorada: tus spots y tu perfil, tu página de fotógrafo y tu espacio en renta.</p>
         <div className="fx-acceso-op">
           <span className="fx-sello">Comunidad</span>
-          <p>Todos los miembros: compartes spots y fotos con tu crédito, y conectas tus redes. ¿No tienes cuenta? <Link href="/fotografos/spots/agregar/">Créala aquí</Link>.</p>
+          <p>Todos los miembros: compartes spots y fotos con tu crédito, y conectas tus redes. ¿No tienes cuenta? <Link href="/spots/agregar/">Créala aquí</Link>.</p>
         </div>
         <div className="fx-acceso-op fx-para-foto">
           <span className="fx-sello">Tu página</span>
@@ -96,7 +96,7 @@ function Entrar({ aviso }: { aviso: string }) {
           <span className="fx-sello">Tu espacio</span>
           <p>Todavía no hay panel para quien renta su espacio. Las solicitudes de reserva te llegan por correo y las confirmamos contigo.</p>
         </div>
-        <p className="fx-muted fx-small">¿Quieres sumar algo? <Link href="/fotografos/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/fotografos/publicar-locacion/">renta tu espacio</Link>.</p>
+        <p className="fx-muted fx-small">¿Quieres sumar algo? <Link href="/empezar/">Arma tu sitio de fotógrafo</Link> o <Link href="/publicar-locacion/">renta tu espacio</Link>.</p>
       </aside>
     </div>
   );
@@ -153,7 +153,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
           <h1 className="fx-h1">{yo.perfil.nombre || "Tu cuenta"}</h1>
         </div>
         <div className="fx-detail-actions">
-          {enlace && <a className="fx-btn fx-btn-ghost" href={`/fotografos/perfil/?u=${yo.perfil.slug}`} target="_blank">{yo.publico ? "Ver mi página" : "Vista previa"}</a>}
+          {enlace && <a className="fx-btn fx-btn-ghost" href={`/perfil/?u=${yo.perfil.slug}`} target="_blank">{yo.publico ? "Ver mi página" : "Vista previa"}</a>}
           <button className="fx-btn fx-btn-ghost" onClick={salir}>Salir</button>
         </div>
       </div>
@@ -196,8 +196,8 @@ function Vista({ slug, tpl, alto = 640, rev = 0 }: { slug: string; tpl?: string;
   if (!slug) return <p className="fx-empty">Elige la dirección de tu página en <b>Datos de tu página</b> para ver la vista previa.</p>;
   return (
     <div className="fx-vista">
-      <div className="fx-vista-bar"><i /><i /><i /><span>wiseminds.mx/f/{slug}/</span></div>
-      <iframe key={`${tpl}-${rev}`} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${slug}${tpl ? `&tpl=${tpl}` : ""}`} style={{ height: alto }} />
+      <div className="fx-vista-bar"><i /><i /><i /><span>horadorada.mx/f/{slug}/</span></div>
+      <iframe key={`${tpl}-${rev}`} title="Vista previa de tu página" src={`/perfil/?u=${slug}${tpl ? `&tpl=${tpl}` : ""}`} style={{ height: alto }} />
     </div>
   );
 }
@@ -275,17 +275,17 @@ function MiPagina({ yo, setYo, abrir }: { yo: Yo; setYo: (y: Yo) => void; abrir:
       <section className="fx-mp-escena" aria-label="Vista previa de tu página">
         <div className="fx-mp-barra">
           <em className={`fx-mp-pill${yo.publico ? " is-on" : p.listo ? " is-rev" : ""}`}>{estado}</em>
-          <span className="fx-mp-url">wiseminds.mx/f/{p.slug || "tu-nombre"}/</span>
+          <span className="fx-mp-url">horadorada.mx/f/{p.slug || "tu-nombre"}/</span>
           <button type="button" className={`fx-mp-editar${editar ? " is-on" : ""}`} aria-pressed={editar} onClick={() => setEditar(!editar)} title="Cambia textos, fotos y secciones directo en tu página">✎ {editar ? "Editando aquí" : "Editar aquí"}</button>
           <span className="fx-mp-device" role="group" aria-label="Ver como">
             <button type="button" aria-pressed={!cel} onClick={() => setCel(false)}>Compu</button>
             <button type="button" aria-pressed={cel} onClick={() => setCel(true)}>Cel</button>
           </span>
-          {p.slug && <a className="fx-mp-abrir" href={`${yo.publico ? `/f/${p.slug}/` : `/fotografos/perfil/?u=${p.slug}`}${yo.publico ? "?" : "&"}editar=1`} target="_blank">Abrir ↗</a>}
+          {p.slug && <a className="fx-mp-abrir" href={`${yo.publico ? `/f/${p.slug}/` : `/perfil/?u=${p.slug}`}${yo.publico ? "?" : "&"}editar=1`} target="_blank">Abrir ↗</a>}
         </div>
         <div className={`fx-mp-pantalla${cel ? " is-cel" : ""}`}>
           {p.slug
-            ? <iframe key={`${tpl}-${rev}-${editar}`} title="Vista previa de tu página" src={`/fotografos/perfil/?u=${p.slug}${tpl ? `&tpl=${tpl}` : ""}${editar ? "&editar=1" : ""}`} />
+            ? <iframe key={`${tpl}-${rev}-${editar}`} title="Vista previa de tu página" src={`/perfil/?u=${p.slug}${tpl ? `&tpl=${tpl}` : ""}${editar ? "&editar=1" : ""}`} />
             : <p className="fx-empty">Elige la dirección de tu página en <b>Datos</b> para verla aquí.</p>}
         </div>
       </section>

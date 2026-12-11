@@ -355,14 +355,14 @@ function Editor({ s, accion, subir, esAdmin }: { s: SpotBo; accion: (b: Record<s
             </div>
           )}
           {s.estado === "publicado" && (
-            <p className="sl-muted bo-url-spot">Dirección: <code>/fotografos/spots/{s.slug}/</code>{" "}
+            <p className="sl-muted bo-url-spot">Dirección: <code>/spots/{s.slug}/</code>{" "}
               <button type="button" className="bo-link" onClick={() => confirm(`¿Cambiar la dirección al nombre «${s.nombre}»? La vieja seguirá funcionando (redirige) y las rutas que lo usan se actualizan. Si cambiaste el nombre, guárdalo primero.`) && accion({ accion: "url_nombre", id: s.id })}>cambiarla al nombre</button></p>
           )}
         </div>
       </div>
       <div className="bo-acciones">
         <button className="sl-btn sl-btn-ghost" onClick={guardar}>Guardar cambios</button>
-        <a className="sl-btn sl-btn-ghost" href={`/fotografos/spots/ficha/?s=${s.slug}`} target="_blank" rel="noopener">Vista previa ↗</a>
+        <a className="sl-btn sl-btn-ghost" href={`/spots/ficha/?s=${s.slug}`} target="_blank" rel="noopener">Vista previa ↗</a>
         {s.estado !== "publicado" && <button className="sl-btn sl-btn-primary" onClick={() => estado("aprobar")}>Aprobar y publicar</button>}
         {s.estado === "pendiente" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("rechazar")}>Rechazar</button>}
         {s.estado === "publicado" && <button className="sl-btn sl-btn-ghost" onClick={() => estado("ocultar")}>Ocultar</button>}
@@ -706,10 +706,10 @@ function Correcciones({ lista, spots, accion }: { lista: Correccion[]; spots: Sp
               <div className="bo-acciones">
                 <button className="sl-btn sl-btn-primary" onClick={() => accion({ accion: "correccion", id: k.id, aplicar: true })}>Aplicar</button>
                 <button className="sl-btn sl-btn-ghost" onClick={() => { const m = prompt("¿Por qué no? (le llega a quien la propuso)"); if (m !== null) accion({ accion: "correccion", id: k.id, aplicar: false, motivo: m }); }}>No aplicar</button>
-                <a className="sl-btn sl-btn-ghost" href={`/fotografos/spots/${s.slug}/`} target="_blank" rel="noopener">Ficha ↗</a>
+                <a className="sl-btn sl-btn-ghost" href={`/spots/${s.slug}/`} target="_blank" rel="noopener">Ficha ↗</a>
               </div>
             </div>
-            {k.lat !== null && <Mapa puntos={s.lat !== null ? [{ id: "actual", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: `Actual: ${s.nombre}`, href: `/fotografos/spots/${s.slug}/` }] : []} pin={[k.lat, k.lng!]} alto={220} ajustar={false} />}
+            {k.lat !== null && <Mapa puntos={s.lat !== null ? [{ id: "actual", lat: s.lat, lng: s.lng!, tipo: "libre", titulo: `Actual: ${s.nombre}`, href: `/spots/${s.slug}/` }] : []} pin={[k.lat, k.lng!]} alto={220} ajustar={false} />}
           </div>
         );
       })}

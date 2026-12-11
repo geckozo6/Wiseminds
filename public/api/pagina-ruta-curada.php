@@ -1,11 +1,11 @@
 <?php
-// Sirve una ruta curada (/fotografos/rutas/<slug>/) con su título, descripción e imagen para buscadores y redes,
+// Sirve una ruta curada (/rutas/<slug>/) con su título, descripción e imagen para buscadores y redes,
 // y con la ruta incrustada en la página (la plantilla la pinta sin otra consulta). Las rutas viven en la base.
 // El equipo ve también borradores y ocultas (sin indexar).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 
-$plantilla = @file_get_contents(dirname(__DIR__) . '/fotografos/rutas/ver/index.html');
+$plantilla = @file_get_contents(dirname(__DIR__) . '/rutas/ver/index.html');
 if ($plantilla === false) { http_response_code(500); exit('Falta la plantilla'); }
 header('Content-Type: text/html; charset=utf-8');
 $slug = (string)($_GET['r'] ?? '');
@@ -17,7 +17,7 @@ header($equipo ? 'Cache-Control: private, no-store' : 'Cache-Control: public, ma
 
 $e = fn(string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $base = url_base();
-$url = "$base/fotografos/rutas/{$r['slug']}/";
+$url = "$base/rutas/{$r['slug']}/";
 $datos = ruta_curada_publica($r, $equipo);
 $n = count($datos['paradas']);
 $titulo = "{$r['titulo']}: ruta fotográfica {$r['modo']} | " . NOMBRE_FX;

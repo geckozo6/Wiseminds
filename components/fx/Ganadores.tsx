@@ -31,7 +31,7 @@ export function EdicionConcurso({ c, limite, titulo = "h2" }: { c: Edicion; limi
   const Titulo = titulo;
   return (
     <section className="fx-guia-seccion fx-gana-concurso">
-      {titulo === "h2" && <Titulo>{limite ? <Link href={`/fotografos/ganadores/${c.id}/`}>{c.concurso} {c.edicion}</Link> : `${c.concurso} ${c.edicion}`}</Titulo>}
+      {titulo === "h2" && <Titulo>{limite ? <Link href={`/ganadores/${c.id}/`}>{c.concurso} {c.edicion}</Link> : `${c.concurso} ${c.edicion}`}</Titulo>}
       <p className="fx-muted fx-small">{c.organiza} · resultados de {mesAnio(c.anunciado)}{c.verificado && <> · ✓ verificado {diaMes(c.verificado)}</>} · <a href={c.liga} target="_blank" rel="noopener nofollow">galería oficial ↗</a></p>
       <ol className="fx-gana-lista">
         {lista.map((g) => (
@@ -43,7 +43,7 @@ export function EdicionConcurso({ c, limite, titulo = "h2" }: { c: Edicion; limi
           </li>
         ))}
       </ol>
-      {limite && c.ganadores.length > limite && <p className="fx-small"><Link href={`/fotografos/ganadores/${c.id}/`}>Ver los {c.ganadores.length} premiados de {c.concurso} {c.edicion} →</Link></p>}
+      {limite && c.ganadores.length > limite && <p className="fx-small"><Link href={`/ganadores/${c.id}/`}>Ver los {c.ganadores.length} premiados de {c.concurso} {c.edicion} →</Link></p>}
     </section>
   );
 }
@@ -59,7 +59,7 @@ export function Anteriores({ lista, aqui }: { lista: Edicion[]; aqui?: string })
       {anios.map((y) => (
         <div key={y}>
           <h3>{y}</h3>
-          <ul>{otras.filter((c) => c.anunciado.startsWith(y)).map((c) => <li key={c.id}><Link href={`/fotografos/ganadores/${c.id}/`}>{c.concurso} {c.edicion}</Link> <span className="fx-muted fx-small">· {mesAnio(c.anunciado)}</span></li>)}</ul>
+          <ul>{otras.filter((c) => c.anunciado.startsWith(y)).map((c) => <li key={c.id}><Link href={`/ganadores/${c.id}/`}>{c.concurso} {c.edicion}</Link> <span className="fx-muted fx-small">· {mesAnio(c.anunciado)}</span></li>)}</ul>
         </div>
       ))}
     </section>

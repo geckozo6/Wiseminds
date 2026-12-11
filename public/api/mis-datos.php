@@ -36,14 +36,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $dia = substr($cuando, 0, 10);
       enviar_correo((string)$c['correo'], 'Tu cuenta de Hora Dorada se cierra el ' . $dia,
         "Tu cuenta ya no se ve y nadie puede entrar con ella. El $dia borramos tus datos" . ($c['fotos'] === 'dejar' ? ' (tus fotos en spots se quedan, sin tu nombre)' : ' y tus fotos') . ".\n\n"
-        . "¿Cambiaste de opinión? Hasta esa fecha puedes dejar todo como estaba:\n" . url_base() . '/fotografos/cuenta/cierre/?a=deshacer&t=' . rawurlencode((string)$d['token']));
+        . "¿Cambiaste de opinión? Hasta esa fecha puedes dejar todo como estaba:\n" . url_base() . '/cuenta/cierre/?a=deshacer&t=' . rawurlencode((string)$d['token']));
       foreach (admins() as $a) enviar_correo($a, 'Una cuenta pidió cierre', "Se confirmó el cierre de una cuenta; se ejecuta el $dia (fotos: {$c['fotos']}).");
       responder(200, ['ok' => true, 'ejecutar' => $dia]);
     }
     if ($c['estado'] !== 'confirmado') responder(200, ['ok' => true, 'deshecho' => true]);
     restaurar_cuenta($pdo, json_decode((string)$c['previo'], true) ?: []);
     $pdo->prepare("UPDATE cuenta_cierres SET estado = 'deshecho' WHERE id = ?")->execute([(int)$c['id']]);
-    enviar_correo((string)$c['correo'], 'Tu cuenta de Hora Dorada sigue activa', "Listo: tu cuenta quedó como estaba. Entra cuando quieras: " . url_base() . '/fotografos/cuenta/');
+    enviar_correo((string)$c['correo'], 'Tu cuenta de Hora Dorada sigue activa', "Listo: tu cuenta quedó como estaba. Entra cuando quieras: " . url_base() . '/cuenta/');
     responder(200, ['ok' => true, 'deshecho' => true]);
   }
 }
@@ -108,7 +108,7 @@ if ($accion === 'cerrar') {
   $pdo->prepare('INSERT INTO cuenta_cierres (correo, token, fotos) VALUES (?, ?, ?)')->execute([$correo, hash('sha256', $t), $fotos]);
   enviar_correo($correo, 'Confirma el cierre de tu cuenta de Hora Dorada',
     "Pediste cerrar tu cuenta. Antes, si no lo has hecho, baja tus datos desde tu panel.\n\nQué va a pasar:\n- Tu perfil deja de verse y nadie puede entrar con tu cuenta.\n- En " . DIAS_GRACIA_CIERRE . " días borramos tus datos"
-    . ($fotos === 'dejar' ? ". Tus fotos en spots se quedan para la comunidad, sin tu nombre." : " y todas tus fotos.") . "\n- Hasta ese día puedes deshacerlo; después ya no se puede.\n\nPara confirmar (la liga vale 2 días):\n" . url_base() . '/fotografos/cuenta/cierre/?a=confirmar&t=' . $t
+    . ($fotos === 'dejar' ? ". Tus fotos en spots se quedan para la comunidad, sin tu nombre." : " y todas tus fotos.") . "\n- Hasta ese día puedes deshacerlo; después ya no se puede.\n\nPara confirmar (la liga vale 2 días):\n" . url_base() . '/cuenta/cierre/?a=confirmar&t=' . $t
     . "\n\nSi no fuiste tú, ignora este correo: no pasa nada.");
   responder(200, $estado() + ['enviado' => true]);
 }

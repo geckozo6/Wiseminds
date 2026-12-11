@@ -69,7 +69,7 @@ export default function HeroFotos() {
       {/* El pie liga a la ficha del spot cuando la foto tiene uno (se elige en el backoffice). */}
       <p className="fx-credit" aria-live="off">
         {actual.spot
-          ? <a href={`/fotografos/spots/${actual.spot}/`}>{[actual.lugar, actual.hora].filter(Boolean).join(" · ")} <span aria-hidden="true">→</span></a>
+          ? <a href={`/spots/${actual.spot}/`}>{[actual.lugar, actual.hora].filter(Boolean).join(" · ")} <span aria-hidden="true">→</span></a>
           : [actual.lugar, actual.hora].filter(Boolean).join(" · ")}
       </p>
     </>

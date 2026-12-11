@@ -19,8 +19,8 @@ export default function HoraDoradaPagina({ ciudad, general }: { ciudad: Ciudad; 
       <Encabezado />
       <main id="contenido" className="fx-detail">
         <div className="fx-wrap">
-          <Migas ruta={general ? [{ href: "/fotografos/guias/", nombre: "Guías" }, { nombre: "Hora dorada" }]
-            : [{ href: "/fotografos/guias/", nombre: "Guías" }, { href: "/fotografos/hora-dorada/", nombre: "Hora dorada" }, { nombre: ciudad.nombre }]} />
+          <Migas ruta={general ? [{ href: "/guias/", nombre: "Guías" }, { nombre: "Hora dorada" }]
+            : [{ href: "/guias/", nombre: "Guías" }, { href: "/hora-dorada/", nombre: "Hora dorada" }, { nombre: ciudad.nombre }]} />
           <div className="fx-detail-head">
             <div>
               <p className="fx-eyebrow">Calculadora · Luz</p>
@@ -39,7 +39,7 @@ export default function HoraDoradaPagina({ ciudad, general }: { ciudad: Ciudad; 
           </section>
           <nav className="fx-hd-ciudades" aria-label="Hora dorada en otras ciudades">
             <h2 className="fx-h3">Hora dorada en otras ciudades</h2>
-            <ul>{ciudades.filter((c) => c.slug !== (general ? "" : ciudad.slug)).map((c) => <li key={c.slug}><Link href={`/fotografos/hora-dorada/${c.slug}/`}>{c.nombre}</Link></li>)}</ul>
+            <ul>{ciudades.filter((c) => c.slug !== (general ? "" : ciudad.slug)).map((c) => <li key={c.slug}><Link href={`/hora-dorada/${c.slug}/`}>{c.nombre}</Link></li>)}</ul>
           </nav>
         </div>
       </main>

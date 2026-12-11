@@ -49,7 +49,7 @@ export type Contribuidor = { id: number; nombre: string; url: string; spots: num
 // Igual que slug_de() en el servidor: «Ciudad de México» -> «ciudad-de-mexico».
 export const slugDe = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-// Texto de cada tipo de spot para su página (/fotografos/spots/tipo/<tipo>/).
+// Texto de cada tipo de spot para su página (/spots/tipo/<tipo>/).
 export const textoTipo: Record<string, { titulo: string; intro: string }> = {
   urbano: { titulo: "Spots urbanos para fotografiar", intro: "Calles, callejones, puentes y rincones de ciudad con buena luz y fondos con carácter. Ideales para retrato, moda y sesiones casuales." },
   naturaleza: { titulo: "Spots de naturaleza para fotografiar", intro: "Bosques, cascadas, cañones y paisajes abiertos. Lugares para sesiones al aire libre, paisaje y fotografía de viaje." },

@@ -63,7 +63,7 @@ export default function CompletarSpot({ spot, sesion, enPanel = false }: { spot:
       {mia?.estado === "rechazada" && mia.motivo && <p className="fx-completar-estado">Tu propuesta anterior no se publicó: {mia.motivo}</p>}
       {msg && <p className="fx-small" role="status">{msg}</p>}
       {!sesion ? (
-        <p className="fx-small"><Link href="/fotografos/spots/agregar/">Crea tu cuenta</Link> o <Link href="/fotografos/cuenta/">entra</Link> para aportar.</p>
+        <p className="fx-small"><Link href="/spots/agregar/">Crea tu cuenta</Link> o <Link href="/cuenta/">entra</Link> para aportar.</p>
       ) : !abierto ? (
         <div className="fx-ru-botones">
           {!pendiente && duenio && <button type="button" className="fx-btn fx-btn-light" onClick={() => setAbierto(true)}>Editar datos del spot</button>}

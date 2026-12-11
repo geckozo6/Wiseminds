@@ -77,7 +77,7 @@ if ($accion === 'interes') {
   $quiere = ($_POST['valor'] ?? '') === '1';
   $d['interes'] = $quiere ? array_values(array_unique([...$ya, $serv])) : array_values(array_diff($ya, [$serv]));
   $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
-  if ($quiere && !in_array($serv, $ya, true)) enviar_correo('contacto@wiseminds.mx', "Interés en {$serv}", "Un miembro de la comunidad marcó «Me interesa» en {$serv}.\n\nPerfil: " . url_base() . "/fotografos/comunidad/{$slug}/");
+  if ($quiere && !in_array($serv, $ya, true)) enviar_correo(correo_equipo(), "Interés en {$serv}", "Un miembro de la comunidad marcó «Me interesa» en {$serv}.\n\nPerfil: " . url_base() . "/comunidad/{$slug}/");
   responder(200, $estado());
 }
 

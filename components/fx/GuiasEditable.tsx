@@ -112,7 +112,7 @@ function EditarTarjeta({ t, cerrar, alGuardar }: { t: Tarjeta; cerrar: () => voi
       <label>Título<input value={f.titulo} maxLength={120} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></label>
       <label>Texto<textarea rows={3} value={f.texto} maxLength={400} onChange={(e) => setF({ ...f, texto: e.target.value })} /></label>
       <label>Pie de foto (lugar)<input value={f.lugar} maxLength={120} onChange={(e) => setF({ ...f, lugar: e.target.value })} /></label>
-      <label>Liga <small>(página del sitio, ej. /fotografos/rutas/…)</small><input value={f.href} maxLength={200} onChange={(e) => setF({ ...f, href: e.target.value })} /></label>
+      <label>Liga <small>(página del sitio, ej. /rutas/…)</small><input value={f.href} maxLength={200} onChange={(e) => setF({ ...f, href: e.target.value })} /></label>
       <label className="fx-check"><input type="checkbox" checked={f.pronto} onChange={(e) => setF({ ...f, pronto: e.target.checked })} /> En preparación (sin liga)</label>
       <label className="fx-check"><input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} /> Visible en el sitio</label>
       {error && <p className="fx-gl-error">{error}</p>}

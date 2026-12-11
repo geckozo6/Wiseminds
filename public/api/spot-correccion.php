@@ -55,5 +55,5 @@ $pdo->prepare('INSERT INTO spot_correcciones (spot_id, cliente_id, nombre, lat, 
   ->execute([$s['id'], $yo, $nombre ?: null, $lat, $lng, $google ?: null, $nota]);
 $quien = perfil($c)['nombre'] ?: 'Alguien';
 $que = implode(', ', array_filter([$nombre ? "nombre → «{$nombre}»" : '', $lat !== null ? 'pin' : '', $google ? 'liga de Google Maps' : '']));
-enviar_correo('contacto@wiseminds.mx', "Corrección propuesta: «{$s['nombre']}»", "$quien propone corregir el spot «{$s['nombre']}» ($que)." . ($nota ? "\n\nNota: $nota" : '') . "\n\nRevísala en el back, pestaña Spots.\n\n" . url_base() . "/fotografos/spots/{$s['slug']}/");
+enviar_correo(correo_equipo(), "Corrección propuesta: «{$s['nombre']}»", "$quien propone corregir el spot «{$s['nombre']}» ($que)." . ($nota ? "\n\nNota: $nota" : '') . "\n\nRevísala en el back, pestaña Spots.\n\n" . url_base() . "/spots/{$s['slug']}/");
 responder(200, ['ok' => true]);

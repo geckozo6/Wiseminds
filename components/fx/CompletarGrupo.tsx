@@ -46,7 +46,7 @@ export default function CompletarGrupo() {
   }, []);
 
   if (d === undefined) return <p className="fx-muted">Cargando…</p>;
-  if (d === null) return <div className="fx-empty"><p>Este link ya no está activo.</p><Link href="/fotografos/spots/completar/" className="fx-btn fx-btn-ghost">Ver todos los spots por completar</Link></div>;
+  if (d === null) return <div className="fx-empty"><p>Este link ya no está activo.</p><Link href="/spots/completar/" className="fx-btn fx-btn-ghost">Ver todos los spots por completar</Link></div>;
   const { grupo, spots } = d;
   const listos = spots.filter((s) => !s.faltan.length).length;
   const entidades = [...new Set(spots.map((s) => s.entidad).filter(Boolean))].sort();
@@ -96,7 +96,7 @@ export default function CompletarGrupo() {
                 {s.enRevision && <span className="is-rev">Hay datos en revisión</span>}
               </p>
             </div>
-            {(s.faltan.length > 0 || !grupo) && <a className="fx-btn fx-btn-ghost" href={`/fotografos/spots/${s.slug}/#${actual.ancla(s)}`}>{actual.k === "pin" ? "Corregir pin" : "Aportar"}{actual.pts && <em className="fx-cg-pts">{actual.pts}</em>}</a>}
+            {(s.faltan.length > 0 || !grupo) && <a className="fx-btn fx-btn-ghost" href={`/spots/${s.slug}/#${actual.ancla(s)}`}>{actual.k === "pin" ? "Corregir pin" : "Aportar"}{actual.pts && <em className="fx-cg-pts">{actual.pts}</em>}</a>}
           </li>
         ))}
         {!lista.length && <li className="fx-muted">Nada por aquí con ese filtro.</li>}

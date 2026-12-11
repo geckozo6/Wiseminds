@@ -14,10 +14,10 @@ const Ico = {
 };
 
 const TABS = [
-  { href: "/fotografos/spots/", t: "Explorar", i: Ico.explorar, activa: (p: string) => p.startsWith("/fotografos/spots") && !p.startsWith("/fotografos/spots/agregar") || p.startsWith("/fotografos/lugares-para") },
-  { href: "/fotografos/rutas/", t: "Rutas", i: Ico.rutas, activa: (p: string) => p.startsWith("/fotografos/rutas") },
-  { href: "", t: "Aportar", i: Ico.aportar, activa: (p: string) => p.startsWith("/fotografos/spots/agregar") },
-  { href: "/fotografos/comunidad/", t: "Comunidad", i: Ico.comunidad, activa: (p: string) => p.startsWith("/fotografos/comunidad") || p.startsWith("/f/") },
+  { href: "/spots/", t: "Explorar", i: Ico.explorar, activa: (p: string) => p.startsWith("/spots") && !p.startsWith("/spots/agregar") || p.startsWith("/lugares-para") },
+  { href: "/rutas/", t: "Rutas", i: Ico.rutas, activa: (p: string) => p.startsWith("/rutas") },
+  { href: "", t: "Aportar", i: Ico.aportar, activa: (p: string) => p.startsWith("/spots/agregar") },
+  { href: "/comunidad/", t: "Comunidad", i: Ico.comunidad, activa: (p: string) => p.startsWith("/comunidad") || p.startsWith("/f/") },
 ];
 
 export default function Pestanas() {
@@ -36,9 +36,9 @@ export default function Pestanas() {
         <div className="fx-hoja-fondo" onClick={() => setHoja(false)}>
           <div className="fx-hoja" role="dialog" aria-modal="true" aria-labelledby="fx-hoja-t" onClick={(e) => e.stopPropagation()}>
             <p id="fx-hoja-t" className="fx-hoja-t">¿Qué quieres aportar?</p>
-            <Link href="/fotografos/spots/agregar/" className="fx-hoja-op"><b>Un spot nuevo</b><span>Un lugar que no está en el mapa, con tus fotos.</span></Link>
-            <Link href="/fotografos/spots/" className="fx-hoja-op"><b>Tu foto de un spot que ya existe</b><span>Búscalo en el mapa y súbela en su ficha.</span></Link>
-            <Link href="/fotografos/spots/completar/" className="fx-hoja-op"><b>Datos de un spot que está incompleto</b><span>Tips, acceso o una foto para los que les falta algo.</span></Link>
+            <Link href="/spots/agregar/" className="fx-hoja-op"><b>Un spot nuevo</b><span>Un lugar que no está en el mapa, con tus fotos.</span></Link>
+            <Link href="/spots/" className="fx-hoja-op"><b>Tu foto de un spot que ya existe</b><span>Búscalo en el mapa y súbela en su ficha.</span></Link>
+            <Link href="/spots/completar/" className="fx-hoja-op"><b>Datos de un spot que está incompleto</b><span>Tips, acceso o una foto para los que les falta algo.</span></Link>
             <button type="button" className="fx-hoja-cerrar" onClick={() => setHoja(false)}>Cancelar</button>
           </div>
         </div>

@@ -24,8 +24,8 @@ export default function TuSitio() {
 
   return (
     <section className="fx-tusitio" aria-label="Tu sitio">
-      <Link href="/fotografos/ejemplo/?mio=1" className="fx-tusitio-nav" aria-label="Ver tu sitio en grande">
-        <div className="fx-vista-bar"><i /><i /><i /><span>wiseminds.mx/f/{p.slug}/</span></div>
+      <Link href="/ejemplo/?mio=1" className="fx-tusitio-nav" aria-label="Ver tu sitio en grande">
+        <div className="fx-vista-bar"><i /><i /><i /><span>horadorada.mx/f/{p.slug}/</span></div>
         <div className="fx-tusitio-hero">
           <img src={portada.mini} alt="" />
           <div><small>{[p.especialidad, p.ciudad].filter(Boolean).join(" · ")}</small><b>{p.nombre}</b></div>
@@ -38,7 +38,7 @@ export default function TuSitio() {
         <ul className="fx-tusitio-cifras">{cifras.filter(([n]) => n > 0).map(([n, t]) => <li key={t}><b>{n.toLocaleString("es-MX")}</b> {t}</li>)}</ul>
         <p className="fx-muted fx-small">Lo acomodamos con tus fotos, tu nombre y tus spots. Le faltan tu dominio, tus paquetes y el botón para que te reserven.</p>
         <div className="fx-tusitio-acc">
-          <Link href="/fotografos/ejemplo/?mio=1" className="fx-btn fx-btn-light fx-btn-chico">Verlo en grande</Link>
+          <Link href="/ejemplo/?mio=1" className="fx-btn fx-btn-light fx-btn-chico">Verlo en grande</Link>
           <button type="button" className="fx-link-sutil" onClick={esconder}>Ahora no</button>
         </div>
       </div>

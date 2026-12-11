@@ -115,11 +115,11 @@ export default function ArmarRuta() {
     location.assign(urlRutaU(j.codigo));
   };
 
-  const puntos = elegidas.map((s, i) => ({ id: String(s.id), lat: s.lat, lng: s.lng, tipo: "libre" as const, titulo: `${i + 1}. ${s.nombre}`, href: `/fotografos/spots/${s.slug}/`, mini: s.mini, num: i + 1 }));
+  const puntos = elegidas.map((s, i) => ({ id: String(s.id), lat: s.lat, lng: s.lng, tipo: "libre" as const, titulo: `${i + 1}. ${s.nombre}`, href: `/spots/${s.slug}/`, mini: s.mini, num: i + 1 }));
 
   return (
     <>
-      <Migas ruta={[{ href: "/fotografos/rutas/", nombre: "Rutas" }, { nombre: origen.editar ? "Editar ruta" : "Arma tu ruta" }]} />
+      <Migas ruta={[{ href: "/rutas/", nombre: "Rutas" }, { nombre: origen.editar ? "Editar ruta" : "Arma tu ruta" }]} />
       <div className="fx-detail-head">
         <div>
           <p className="fx-eyebrow">{origen.editar ? "Editar tu ruta" : origen.nombre ? `Remezcla de ${origen.nombre}` : "Arma tu ruta"}</p>
@@ -134,7 +134,7 @@ export default function ArmarRuta() {
             <label className="fx-ar-campo"><span>De qué va <small>(opcional; para ser oficial, al menos 40 caracteres)</small></span><textarea value={descripcion} maxLength={400} rows={3} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué se fotografía, a qué hora conviene salir, qué llevar…" /></label>
 
             <h2 className="fx-h3">Paradas <small className="fx-muted">{paradas.length} de {MAX_PARADAS}</small></h2>
-            {faltan.length > 0 && <p className="fx-ar-aviso">Estas paradas de la ruta original todavía no están en el mapa: <b>{faltan.join(", ")}</b>. Si tienes fotos, <Link href="/fotografos/spots/agregar/" target="_blank">dalas de alta</Link> y luego agrégalas aquí.</p>}
+            {faltan.length > 0 && <p className="fx-ar-aviso">Estas paradas de la ruta original todavía no están en el mapa: <b>{faltan.join(", ")}</b>. Si tienes fotos, <Link href="/spots/agregar/" target="_blank">dalas de alta</Link> y luego agrégalas aquí.</p>}
             {!elegidas.length && <p className="fx-muted">Todavía no hay paradas. Busca un spot abajo para empezar.</p>}
             {elegidas.length > 1 && <p className="fx-muted fx-small">Arrastra cada parada desde su número para cambiar el orden.</p>}
             <ol className="fx-ar-lista">
@@ -169,7 +169,7 @@ export default function ArmarRuta() {
                 ))}
               </ul>
               {buscar.trim().length >= 2 && !sugeridos.length && <p className="fx-muted fx-small">No está en el mapa.</p>}
-              <p className="fx-small">¿Tu parada no está? <Link href="/fotografos/spots/agregar/" target="_blank">Dala de alta</Link>: necesita al menos una foto tuya, ubicación y tips. Entra a tu ruta en cuanto la mandas, y los demás la ven cuando se aprueba.</p>
+              <p className="fx-small">¿Tu parada no está? <Link href="/spots/agregar/" target="_blank">Dala de alta</Link>: necesita al menos una foto tuya, ubicación y tips. Entra a tu ruta en cuanto la mandas, y los demás la ven cuando se aprueba.</p>
             </div>
           </div>
 
@@ -179,8 +179,8 @@ export default function ArmarRuta() {
             {sesion === false ? (
               <div className="fx-ar-sesion">
                 <p><b>Para guardarla y compartirla, entra a tu cuenta.</b> Lo que armaste se queda guardado en este navegador: al entrar, la encuentras en tu panel, en «Mis rutas».</p>
-                <Link href="/fotografos/cuenta/" className="fx-btn fx-btn-light">Entrar</Link>
-                <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-ghost">Crear cuenta</Link>
+                <Link href="/cuenta/" className="fx-btn fx-btn-light">Entrar</Link>
+                <Link href="/spots/agregar/" className="fx-btn fx-btn-ghost">Crear cuenta</Link>
               </div>
             ) : (
               <button type="button" className="fx-btn fx-btn-light" onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : origen.editar ? "Guardar cambios" : "Guardar y compartir"}</button>

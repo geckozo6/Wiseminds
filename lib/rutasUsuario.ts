@@ -1,4 +1,4 @@
-// Rutas que arma la comunidad con spots del mapa (api/rutas-usuario.php). Se ven por link: /fotografos/rutas/u/<codigo>/.
+// Rutas que arma la comunidad con spots del mapa (api/rutas-usuario.php). Se ven por link: /rutas/u/<codigo>/.
 import { km } from "@/lib/horaDorada";
 
 export type ParadaU = { id: number; slug: string; nombre: string; estado: string; lat: number; lng: number; ciudad: string; entidad: string; luz: string; mini?: string; nota?: string };
@@ -29,5 +29,5 @@ export function ligaMapsParadas(p: { lat: number; lng: number }[], modo: string)
 }
 
 // Dirección de una ruta de la comunidad (en local, sin las reglas del servidor, se usa la página con ?c=).
-export const urlRutaU = (codigo: string) => `/fotografos/rutas/u/${codigo}/`;
+export const urlRutaU = (codigo: string) => `/rutas/u/${codigo}/`;
 export const estadosRuta: Record<string, string> = { link: "Visible por link", solicitada: "En revisión para ser oficial", oficial: "Oficial" };

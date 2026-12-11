@@ -22,19 +22,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     FROM spots s WHERE s.estado = 'publicado' AND (s.nombre LIKE ? OR s.ciudad LIKE ? OR s.entidad LIKE ?) ORDER BY s.nombre LIMIT 8");
   $q->execute([$like, $like, $like]);
   $res = array_map(fn($s) => ['etiqueta' => 'Spot para fotos', 'titulo' => $s['nombre'], 'sub' => implode(', ', array_filter([(string)$s['ciudad'], (string)$s['entidad']])),
-    'foto' => str_replace('t=1&', '', mini_portada((string)$s['portada'])), 'href' => "/fotografos/spots/{$s['slug']}/", 'boton' => 'Ver el spot', 'ref_tipo' => 'spot', 'ref_id' => $s['slug']], $q->fetchAll());
+    'foto' => str_replace('t=1&', '', mini_portada((string)$s['portada'])), 'href' => "/spots/{$s['slug']}/", 'boton' => 'Ver el spot', 'ref_tipo' => 'spot', 'ref_id' => $s['slug']], $q->fetchAll());
   $q = $pdo->prepare("SELECT slug, titulo, lugar FROM rutas_curadas WHERE estado = 'publicada' AND (titulo LIKE ? OR lugar LIKE ?) ORDER BY titulo LIMIT 5");
   $q->execute([$like, $like]);
   $port = fotos_de_rutas($pdo, null, true);
   foreach ($q->fetchAll() as $r) $res[] = ['etiqueta' => 'Ruta fotográfica', 'titulo' => $r['titulo'], 'sub' => (string)$r['lugar'], 'foto' => str_replace('t=1&', '', (string)($port[$r['slug']]['']['url'] ?? '')),
-    'href' => "/fotografos/rutas/{$r['slug']}/", 'boton' => 'Ver la ruta', 'ref_tipo' => 'ruta', 'ref_id' => $r['slug']];
+    'href' => "/rutas/{$r['slug']}/", 'boton' => 'Ver la ruta', 'ref_tipo' => 'ruta', 'ref_id' => $r['slug']];
   $q = $pdo->prepare("SELECT * FROM experiencias WHERE estado = 'publicada' AND (titulo LIKE ? OR ciudad LIKE ? OR lugar LIKE ?) ORDER BY actualizado DESC LIMIT 5");
   $q->execute([$like, $like, $like]);
   foreach ($q->fetchAll() as $e) {
     $x = experiencia_publica($pdo, $e);
     $f = $x['fechas'][0] ?? null;
     $res[] = ['etiqueta' => $x['tipoTexto'], 'titulo' => $x['titulo'], 'sub' => implode(' · ', array_filter([$f ? fecha_larga($f['fecha']) : '', $x['ciudad'] ?: ($x['modalidad'] === 'en_linea' ? 'En línea' : ''), $x['precio'] ? '$' . number_format($x['precio']) . ' MXN' : ''])),
-      'foto' => $x['foto'], 'href' => "/fotografos/experiencias/ver/?c={$x['codigo']}", 'boton' => 'Aparta tu lugar', 'ref_tipo' => 'experiencia', 'ref_id' => $x['codigo']];
+      'foto' => $x['foto'], 'href' => "/experiencias/ver/?c={$x['codigo']}", 'boton' => 'Aparta tu lugar', 'ref_tipo' => 'experiencia', 'ref_id' => $x['codigo']];
   }
   responder(200, ['ok' => true, 'resultados' => $res]);
 }
@@ -52,7 +52,7 @@ if ($accion === 'foto') {
 } elseif ($accion === 'guardar') {
   $titulo = $texto('titulo', 120);
   if (mb_strlen($titulo) < 2) responder(400, ['ok' => false, 'error' => 'titulo']);
-  // Liga: una página del sitio (/fotografos/…) o una dirección https completa.
+  // Liga: una página del sitio (/…) o una dirección https completa.
   $href = $texto('href', 300);
   if ($href !== '' && !preg_match('#^(/[a-zA-Z0-9/_\-?=&.%]*|https://[^\s"<>]+)$#', $href)) responder(400, ['ok' => false, 'error' => 'href']);
   // Foto: la de un contenido del sitio (dirección local) o la que ya se subió (se conserva si viene vacía).

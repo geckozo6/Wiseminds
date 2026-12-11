@@ -55,7 +55,7 @@ export function TopMini() {
     <div className="fx-top-mini">
       <p className="fx-eyebrow">Quienes más aportan al mapa</p>
       <ol>{t.siempre.slice(0, 5).map((c) => <li key={c.id}><Nombre c={c} /> <span className="fx-muted fx-small">{c.puntos} pts</span></li>)}</ol>
-      <Link href="/fotografos/spots/top/" className="fx-link-flecha">Ver el top completo →</Link>
+      <Link href="/spots/top/" className="fx-link-flecha">Ver el top completo →</Link>
     </div>
   );
 }

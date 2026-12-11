@@ -42,7 +42,7 @@ $q = $pdo->prepare("SELECT e.*, c.correo FROM experiencias e LEFT JOIN clientes 
 $q->execute([preg_replace('/[^a-z0-9]/', '', (string)($d['codigo'] ?? ''))]);
 $e = $q->fetch();
 if (!$e) responder(404, ['ok' => false, 'error' => 'no']);
-$url = url_base() . '/fotografos/experiencias/ver/?c=' . $e['codigo'];
+$url = url_base() . '/experiencias/ver/?c=' . $e['codigo'];
 if ($accion === 'aprobar') {
   $pdo->prepare("UPDATE experiencias SET estado = 'publicada', motivo = '' WHERE id = ?")->execute([(int)$e['id']]);
   registrar_accion($pdo, $yo, 'Experiencia: aprobó', $e['titulo']);
@@ -51,7 +51,7 @@ if ($accion === 'aprobar') {
   $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300);
   $pdo->prepare("UPDATE experiencias SET estado = 'rechazada', motivo = ? WHERE id = ?")->execute([$motivo, (int)$e['id']]);
   registrar_accion($pdo, $yo, 'Experiencia: rechazó', $e['titulo'] . ($motivo ? " · $motivo" : ''));
-  if ($e['correo']) enviar_correo((string)$e['correo'], "Tu experiencia necesita cambios: {$e['titulo']}", "Revisamos «{$e['titulo']}» y le falta algo antes de publicarla" . ($motivo ? ":\n\n$motivo" : '.') . "\n\nCórrigela en tu panel y vuelve a mandarla: " . url_base() . '/fotografos/cuenta/?tab=experiencias');
+  if ($e['correo']) enviar_correo((string)$e['correo'], "Tu experiencia necesita cambios: {$e['titulo']}", "Revisamos «{$e['titulo']}» y le falta algo antes de publicarla" . ($motivo ? ":\n\n$motivo" : '.') . "\n\nCórrigela en tu panel y vuelve a mandarla: " . url_base() . '/cuenta/?tab=experiencias');
 } elseif ($accion === 'pausar') {
   $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300) ?: 'Pausada por el equipo de Hora Dorada.';
   $pdo->prepare("UPDATE experiencias SET estado = 'pausada', motivo = ? WHERE id = ?")->execute([$motivo, (int)$e['id']]);

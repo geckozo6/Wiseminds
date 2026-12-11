@@ -22,8 +22,8 @@ $datos['listo'] = date('c');
 $pdo->prepare('UPDATE clientes SET datos = ? WHERE id = ?')->execute([json_encode($datos, JSON_UNESCAPED_UNICODE), $c['id']]);
 evento($pdo, (int)$c['id'], 'pide_publicar');
 if ($primera) {
-  enviar_correo('contacto@wiseminds.mx', "Página lista para publicar: {$p['nombre']}",
-    "{$p['nombre']} ({$c['correo']}) dice que su página está lista.\n\nRevísala: " . url_base() . "/fotografos/perfil/?u={$p['slug']}\n\nPara publicarla, cámbiale el estado a «publicado» en " . url_base() . "/admin/", $c['correo']);
+  enviar_correo(correo_equipo(), "Página lista para publicar: {$p['nombre']}",
+    "{$p['nombre']} ({$c['correo']}) dice que su página está lista.\n\nRevísala: " . url_base() . "/perfil/?u={$p['slug']}\n\nPara publicarla, cámbiale el estado a «publicado» en " . url_base() . "/admin/", $c['correo']);
 }
 $c['datos'] = json_encode($datos);
 responder(200, ['ok' => true, 'perfil' => perfil($c)]);

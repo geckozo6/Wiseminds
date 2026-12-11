@@ -1,5 +1,5 @@
 "use client";
-// Ficha de una experiencia (/fotografos/experiencias/ver/?c=…): qué es, quién la da, fechas con cupo e inscripción con pago.
+// Ficha de una experiencia (/experiencias/ver/?c=…): qué es, quién la da, fechas con cupo e inscripción con pago.
 // El pago está en MODO PRUEBA: no se cobra nada; queda registrado como si se hubiera pagado, para probar todo el flujo
 // (correos, panel de quien organiza, comisión en el back) antes de conectar el proveedor de pagos.
 import ImgEncuadre from "./ImgEncuadre";
@@ -30,7 +30,7 @@ export default function ExperienciaVista() {
   useEffect(() => { cargar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (e === null) return <p className="fx-muted">Cargando…</p>;
-  if (e === false) return <div className="fx-empty"><p>No encontramos esta experiencia (o ya no está publicada).</p><Link href="/fotografos/experiencias/" className="fx-btn fx-btn-accent">Ver talleres y salidas</Link></div>;
+  if (e === false) return <div className="fx-empty"><p>No encontramos esta experiencia (o ya no está publicada).</p><Link href="/experiencias/" className="fx-btn fx-btn-accent">Ver talleres y salidas</Link></div>;
 
   const fecha = e.fechas[sel];
   const max = Math.min(10, fecha?.quedan ?? 0);
@@ -46,7 +46,7 @@ export default function ExperienciaVista() {
 
   return (
     <article className="fx-exp">
-      <Migas ruta={[{ href: "/fotografos/experiencias/", nombre: "Talleres y salidas" }, { nombre: e.titulo }]} />
+      <Migas ruta={[{ href: "/experiencias/", nombre: "Talleres y salidas" }, { nombre: e.titulo }]} />
       {e.publicada === false && <p className="fx-exp-aviso">Vista previa: esta experiencia todavía no está publicada ({e.estado ?? "borrador"}).</p>}
       <div className="fx-exp-grid">
         <div className="fx-exp-info">
@@ -60,8 +60,8 @@ export default function ExperienciaVista() {
           </p>
           <div className="fx-exp-quien">
             {e.quien.avatar ? <img src={e.quien.avatar} alt="" /> : <i />}
-            <div><small>Lo organiza</small>{e.quien.slug ? <Link href={`/fotografos/comunidad/${e.quien.slug}/`}>{e.quien.nombre}</Link> : <b>{e.quien.nombre}</b>}</div>
-            <Compartir url={`/fotografos/experiencias/ver/?c=${e.codigo}`} corto={`/t/${e.codigo}`} frase={e.tipoTexto} titulo={e.titulo}
+            <div><small>Lo organiza</small>{e.quien.slug ? <Link href={`/comunidad/${e.quien.slug}/`}>{e.quien.nombre}</Link> : <b>{e.quien.nombre}</b>}</div>
+            <Compartir url={`/experiencias/ver/?c=${e.codigo}`} corto={`/t/${e.codigo}`} frase={e.tipoTexto} titulo={e.titulo}
               sub={[fecha ? diaCorto(fecha.fecha) : "", donde(e)].filter(Boolean).join(" · ")} fotos={e.foto ? [e.foto] : []} clase="fx-btn fx-btn-ghost fx-compartir-btn" />
           </div>
           <div className="fx-exp-desc">{e.descripcion.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>
@@ -69,7 +69,7 @@ export default function ExperienciaVista() {
             <section className="fx-exp-incluye"><h2>Qué incluye</h2>
               <ul>{e.incluye.split(/\n|·|;/).map((x) => x.trim()).filter(Boolean).map((x) => <li key={x}>{x}</li>)}</ul></section>
           )}
-          {e.spot && <p className="fx-exp-spot">Es en un spot del mapa: <Link href={`/fotografos/spots/${e.spot}/`}>ver el spot, sus fotos y la hora dorada →</Link></p>}
+          {e.spot && <p className="fx-exp-spot">Es en un spot del mapa: <Link href={`/spots/${e.spot}/`}>ver el spot, sus fotos y la hora dorada →</Link></p>}
         </div>
 
         <aside className="fx-exp-caja">

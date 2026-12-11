@@ -1,8 +1,8 @@
 <?php
-// Sirve el perfil de comunidad (/fotografos/comunidad/<slug>/) con su propio título, descripción e imagen.
+// Sirve el perfil de comunidad (/comunidad/<slug>/) con su propio título, descripción e imagen.
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
-$plantilla = @file_get_contents(dirname(__DIR__) . '/fotografos/comunidad/perfil/index.html');
+$plantilla = @file_get_contents(dirname(__DIR__) . '/comunidad/perfil/index.html');
 if ($plantilla === false) { http_response_code(500); exit('Falta la plantilla'); }
 header('Content-Type: text/html; charset=utf-8');
 $slug = (string)($_GET['s'] ?? '');
@@ -24,7 +24,7 @@ $nspots = (int)$q->fetchColumn();
 $q = $pdo->prepare(SQL_FOTO_SPOT . " WHERE f.cliente_id = ? AND f.estado = 'publicada' AND sp.estado = 'publicado' AND NOT (sp.anonimo = 1 AND sp.cliente_id = f.cliente_id) ORDER BY f.id DESC LIMIT 1");
 $q->execute([$c['id']]);
 $foto = $q->fetch();
-$url = url_base() . "/fotografos/comunidad/{$c['slug']}/";
+$url = url_base() . "/comunidad/{$c['slug']}/";
 $titulo = "$nombre · Fotógrafo en la comunidad | " . NOMBRE_FX;
 $desc = trim((string)($d['bio'] ?? '')) ?: "$nombre comparte spots y fotos en " . NOMBRE_FX . '.';
 if ($nspots) $desc .= " $nspots " . ($nspots === 1 ? 'spot compartido' : 'spots compartidos') . '.';

@@ -106,7 +106,7 @@ export default function DirectorioComunidad() {
   if (personas === null) return <p className="fx-muted">Cargando la comunidad…</p>;
   if (!personas.length) return (
     <div className="fx-empty"><p>Todavía no hay perfiles en la comunidad. Sé de los primeros: comparte un spot y tu perfil aparece aquí.</p>
-      <Link href="/fotografos/spots/agregar/" className="fx-btn fx-btn-accent">+ Comparte un spot</Link></div>
+      <Link href="/spots/agregar/" className="fx-btn fx-btn-accent">+ Comparte un spot</Link></div>
   );
 
   return (

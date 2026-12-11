@@ -1,11 +1,11 @@
 <?php
-// Sirve una ruta de la comunidad (/fotografos/rutas/u/<codigo>/) con su propio título, descripción e imagen,
+// Sirve una ruta de la comunidad (/rutas/u/<codigo>/) con su propio título, descripción e imagen,
 // para que la vista previa en WhatsApp, Facebook o Instagram muestre esa ruta. El contenido lo pinta la plantilla.
 // Solo las oficiales se dejan indexar; las demás se ven por link pero no salen en Google.
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 
-$plantilla = @file_get_contents(dirname(__DIR__) . '/fotografos/rutas/u/index.html');
+$plantilla = @file_get_contents(dirname(__DIR__) . '/rutas/u/index.html');
 if ($plantilla === false) { http_response_code(500); exit('Falta la plantilla'); }
 header('Content-Type: text/html; charset=utf-8');
 $c = (string)($_GET['c'] ?? '');
@@ -21,7 +21,7 @@ header('Cache-Control: public, max-age=300');
 
 $e = fn(string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $base = url_base();
-$url = "$base/fotografos/rutas/u/{$r['codigo']}/";
+$url = "$base/rutas/u/{$r['codigo']}/";
 $d = json_decode((string)$r['datos'], true) ?: [];
 $autor = (string)($d['nombre'] ?? '') ?: (string)$r['autor'];
 $ids = array_map(fn($p) => (int)($p['id'] ?? 0), json_decode((string)$r['paradas'], true) ?: []);

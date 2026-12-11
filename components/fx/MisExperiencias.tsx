@@ -139,7 +139,7 @@ export default function MisExperiencias() {
       <div className="fx-me-botones">
         <button className="fx-btn fx-btn-ghost" onClick={() => guardar()}>Guardar</button>
         {(!enEdicion || ["borrador", "rechazada"].includes(enEdicion.estado)) && <button className="fx-btn fx-btn-accent" onClick={() => guardar("enviar")}>Guardar y mandar a revisión</button>}
-        {f.codigo && <a className="fx-link-sutil" href={`/fotografos/experiencias/ver/?c=${f.codigo}`} target="_blank">Vista previa ↗</a>}
+        {f.codigo && <a className="fx-link-sutil" href={`/experiencias/ver/?c=${f.codigo}`} target="_blank">Vista previa ↗</a>}
       </div>
     </section>
   );
@@ -185,8 +185,8 @@ export default function MisExperiencias() {
                     {["borrador", "rechazada"].includes(e.estado) && <button className="fx-link-sutil" onClick={() => accion("enviar", e)}>Mandar a revisión</button>}
                     {["publicada", "pausada"].includes(e.estado) && <button className="fx-link-sutil" onClick={() => accion("pausar", e)}>{e.estado === "pausada" ? "Reanudar" : "Pausar"}</button>}
                     {vivos.length > 0 && <button className="fx-link-sutil" onClick={() => setAbierta(abierta === e.codigo ? "" : e.codigo)}>Inscritos ({vivos.length})</button>}
-                    <Link className="fx-link-sutil" href={`/fotografos/experiencias/ver/?c=${e.codigo}`}>Ver</Link>
-                    {e.estado === "publicada" && <Compartir url={`/fotografos/experiencias/ver/?c=${e.codigo}`} corto={`/t/${e.codigo}`} frase={e.tipoTexto} titulo={e.titulo} sub={e.fechas[0] ? diaCorto(e.fechas[0].fecha) : ""} fotos={e.foto ? [e.foto] : []} clase="fx-btn fx-btn-ghost fx-compartir-btn" />}
+                    <Link className="fx-link-sutil" href={`/experiencias/ver/?c=${e.codigo}`}>Ver</Link>
+                    {e.estado === "publicada" && <Compartir url={`/experiencias/ver/?c=${e.codigo}`} corto={`/t/${e.codigo}`} frase={e.tipoTexto} titulo={e.titulo} sub={e.fechas[0] ? diaCorto(e.fechas[0].fecha) : ""} fotos={e.foto ? [e.foto] : []} clase="fx-btn fx-btn-ghost fx-compartir-btn" />}
                     {!vivos.length && <button className="fx-link-sutil fx-me-borrar" onClick={() => accion("borrar", e)}>Borrar</button>}
                   </div>
                 </div>

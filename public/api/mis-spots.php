@@ -4,7 +4,6 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 
-const AVISOS = 'contacto@wiseminds.mx';
 const MAX_FOTOS_SPOT = 6;
 
 $pdo = exigir_db();
@@ -70,7 +69,7 @@ if ($accion === 'crear') {
   }
   if (!$subidas) { $pdo->prepare('DELETE FROM spots WHERE id = ?')->execute([$spot]); responder(400, ['ok' => false, 'error' => 'tipo']); }
   evento($pdo, $id, 'spot_propuesto', $s['nombre']);
-  enviar_correo(AVISOS, "Spot nuevo por revisar: {$s['nombre']}", "$nombre ({$c['correo']}) propuso el spot «{$s['nombre']}» ({$s['ciudad']}, {$s['entidad']}) con $subidas foto(s).\n\nRevísalo en el backoffice: " . url_base() . "/admin/");
+  enviar_correo(correo_equipo(), "Spot nuevo por revisar: {$s['nombre']}", "$nombre ({$c['correo']}) propuso el spot «{$s['nombre']}» ({$s['ciudad']}, {$s['entidad']}) con $subidas foto(s).\n\nRevísalo en el backoffice: " . url_base() . "/admin/");
   responder(200, ['ok' => true] + $mios());
 }
 
@@ -118,7 +117,7 @@ if ($accion === 'pedir_borrar') {
   $motivo = mb_substr(trim(strip_tags((string)($_POST['motivo'] ?? ''))), 0, 1000);
   $pdo->prepare('UPDATE spots SET borrar_pedido = NOW(), borrar_motivo = ? WHERE id = ?')->execute([$motivo ?: null, $s['id']]);
   evento($pdo, $id, 'spot_pide_borrar', $s['nombre']);
-  enviar_correo(AVISOS, "Piden borrar un spot: {$s['nombre']}", "$nombre ({$c['correo']}) pide borrar el spot «{$s['nombre']}»." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nDecide en el backoffice: " . url_base() . "/admin/");
+  enviar_correo(correo_equipo(), "Piden borrar un spot: {$s['nombre']}", "$nombre ({$c['correo']}) pide borrar el spot «{$s['nombre']}»." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\nDecide en el backoffice: " . url_base() . "/admin/");
   responder(200, ['ok' => true] + $mios());
 }
 

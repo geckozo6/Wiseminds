@@ -57,7 +57,7 @@ $q = $pdo->prepare("SELECT r.*, c.correo FROM rutas_usuario r LEFT JOIN clientes
 $q->execute([$codigo]);
 $r = $q->fetch();
 if (!$r) responder(404, ['ok' => false, 'error' => 'ruta']);
-$url = url_base() . "/fotografos/rutas/u/{$r['codigo']}/";
+$url = url_base() . "/rutas/u/{$r['codigo']}/";
 $accion = (string)($d['accion'] ?? '');
 
 $cambios = $r['estado'] === 'solicitada' && !empty($r['aprobada']); // ya era oficial y la editaron
@@ -66,7 +66,7 @@ if ($accion === 'oficial') {
   $foto = json_encode(['titulo' => $r['titulo'], 'descripcion' => $r['descripcion'], 'paradas' => $r['paradas']], JSON_UNESCAPED_UNICODE);
   $fin = (int)$pdo->query('SELECT GREATEST((SELECT COALESCE(MAX(orden), -1) FROM rutas_curadas), (SELECT COALESCE(MAX(orden), -1) FROM rutas_usuario)) + 1')->fetchColumn();
   $pdo->prepare("UPDATE rutas_usuario SET estado = 'oficial', motivo = '', aprobada = ?, orden = COALESCE(orden, ?) WHERE id = ?")->execute([$foto, $fin, $r['id']]);
-  avisar($pdo, (int)$r['cliente_id'], $cambios ? "Ya se publicaron tus cambios a la ruta «{$r['titulo']}»" : "★ Tu ruta «{$r['titulo']}» ya es oficial", "/fotografos/rutas/u/{$r['codigo']}/");
+  avisar($pdo, (int)$r['cliente_id'], $cambios ? "Ya se publicaron tus cambios a la ruta «{$r['titulo']}»" : "★ Tu ruta «{$r['titulo']}» ya es oficial", "/rutas/u/{$r['codigo']}/");
   if ($cambios) { if ($r['correo']) enviar_correo((string)$r['correo'], "Ya se publicaron tus cambios a «{$r['titulo']}»", "Tus cambios a la ruta ya se ven en Hora Dorada.\n\n$url"); }
   elseif ($r['correo']) enviar_correo((string)$r['correo'], "Tu ruta «{$r['titulo']}» ya es oficial", "¡Listo! Tu ruta ya aparece en las rutas de Hora Dorada.\n\n$url\n\nCompártela: entre más la vean, más gente sale a fotografiar contigo.");
 } elseif ($accion === 'rechazar' && $cambios) {
@@ -75,11 +75,11 @@ if ($accion === 'oficial') {
   $a = json_decode((string)$r['aprobada'], true) ?: [];
   $pdo->prepare("UPDATE rutas_usuario SET titulo = ?, descripcion = ?, paradas = ?, estado = 'oficial', motivo = ? WHERE id = ?")
     ->execute([(string)($a['titulo'] ?? $r['titulo']), (string)($a['descripcion'] ?? $r['descripcion']), (string)($a['paradas'] ?? $r['paradas']), $motivo, $r['id']]);
-  avisar($pdo, (int)$r['cliente_id'], "No publicamos tus cambios a la ruta «{$r['titulo']}»" . ($motivo ? ": $motivo" : ''), "/fotografos/rutas/u/{$r['codigo']}/");
+  avisar($pdo, (int)$r['cliente_id'], "No publicamos tus cambios a la ruta «{$r['titulo']}»" . ($motivo ? ": $motivo" : ''), "/rutas/u/{$r['codigo']}/");
   if ($r['correo']) enviar_correo((string)$r['correo'], "Sobre tus cambios a «{$r['titulo']}»", "Revisamos tus cambios y por ahora no los publicamos; tu ruta sigue oficial como estaba." . ($motivo ? "\n\nMotivo: $motivo" : '') . "\n\n$url");
 } elseif ($accion === 'rechazar') {
   $motivo = mb_substr(trim(strip_tags((string)($d['motivo'] ?? ''))), 0, 300);
-  avisar($pdo, (int)$r['cliente_id'], "Tu ruta «{$r['titulo']}» todavía no queda como oficial" . ($motivo ? ": $motivo" : ''), "/fotografos/rutas/u/{$r['codigo']}/");
+  avisar($pdo, (int)$r['cliente_id'], "Tu ruta «{$r['titulo']}» todavía no queda como oficial" . ($motivo ? ": $motivo" : ''), "/rutas/u/{$r['codigo']}/");
   $pdo->prepare("UPDATE rutas_usuario SET estado = 'link', motivo = ? WHERE id = ?")->execute([$motivo, $r['id']]);
   if ($r['correo']) enviar_correo((string)$r['correo'], "Tu ruta «{$r['titulo']}» todavía no queda como oficial", "Revisamos tu ruta y por ahora sigue visible solo por su link." . ($motivo ? "\n\nQué le falta: $motivo" : '') . "\n\n$url\n\nCuando la ajustes, puedes volver a pedirlo desde la misma página.");
 } elseif ($accion === 'quitar') {

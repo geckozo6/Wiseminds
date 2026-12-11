@@ -63,7 +63,7 @@ function Contenido() {
           return <button key={k} role="tab" aria-selected={sec === k} onClick={() => cambiarSec(k)}>{nombre}<small>{n.filter((x) => x.visible).length}/{n.length}</small></button>;
         })}
         <button role="tab" aria-selected={sec === "textos"} onClick={() => cambiarSec("textos")}>Textos editados<small>{textos.length}</small></button>
-        <a className="bo-gl-ver" href={`/fotografos/guias/${sec !== "textos" ? `#${sec === "sesiones" || sec === "ciudades" ? "lugares" : sec}` : ""}`} target="_blank" rel="noopener">Ver en la página ↗</a>
+        <a className="bo-gl-ver" href={`/guias/${sec !== "textos" ? `#${sec === "sesiones" || sec === "ciudades" ? "lugares" : sec}` : ""}`} target="_blank" rel="noopener">Ver en la página ↗</a>
       </div>
 
       {sec === "textos" ? (
@@ -113,7 +113,7 @@ function EditorTarjeta({ t, hacer }: { t: T; hacer: (b: object | FormData, ok: s
       </label>
       <label>Título<input value={f.titulo} onChange={(e) => cambio("titulo", e.target.value)} /></label>
       <label>Texto<textarea rows={5} value={f.texto} onChange={(e) => cambio("texto", e.target.value)} /></label>
-      <label>Liga (página del sitio)<input value={f.href} placeholder="/fotografos/..." onChange={(e) => cambio("href", e.target.value)} /></label>
+      <label>Liga (página del sitio)<input value={f.href} placeholder="/..." onChange={(e) => cambio("href", e.target.value)} /></label>
       <label>Lugar de la foto (texto alternativo)<input value={f.lugar} onChange={(e) => cambio("lugar", e.target.value)} /></label>
       <label className="bo-check"><input type="checkbox" checked={f.visible} onChange={(e) => cambio("visible", e.target.checked)} /> Visible en la página</label>
       <label className="bo-check"><input type="checkbox" checked={f.pronto} onChange={(e) => cambio("pronto", e.target.checked)} /> En preparación (se ve, sin liga)</label>
@@ -140,7 +140,7 @@ function Sugerencias() {
   const lista = d.sugerencias.filter((s) => !filtro || s.estado === filtro);
   return (
     <div>
-      <p className="sl-muted">Temas sugeridos desde <a href="/fotografos/guias/" target="_blank" rel="noopener">/fotografos/guias/</a>. «Quiere escribirla» = la persona se ofreció a armar el borrador. «sospechosa» = traía varios enlaces o repetía un tema reciente; revísalas de vez en cuando.</p>
+      <p className="sl-muted">Temas sugeridos desde <a href="/guias/" target="_blank" rel="noopener">/guias/</a>. «Quiere escribirla» = la persona se ofreció a armar el borrador. «sospechosa» = traía varios enlaces o repetía un tema reciente; revísalas de vez en cuando.</p>
       <div className="bo-filtros">
         <button className={!filtro ? "is-on" : ""} onClick={() => setFiltro("")}>Todas <b>{d.sugerencias.length}</b></button>
         {d.estados.map((e) => <button key={e} className={filtro === e ? "is-on" : ""} onClick={() => setFiltro(e)}>{e} <b>{d.sugerencias.filter((s) => s.estado === e).length}</b></button>)}

@@ -52,13 +52,13 @@ export default function ListaSpots({ centro, radio = 40, categorias, ciudades, l
         )}
       </div>
       {todos === null ? <p className="fx-muted">Buscando spots…</p> : lista.length === 0 ? (
-        <p className="fx-muted">Todavía no hay spots de este tipo aquí. <Link href="/fotografos/spots/agregar/">Comparte el primero</Link>.</p>
+        <p className="fx-muted">Todavía no hay spots de este tipo aquí. <Link href="/spots/agregar/">Comparte el primero</Link>.</p>
       ) : (
         <>
           {conFoto.length > 0 && (
             <ul className="fx-hd-spots-lista">
               {conFoto.map((s) => (
-                <li key={s.slug}><Link href={`/fotografos/spots/${s.slug}/`}>
+                <li key={s.slug}><Link href={`/spots/${s.slug}/`}>
                   <img src={s.mini} alt="" loading="lazy" width={320} height={240} />
                   <span className="fx-hd-spot-nombre">{s.nombre}</span>
                   <span className="fx-hd-spot-lugar">{nombresCat[s.categoria] ?? "Spot"} · {[...new Set([s.ciudad, s.entidad].filter(Boolean))].join(", ")}</span>
@@ -71,7 +71,7 @@ export default function ListaSpots({ centro, radio = 40, categorias, ciudades, l
               <h3 className="fx-h4 fx-lista-mas">{conFoto.length ? "Más spots (todavía sin foto)" : "Spots (todavía sin foto)"}</h3>
               <ul className="fx-lista-texto">
                 {resto.map((s) => (
-                  <li key={s.slug}><Link href={`/fotografos/spots/${s.slug}/`}>{s.nombre}</Link> <span className="fx-muted">· {nombresCat[s.categoria] ?? "Spot"} · {s.ciudad || s.entidad}</span></li>
+                  <li key={s.slug}><Link href={`/spots/${s.slug}/`}>{s.nombre}</Link> <span className="fx-muted">· {nombresCat[s.categoria] ?? "Spot"} · {s.ciudad || s.entidad}</span></li>
                 ))}
               </ul>
             </>

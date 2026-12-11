@@ -1,5 +1,5 @@
 "use client";
-// /fotografos/cuenta/cierre/?a=confirmar|deshacer&t=<token>: la liga del correo abre esta página y la persona aprieta el
+// /cuenta/cierre/?a=confirmar|deshacer&t=<token>: la liga del correo abre esta página y la persona aprieta el
 // botón (la liga sola no hace nada: los revisores de correo abren las ligas y no queremos que cierren cuentas por error).
 import { useEffect, useState } from "react";
 
@@ -31,11 +31,11 @@ export default function CierreCuenta() {
           : "Tu cuenta vuelve a verse y puedes entrar como siempre. No se pierde nada."}</p>
         <div className="fx-cu-acc">
           <button type="button" className={`fx-btn fx-btn-accent${confirmar ? " fx-cu-rojo" : ""}`} disabled={ocupado || !p.t} onClick={ir}>{ocupado ? "Un momento…" : confirmar ? "Sí, cerrar mi cuenta" : "Sí, quiero quedarme"}</button>
-          <a className="fx-link-sutil" href="/fotografos/">{confirmar ? "No, me quedo" : "Volver"}</a>
+          <a className="fx-link-sutil" href="/">{confirmar ? "No, me quedo" : "Volver"}</a>
         </div>
       </> : <>
         <p className={res.ok ? "fx-me-msg" : "fx-cu-mal"} role="status">{res.t}</p>
-        <a className="fx-btn fx-btn-ghost" href={res.ok && !confirmar ? "/fotografos/cuenta/" : "/fotografos/"}>{res.ok && !confirmar ? "Ir a mi panel" : "Ir a Hora Dorada"}</a>
+        <a className="fx-btn fx-btn-ghost" href={res.ok && !confirmar ? "/cuenta/" : "/"}>{res.ok && !confirmar ? "Ir a mi panel" : "Ir a Hora Dorada"}</a>
       </>}
     </section>
   );

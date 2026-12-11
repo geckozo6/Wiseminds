@@ -1,5 +1,5 @@
 // Arma «su sitio» con lo que la persona ya compartió en la comunidad: sus fotos (agrupadas por spot), su nombre,
-// ciudad y bio. Sirve para la vista previa del panel y para verlo en grande en /fotografos/ejemplo/?mio=1.
+// ciudad y bio. Sirve para la vista previa del panel y para verlo en grande en /ejemplo/?mio=1.
 import type { Datos } from "./PerfilPublico";
 import { tiposSesion } from "@/lib/spots";
 
