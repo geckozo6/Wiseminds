@@ -2034,3 +2034,18 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
   .fx-memb:not(.fx-memb-base) b .fx-muted { display: block; font-size: .8rem; }
   .fx-detail-actions .fx-btn { padding: 9px 16px; }
 }
+/* «Su mirada»: elegir y ordenar las fotos destacadas del perfil */
+.fx-mirada-editar { border: 1px solid var(--sl-line); border-radius: 14px; padding: 14px 16px 16px; margin: 6px 0 0; display: grid; gap: 8px; }
+.fx-mirada-editar legend { padding: 0 6px; font-weight: 500; color: var(--sl-ink); }
+.fx-mirada-editar p { margin: 0; }
+.fx-mirada-orden { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.fx-mirada-orden li { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid var(--sl-accent); cursor: grab; background: var(--sl-bg); }
+.fx-mirada-orden li.is-arrastra { opacity: .4; }
+.fx-mirada-orden li:first-child { grid-column: span 2; grid-row: span 2; }
+.fx-mirada-orden img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.fx-mirada-orden li:first-child img { height: calc(100% - 30px); aspect-ratio: auto; }
+.fx-mirada-num { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; border-radius: 99px; background: var(--sl-accent); color: var(--sl-accent-ink); font-size: .75rem; font-weight: 700; display: grid; place-items: center; }
+.fx-mirada-orden li div { display: flex; justify-content: space-between; }
+.fx-mirada-orden li div button { flex: 1; font: inherit; font-size: .8rem; padding: 4px 0; background: transparent; color: var(--sl-ink); border: 0; border-top: 1px solid var(--sl-line); cursor: pointer; }
+.fx-mirada-orden li div button:disabled { opacity: .3; cursor: default; }
+.fx-portada-opciones button:disabled { opacity: .35; cursor: not-allowed; }

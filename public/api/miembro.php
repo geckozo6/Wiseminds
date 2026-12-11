@@ -19,6 +19,9 @@ $spots = array_map(fn($s) => spot_publico($s) + ['mini' => mini_portada((string)
 $q = $pdo->prepare(SQL_FOTO_SPOT . " WHERE f.cliente_id = ? AND f.estado = 'publicada' AND sp.estado = 'publicado' AND NOT (sp.anonimo = 1 AND sp.cliente_id = f.cliente_id) ORDER BY f.id DESC LIMIT 60");
 $q->execute([$id]);
 $filas = $q->fetchAll();
+// «Su mirada»: primero las que eligió, en su orden (si siguen publicadas); después el resto, de la más nueva a la más vieja.
+$mirada = array_flip(array_map('intval', $d['mirada'] ?? []));
+if ($mirada) usort($filas, fn($a, $b) => ($mirada[(int)$a['id']] ?? 999) <=> ($mirada[(int)$b['id']] ?? 999) ?: (int)$b['id'] <=> (int)$a['id']);
 $nombres = [];
 if ($filas) {
   $ids = implode(',', array_unique(array_map(fn($f) => (int)$f['spot_id'], $filas)));

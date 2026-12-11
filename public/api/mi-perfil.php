@@ -19,7 +19,7 @@ $estado = function () use ($pdo, $id, $slug): array {
   $q->execute([$id]);
   $misFotos = array_map(fn($f) => ['id' => (int)$f['id'], 'mini' => mini_spot($f['archivo'], $f['encuadre'])], $q->fetchAll());
   return ['ok' => true, 'ref' => ref_de($id), 'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'sesiones' => array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION)),
-    'portada' => (int)($d['portada'] ?? 0), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
+    'portada' => (int)($d['portada'] ?? 0), 'mirada' => array_values(array_intersect(array_map('intval', $d['mirada'] ?? []), array_column($misFotos, 'id'))), 'misFotos' => $misFotos, 'favoritos' => favoritos_de($pdo, $id), 'slug' => $slug, 'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''),
     'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => !empty($d['disponible']), 'oculto' => !empty($d['oculto']),
     'firma' => !empty($d['firma']), 'textoFirma' => firma_de(['firma' => true], (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], $id, $pdo),
     'ligas' => $ligas, 'visitas' => array_sum(array_column($ligas, 'clics'))];
@@ -52,6 +52,17 @@ if ($accion === 'guardar') {
   $q = $pdo->prepare("SELECT f.id FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado'");
   $q->execute([(int)($_POST['portada'] ?? 0), $id]);
   $d['portada'] = (int)$q->fetchColumn();
+  // «Su mirada»: hasta 7 de sus fotos publicadas, en el orden en que quiere que se vean en su perfil.
+  if (isset($_POST['mirada'])) {
+    $pedidas = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string)$_POST['mirada']))))), 0, 7);
+    $validas = [];
+    if ($pedidas) {
+      $q = $pdo->prepare("SELECT f.id FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.cliente_id = ? AND f.estado = 'publicada' AND s.estado = 'publicado' AND f.id IN (" . implode(',', $pedidas) . ")");
+      $q->execute([$id]);
+      $validas = array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN));
+    }
+    $d['mirada'] = array_values(array_filter($pedidas, fn($x) => in_array($x, $validas, true)));
+  }
   $pdo->prepare('UPDATE clientes SET datos = ?, nombre = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $nombre, $id]);
   responder(200, $estado());
 }

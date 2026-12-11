@@ -8,7 +8,7 @@ import { reducir } from "./reducir";
 
 type Perfil = {
   slug: string; nombre: string; bio: string; firma: boolean; textoFirma: string; ligas: Liga[]; visitas: number; aviso?: string;
-  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; oculto?: boolean; portada: number; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
+  avatar: string; sesiones: string[]; ciudad: string; entidad: string; disponible: boolean; oculto?: boolean; portada: number; mirada?: number[]; misFotos: { id: number; mini: string }[]; favoritos: Spot[];
 };
 
 const errores: Record<string, string> = {
@@ -29,16 +29,16 @@ async function enviar(campos: Record<string, string | Blob>): Promise<{ j: (Perf
 // Perfil de comunidad: cómo te acreditamos, tus ligas verificadas y tu firma en las fotos.
 export default function MiPerfil() {
   const [p, setP] = useState<Perfil | null>(null);
-  const [form, setForm] = useState({ nombre: "", bio: "", firma: false, sesiones: [] as string[], portada: 0, ciudad: "", entidad: "", disponible: false, oculto: false });
+  const [form, setForm] = useState({ nombre: "", bio: "", firma: false, sesiones: [] as string[], portada: 0, mirada: [] as number[], ciudad: "", entidad: "", disponible: false, oculto: false });
   const [avatar, setAvatar] = useState<{ archivo: File; url: string } | null>(null);
   const [nueva, setNueva] = useState({ tipo: "instagram", valor: "" });
   const [msg, setMsg] = useState("");
-  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
+  const tomar = (j: Perfil) => { setP(j); setForm({ nombre: j.nombre, bio: j.bio, firma: j.firma, sesiones: j.sesiones, portada: j.portada, mirada: j.mirada ?? [], ciudad: j.ciudad ?? "", entidad: j.entidad ?? "", disponible: !!j.disponible, oculto: !!j.oculto }); if (j.aviso) setMsg(j.aviso); };
   useEffect(() => { fetch("/api/mi-perfil.php", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => j && tomar(j)).catch(() => {}); }, []);
   if (!p) return null;
 
   const guardar = async () => {
-    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0", sesiones: form.sesiones.join(","), portada: String(form.portada), ciudad: form.ciudad, entidad: form.entidad, disponible: form.disponible ? "1" : "0", oculto: form.oculto ? "1" : "0" });
+    const { j, ok } = await enviar({ accion: "guardar", nombre: form.nombre, bio: form.bio, firma: form.firma ? "1" : "0", sesiones: form.sesiones.join(","), portada: String(form.portada), mirada: form.mirada.join(","), ciudad: form.ciudad, entidad: form.entidad, disponible: form.disponible ? "1" : "0", oculto: form.oculto ? "1" : "0" });
     if (ok && j) { tomar(j); setMsg("Guardado."); } else setMsg(errores[j?.error ?? ""] ?? "No se pudo guardar.");
   };
   const agregar = async (e: React.FormEvent) => {
@@ -110,6 +110,7 @@ export default function MiPerfil() {
               <p className="fx-muted fx-small">{form.portada ? "Esta va hasta arriba de tu perfil." : "Si no eliges, usamos tu foto más reciente."}</p>
             </fieldset>
           )}
+          {p.misFotos.length > 1 && <ElegirMirada fotos={p.misFotos} mirada={form.mirada} alCambiar={(m) => setForm({ ...form, mirada: m })} />}
           <button className="fx-btn fx-btn-accent fx-btn-chico" onClick={guardar}>Guardar</button>
         </div>
 
@@ -188,5 +189,41 @@ function Favoritos({ favoritos, cambiar }: { favoritos: Spot[]; cambiar: (spot: 
         </div>
       )}
     </div>
+  );
+}
+
+
+// «Su mirada» en el perfil público: elige hasta 7 fotos y su orden (arrastrando o con ← →). Las demás salen después.
+function ElegirMirada({ fotos, mirada, alCambiar }: { fotos: { id: number; mini: string }[]; mirada: number[]; alCambiar: (m: number[]) => void }) {
+  const MAX = 7;
+  const mini = new Map(fotos.map((f) => [f.id, f.mini]));
+  const elegidas = mirada.filter((id) => mini.has(id));
+  const [desde, setDesde] = useState<number | null>(null);
+  const alternar = (id: number) => alCambiar(elegidas.includes(id) ? elegidas.filter((x) => x !== id) : elegidas.length < MAX ? [...elegidas, id] : elegidas);
+  const mover = (i: number, j: number) => { if (j < 0 || j >= elegidas.length) return; const n = [...elegidas]; const [x] = n.splice(i, 1); n.splice(j, 0, x); alCambiar(n); };
+  return (
+    <fieldset className="fx-mirada-editar">
+      <legend>«Su mirada»: lo primero que ven de ti</legend>
+      <p className="fx-muted fx-small">Elige hasta {MAX} fotos y ponlas en el orden que quieras (arrastra o usa las flechas). La primera es la grande. Si no eliges, salen las más recientes.</p>
+      {elegidas.length > 0 && (
+        <ol className="fx-mirada-orden">
+          {elegidas.map((id, i) => (
+            <li key={id} draggable onDragStart={() => setDesde(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (desde !== null) mover(desde, i); setDesde(null); }} className={desde === i ? "is-arrastra" : ""}>
+              <img src={mini.get(id)} alt="" />
+              <span className="fx-mirada-num">{i + 1}</span>
+              <div>
+                <button type="button" aria-label="Antes" disabled={i === 0} onClick={() => mover(i, i - 1)}>←</button>
+                <button type="button" aria-label="Quitar" onClick={() => alternar(id)}>✕</button>
+                <button type="button" aria-label="Después" disabled={i === elegidas.length - 1} onClick={() => mover(i, i + 1)}>→</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="fx-small">{elegidas.length < MAX ? `Toca para agregar (${elegidas.length} de ${MAX}):` : `Ya elegiste ${MAX}; quita una para cambiarla.`}</p>
+      <div className="fx-portada-opciones">
+        {fotos.map((f) => <button type="button" key={f.id} className={elegidas.includes(f.id) ? "is-on" : ""} aria-pressed={elegidas.includes(f.id)} disabled={!elegidas.includes(f.id) && elegidas.length >= MAX} onClick={() => alternar(f.id)}><img src={f.mini} alt="" loading="lazy" /></button>)}
+      </div>
+    </fieldset>
   );
 }
