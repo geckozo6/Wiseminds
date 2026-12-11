@@ -33,9 +33,10 @@ if ($filas) {
 $fotos = array_map(fn($f) => foto_spot($f) + ['spot' => $nombres[(int)$f['spot_id']]['nombre'] ?? '', 'slug' => $nombres[(int)$f['spot_id']]['slug'] ?? ''], $filas);
 $pagina = $c['pagina_slug'] ? '/f/' . $c['pagina_slug'] . '/' : '';
 // Portada: la foto que eligió (si sigue publicada); si no, la más reciente.
-$portada = '';
-foreach ($filas as $f) if ((int)$f['id'] === (int)($d['portada'] ?? 0)) $portada = '/api/spot-foto.php?m=2&f=' . $f['archivo'];
-if (!$portada && $filas) $portada = '/api/spot-foto.php?m=2&f=' . $filas[0]['archivo'];
+// Con su encuadre: el centro que eligió al subirla es el que se ve en la banda ancha.
+$portada = ''; $portadaEnfoque = '';
+foreach ($filas as $f) if ((int)$f['id'] === (int)($d['portada'] ?? 0)) { $portada = '/api/spot-foto.php?m=2&f=' . $f['archivo']; $portadaEnfoque = (string)$f['encuadre']; }
+if (!$portada && $filas) { $portada = '/api/spot-foto.php?m=2&f=' . $filas[0]['archivo']; $portadaEnfoque = (string)$filas[0]['encuadre']; }
 $favoritos = favoritos_de($pdo, $id);
 $sesiones = array_values(array_intersect($d['sesiones'] ?? [], TIPOS_SESION));
 // Sus rutas: las oficiales y las que comparte por liga (salvo las que escondió de su perfil). Portada: la foto de la primera parada.
@@ -59,7 +60,7 @@ $hay = $spots || $fotos || $rutas || ligas_de($pdo, $id);
 responder(200, ['ok' => true, 'perfil' => [
   'nombre' => (string)($d['nombre'] ?? '') ?: (string)$c['nombre'], 'bio' => (string)($d['bio'] ?? ''), 'slug' => $c['slug'],
   'ligas' => ligas_de($pdo, $id), 'insignias' => insignias($pdo, $id), 'nivel' => logros($pdo, $id)['nivel'], 'pagina' => $pagina, 'desde' => substr((string)$c['creado'], 0, 7),
-  'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'portada' => $portada, 'sesiones' => $sesiones, 'favoritos' => $favoritos,
+  'avatar' => !empty($d['avatar']) ? url_imagen('avatares', $d['avatar']) : '', 'portada' => $portada, 'portadaEnfoque' => $portadaEnfoque, 'sesiones' => $sesiones, 'favoritos' => $favoritos,
   'ciudad' => (string)($d['ciudad'] ?? ''), 'entidad' => (string)($d['entidad'] ?? ''), 'disponible' => $sesiones && !empty($d['disponible']),
   'spots' => $spots, 'fotos' => $fotos, 'rutas' => $rutas, 'vacio' => !$hay && !$favoritos && !$sesiones,
 ]]);

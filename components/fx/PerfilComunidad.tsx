@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Migas from "./Migas";
 import Paginacion, { useCelular } from "./Paginacion";
-import { contarSalida, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
+import { contarSalida, enfoque, tiposSesion, type Insignia, type Liga, type Spot, type SpotFoto } from "@/lib/spots";
 
 type SpotMini = Spot & { mini?: string };
 type Perfil = {
   nombre: string; bio: string; slug: string; ligas: Liga[]; insignias: Insignia[]; nivel?: { n: number; nombre: string }; pagina: string; desde: string; vacio: boolean;
-  avatar: string; portada: string; sesiones: string[]; ciudad?: string; entidad?: string; disponible?: boolean; favoritos: SpotMini[];
+  avatar: string; portada: string; portadaEnfoque?: string; sesiones: string[]; ciudad?: string; entidad?: string; disponible?: boolean; favoritos: SpotMini[];
   spots: SpotMini[]; fotos: (SpotFoto & { spot: string; slug: string })[]; rutas?: RutaPerfil[];
 };
 type RutaPerfil = { codigo: string; titulo: string; base: string; oficial: boolean; n: number; mini: string };
@@ -123,7 +123,7 @@ export default function PerfilComunidad() {
   return (
     <article className="fx-pp">
       <header className={`fx-pp-banner${p.portada ? "" : " is-vacio"}`}>
-        {p.portada && <img src={p.portada} alt="" className="fx-pp-fondo" draggable={false} onContextMenu={(e) => e.preventDefault()} />}
+        {p.portada && <img src={p.portada} alt="" className="fx-pp-fondo" style={enfoque(p.portadaEnfoque)} draggable={false} onContextMenu={(e) => e.preventDefault()} />}
         <div className="fx-wrap fx-pp-cabeza">
           <Migas ruta={[{ href: "/fotografos/comunidad/", nombre: "Comunidad" }, { nombre: p.nombre }]} />
           <div className="fx-pp-quien">
@@ -180,7 +180,7 @@ export default function PerfilComunidad() {
               {destacadas.map((f) => (
                 <li key={f.id}>
                   <Link href={`/fotografos/spots/${f.slug}/`}>
-                    <img src={f.url || f.mini} alt={`${f.spot}, foto de ${p.nombre}`} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
+                    <img src={f.url || f.mini} alt={`${f.spot}, foto de ${p.nombre}`} style={enfoque(f.encuadre)} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
                     <span>{f.spot}</span>
                   </Link>
                 </li>
