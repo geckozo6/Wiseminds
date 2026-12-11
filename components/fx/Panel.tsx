@@ -9,6 +9,7 @@ import MisSpots from "./MisSpots";
 import MiNivel from "./MiNivel";
 import { IR_NOVEDADES, Novedades } from "./Avisos";
 import MisRutas from "./MisRutas";
+import MiCuenta from "./MiCuenta";
 import MisExperiencias from "./MisExperiencias";
 import MiPerfil from "./MiPerfil";
 import VenderFotos from "./VenderFotos";
@@ -105,7 +106,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
   // La campanita lleva a #novedades: abre la pestaña de nivel, donde está la lista completa.
   const porHash = typeof location !== "undefined" && location.hash === "#novedades" ? "nivel" : null;
-  const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel", "vender", "experiencias"];
+  const libres: Tab[] = ["resumen", "rutas", "spots", "miperfil", "nivel", "vender", "experiencias", "cuenta"];
   // Fotos y Diseño viven dentro de «Mi página»: sus ligas viejas (?tab=fotos…) abren esa sección. Impresiones pasó a «Vender fotos».
   const pedida = (inicial === "impresiones" ? "vender" : inicial) as Tab | null;
   const ini: Tab = porHash ?? (pedida && (yo.panel || libres.includes(pedida)) ? pedida : "resumen");
@@ -142,8 +143,8 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["perfil", "Mi página"], ["reservas", "Reservas"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["experiencias", "Talleres"], ["nivel", "Mi nivel"]]
-    : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["experiencias", "Talleres"], ["nivel", "Mi nivel"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"]];
+    ? [["resumen", "Resumen"], ["perfil", "Mi página"], ["reservas", "Reservas"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["experiencias", "Talleres"], ["nivel", "Mi nivel"], ["cuenta", "Mis datos"]]
+    : [["resumen", "Resumen"], ["spots", "Mis spots"], ["rutas", "Mis rutas"], ["experiencias", "Talleres"], ["nivel", "Mi nivel"], ["vender", "Vender fotos"], ["miperfil", "Perfil y redes"], ["cuenta", "Mis datos"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -166,6 +167,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "nivel" && <MiNivel />}
       {tab === "rutas" && <MisRutas />}
       {tab === "experiencias" && <MisExperiencias />}
+      {tab === "cuenta" && <MiCuenta />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {tab === "resumen" && <ResumenCuenta servicios={yo.servicios ?? {}} panel={yo.panel} ir={setTab} pagina={yo.panel ? {
         publico: yo.publico, listo: !!yo.perfil.listo, slug: yo.perfil.slug, faltan: pasosPagina(yo).filter(([ok], i) => !ok && i !== 5).length,
@@ -179,7 +181,7 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "vender" | "spots" | "rutas" | "nivel" | "experiencias";
+type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "vender" | "spots" | "rutas" | "nivel" | "experiencias" | "cuenta";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {

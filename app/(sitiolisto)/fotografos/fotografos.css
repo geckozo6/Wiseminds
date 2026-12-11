@@ -3021,3 +3021,26 @@ a.fx-dest-caja:hover .fx-btn-accent { background: var(--sl-accent-hover); }
 .fx-me-foto > .fx-btn { justify-self: start; }
 .fx-exp-foto { overflow: hidden; }
 .fx-me-foto-vista img { aspect-ratio: auto; border: 0; border-radius: 0; }
+/* Panel › Mis datos y cuenta */
+.fx-cu { max-width: 760px; }
+.fx-cu-caja { display: grid; gap: 12px; }
+.fx-cu-caja .fx-h3 { margin: 0; }
+.fx-cu-caja p { margin: 0; }
+.fx-cu-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fx-cu-mal { margin: 0; color: #f19c8f; font-weight: 600; }
+.fx-cu-cierre { border-color: rgba(220, 90, 70, .35); }
+.fx-cu-peligro { justify-self: start; color: #f19c8f !important; border-color: rgba(241, 156, 143, .5) !important; }
+.fx-cu-peligro:hover { background: rgba(194, 65, 45, .15) !important; }
+.fx-cu-rojo { background: #c2412d !important; border-color: #c2412d !important; color: #fff !important; }
+.fx-cu-rojo:disabled { opacity: .45; }
+.fx-cu-bloqueo { padding: 10px 14px; border-radius: 10px; background: rgba(194, 65, 45, .15); color: #f6b8ad; display: grid; gap: 4px; }
+.fx-cu-preg { font-weight: 600; }
+.fx-cu-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fx-cu-opciones button { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--sl-line); background: var(--sl-surface); color: var(--sl-ink); font: inherit; cursor: pointer; }
+.fx-cu-opciones button span { color: var(--sl-muted); font-size: .88rem; line-height: 1.4; }
+.fx-cu-opciones button.is-on { border-color: var(--sl-accent); background: var(--sl-accent-2); }
+.fx-cu-pasa { margin: 0; padding-left: 18px; color: var(--sl-muted); font-size: .92rem; display: grid; gap: 4px; }
+.fx-cu-entiendo { display: flex; gap: 8px; align-items: center; font-size: .92rem; }
+.fx-cu-entiendo input { width: 18px; height: 18px; accent-color: var(--sl-accent); }
+.fx-cu-pagina { max-width: 620px; margin: 40px auto; }
+@media (max-width: 640px) { .fx-cu-opciones { grid-template-columns: 1fr; } }

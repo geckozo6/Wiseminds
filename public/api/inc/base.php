@@ -82,7 +82,7 @@ function db(): ?PDO {
 // Crea las tablas si no existen. Para cambiar el esquema, sube VERSION y agrega el paso.
 function migrar(PDO $pdo): void {
   $marca = dir_datos() . '/esquema.txt';
-  $VERSION = '38';
+  $VERSION = '39';
   if (is_file($marca) && trim((string)file_get_contents($marca)) === $VERSION) return;
   $pdo->exec("CREATE TABLE IF NOT EXISTS clientes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -534,6 +534,12 @@ function migrar(PDO $pdo): void {
     creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (experiencia_id, fecha), KEY (correo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   // v38: encuadre de la foto de cada experiencia («x,y,z» como en spots; NULL = al centro). El original no se toca.
   if (!$pdo->query("SHOW COLUMNS FROM experiencias LIKE 'encuadre'")->fetch()) $pdo->exec("ALTER TABLE experiencias ADD COLUMN encuadre VARCHAR(24) NULL");
+  // v39: cierre de cuenta pedido por la persona. Se confirma por correo y se ejecuta 30 días después (se puede deshacer
+  // con la liga del correo mientras tanto). fotos: dejar (se quedan sin nombre) | borrar. previo = estados de sus registros.
+  $pdo->exec("CREATE TABLE IF NOT EXISTS cuenta_cierres (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, correo VARCHAR(200) NOT NULL,
+    token CHAR(64) NOT NULL, fotos VARCHAR(8) NOT NULL DEFAULT 'borrar', estado VARCHAR(12) NOT NULL DEFAULT 'pedido', previo TEXT NULL,
+    pedido DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, confirmado DATETIME NULL, ejecutar DATETIME NULL, hecho DATETIME NULL,
+    UNIQUE KEY (token), KEY (correo), KEY (estado, ejecutar)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   @file_put_contents($marca, $VERSION);
 }
 

@@ -9,9 +9,12 @@ header('Cache-Control: no-store');
 $clave = (string)(config()['cron'] ?? '');
 if ($clave === '' || !hash_equals($clave, (string)($_GET['k'] ?? ''))) responder(403, ['ok' => false, 'error' => 'clave']);
 $pdo = exigir_db();
+// De paso: los cierres de cuenta que ya cumplieron sus 30 días.
+require dirname(__DIR__) . '/inc/cuenta.php';
+$cierres = ejecutar_cierres_vencidos($pdo);
 
 $acciones = $pdo->query("SELECT * FROM equipo_acciones WHERE rol = 'moderador' AND avisado IS NULL ORDER BY id LIMIT 1000")->fetchAll();
-if (!$acciones) responder(200, ['ok' => true, 'acciones' => 0]);
+if (!$acciones) responder(200, ['ok' => true, 'acciones' => 0, 'cierres' => $cierres]);
 
 $porQuien = [];
 foreach ($acciones as $a) $porQuien[$a['correo']][] = $a;

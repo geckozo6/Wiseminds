@@ -6,6 +6,9 @@ require dirname(__DIR__) . '/inc/base.php';
 
 $pdo = exigir_db();
 $yo = exigir_equipo($pdo);
+// Por si el cron no corre: al abrir el back también se ejecutan los cierres de cuenta vencidos.
+require dirname(__DIR__) . '/inc/cuenta.php';
+ejecutar_cierres_vencidos($pdo);
 $admin = $yo['rol'] === 'admin';
 $n = function (string $sql) use ($pdo): int { try { return (int)$pdo->query($sql)->fetchColumn(); } catch (Throwable $e) { return 0; } };
 
