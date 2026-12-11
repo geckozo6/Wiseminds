@@ -961,7 +961,7 @@ function fotos_spots_de_ruta(PDO $pdo, array $ruta, bool $equipo = true): array 
 // Los datos salen de semilla/spots-paradas.json (por clave de parada) o, si no está ahí, del lugar de la ruta y la nota de la parada.
 function spot_de_parada(PDO $pdo, array $p, string $lugar, ?int $autor): ?string {
   $lat = (float)($p['lat'] ?? 0); $lng = (float)($p['lng'] ?? 0);
-  $q = $pdo->prepare("SELECT slug FROM spots WHERE estado = 'publicado' AND ABS(lat - ?) < 0.0008 AND ABS(lng - ?) < 0.0008 ORDER BY ABS(lat - ?) + ABS(lng - ?) LIMIT 1");
+  $q = $pdo->prepare("SELECT slug FROM spots WHERE estado = 'publicado' AND ABS(lat - ?) < 0.0003 AND ABS(lng - ?) < 0.0003 ORDER BY ABS(lat - ?) + ABS(lng - ?) LIMIT 1");
   $q->execute([$lat, $lng, $lat, $lng]);
   if ($ya = $q->fetchColumn()) return (string)$ya;
   // O el spot publicado con el mismo nombre en la misma zona (~2 km), aunque su pin no coincida exacto.

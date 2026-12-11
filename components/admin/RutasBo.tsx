@@ -36,6 +36,7 @@ const ERRORES: Record<string, string> = {
 export default function RutasBo({ yo }: { yo: Yo }) {
   const [rutas, setRutas] = useState<RutaBo[] | null>(null);
   const [editar, setEditar] = useState<RutaBo | "nueva" | null>(null);
+  const [vuelta, setVuelta] = useState(0); // al guardar, el editor se vuelve a montar con la ruta como quedó
   const cargar = () => api().then((r) => r.json()).then((j) => { setRutas(j.rutas ?? []); return (j.rutas ?? []) as RutaBo[]; }).catch(() => { setRutas([]); return []; });
   useEffect(() => {
     cargar().then((rs) => { const r = new URLSearchParams(location.search).get("r"); const x = rs.find((y) => y.slug === r); if (x) setEditar(x); });
@@ -52,7 +53,9 @@ export default function RutasBo({ yo }: { yo: Yo }) {
   };
 
   if (!rutas) return <p className="sl-muted">Cargando…</p>;
-  if (editar) return <Editor yo={yo} ruta={editar === "nueva" ? null : editar} alCerrar={(rs) => { if (rs) setRutas(rs); setEditar(null); }} />;
+  if (editar) return <Editor key={editar === "nueva" ? "nueva" : `${editar.id}-${vuelta}`} yo={yo} ruta={editar === "nueva" ? null : editar}
+    alCerrar={(rs) => { if (rs) setRutas(rs); setEditar(null); }}
+    alGuardar={(rs, id) => { setRutas(rs); setVuelta(vuelta + 1); setEditar(rs.find((x) => x.id === id) ?? null); }} />;
   return (
     <div>
       <div className="bo-filtros">
@@ -88,7 +91,10 @@ export default function RutasBo({ yo }: { yo: Yo }) {
   );
 }
 
-function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar: (rutas?: RutaBo[]) => void }) {
+// Parada en el editor: los lugares que aún no son spot (o no se han guardado) juntan sus fotos aquí y se suben al guardar.
+type ParadaEd = ParadaCurada & { _fotos?: File[] };
+
+function Editor({ yo, ruta, alCerrar, alGuardar }: { yo: Yo; ruta: RutaBo | null; alCerrar: (rutas?: RutaBo[]) => void; alGuardar: (rutas: RutaBo[], id: number) => void }) {
   const [fotos, setFotos] = useState<Record<string, FotoR>>({});
   const [spotFotos, setSpotFotos] = useState<Record<string, SFoto[]>>({});
   const tomar = (j: Respuesta) => { setFotos(j.fotos ?? {}); setSpotFotos(j.spotFotos ?? {}); };
@@ -96,22 +102,26 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
   const [spotAbierto, setSpotAbierto] = useState<string | null>(null);
   useEffect(() => { if (ruta) fetch(`/api/rutas.php?r=${ruta.slug}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => j.ok && tomar(j)).catch(() => {}); }, [ruta, spotAbierto]);
   const [f, setF] = useState({ titulo: ruta?.titulo ?? "", lugar: ruta?.lugar ?? "", modo: ruta?.modo ?? "a pie", resumen: ruta?.resumen ?? "", cuando: ruta?.cuando ?? "", ojo: ruta?.ojo ?? "", estado: ruta?.estado ?? "borrador" });
-  const [paradas, setParadas] = useState<ParadaCurada[]>(ruta?.paradas ?? []);
+  const [paradas, setParadas] = useState<ParadaEd[]>(ruta?.paradas ?? []);
   const [autoria, setAutoria] = useState<Autoria>({ autor: ruta ? (ruta.clienteId ? String(ruta.clienteId) : "ninguno") : "", credito: "" });
   const [spots, setSpots] = useState<SpotMini[]>([]);
   // Las fotos van amarradas a la clave de cada parada, que nace al guardar la ruta.
   // En una parada de spot (ya guardada como tal) las fotos son las del spot.
-  const foto = (clave: string | undefined, spot?: string) => !ruta || clave === undefined || (spot && !spotFotos[clave])
-    ? <p className="sl-muted bo-rf-nota">Guarda la ruta para subirle fotos.</p>
-    : spot ? <FotosSpotBo ruta={ruta.slug} parada={clave} fotos={spotFotos[clave]} autoria={firmaFotos} alCambiar={tomar} />
-    : <FotoRutaBo ruta={ruta.slug} parada={clave} foto={fotos[clave]} autoria={firmaFotos} alSubir={setFotos} />;
+  const foto = (i: number) => {
+    const p = paradas[i];
+    if (!ruta || p.clave === undefined || !p.spot || !spotFotos[p.clave]) return <FotosPorSubir fotos={p._fotos ?? []} alCambiar={(x) => cambiar(i, { _fotos: x })} />;
+    return <FotosSpotBo ruta={ruta.slug} parada={p.clave} fotos={spotFotos[p.clave]} autoria={firmaFotos} alCambiar={tomar} />;
+  };
+  // Para la portada se puede elegir cualquier foto publicada de los spots de la ruta (la ★ de cada parada primero).
+  const opcionesPortada = Object.values(spotFotos).flatMap((l) => l.filter((x) => x.estado === "publicada"))
+    .sort((a, b) => Number(!!b.principal) - Number(!!a.principal));
 
   const [buscar, setBuscar] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
   useEffect(() => { fetch("/api/spots.php").then((r) => r.json()).then((j) => setSpots((j.spots ?? []).filter((s: SpotMini) => s.lat != null))).catch(() => {}); }, []);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
-  const cambiar = (i: number, x: Partial<ParadaCurada>) => setParadas(paradas.map((p, j) => (j === i ? { ...p, ...x } : p)));
+  const cambiar = (i: number, x: Partial<ParadaEd>) => setParadas(paradas.map((p, j) => (j === i ? { ...p, ...x } : p)));
   const mover = (i: number, d: number) => { const n = [...paradas]; [n[i], n[i + d]] = [n[i + d], n[i]]; setParadas(n); };
   const t = buscar.trim().toLowerCase();
   const resultados = useMemo(() => (t.length < 2 ? [] : spots.filter((s) => `${s.nombre} ${s.ciudad} ${s.entidad}`.toLowerCase().includes(t)).slice(0, 8)), [spots, t]);
@@ -120,10 +130,20 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
 
   const guardar = async () => {
     setGuardando(true); setMsg("");
-    const j = await post({ accion: "guardar", id: ruta?.id ?? 0, ...f, autor: autoria.autor, paradas });
+    const j = await post({ accion: "guardar", id: ruta?.id ?? 0, ...f, autor: autoria.autor, paradas: paradas.map(({ _fotos, ...p }) => p) });
+    if (!j?.ok) { setGuardando(false); return setMsg((ERRORES[j?.error] ?? "No se pudo guardar.") + (j?.detalle ? `: ${j.detalle}` : "")); }
+    // Ya guardada, cada lugar nuevo es spot: se le suben las fotos que se juntaron (mismo orden de paradas).
+    const nueva = (j.rutas as RutaBo[]).find((x) => x.id === j.id);
+    const fallas: string[] = [];
+    if (nueva) for (const [i, p] of paradas.entries()) {
+      const clave = nueva.paradas[i]?.clave;
+      if (!p._fotos?.length || !clave) continue;
+      const r = await subirFotos(nueva.slug, clave, p._fotos, firmaFotos);
+      if (!r?.ok && r?.error !== "repetida") fallas.push(`${nueva.paradas[i].nombre}: ${ERR_FOTO[r?.error] ?? "no se subieron las fotos"}`);
+    }
     setGuardando(false);
-    if (j?.ok) return alCerrar(j.rutas);
-    setMsg((ERRORES[j?.error] ?? "No se pudo guardar.") + (j?.detalle ? `: ${j.detalle}` : ""));
+    if (fallas.length) alert(`La ruta se guardó, pero:\n${fallas.join("\n")}`);
+    alGuardar(j.rutas, j.id);
   };
 
   return (
@@ -153,7 +173,9 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
 
       <h4 className="bo-sub">Fotos</h4>
       <div className="bo-rf-cabeza">
-        <div><span className="bo-etq">Portada de la ruta</span>{foto(ruta ? "" : undefined)}</div>
+        <div><span className="bo-etq">Portada de la ruta</span>{ruta
+          ? <FotoRutaBo ruta={ruta.slug} parada="" foto={fotos[""]} autoria={firmaFotos} alSubir={setFotos} opciones={opcionesPortada} />
+          : <p className="sl-muted bo-rf-nota">Guarda la ruta para elegir su portada.</p>}</div>
         <div>
           <SelectorAutor etiqueta="Firma de las fotos que subas aquí" onCambio={setFirmaFotos} />
           <p className="sl-muted">Arrastra fotos sobre la portada o sobre cualquier parada, o haz clic para elegirlas. En las paradas que son spot, las fotos se suman al spot y la ★ principal es la que sale en la ruta y en el spot.</p>
@@ -175,7 +197,7 @@ function Editor({ yo, ruta, alCerrar }: { yo: Yo; ruta: RutaBo | null; alCerrar:
               <button onClick={() => confirm("¿Quitar esta parada de la ruta?") && setParadas(paradas.filter((_, j) => j !== i))}>Quitar</button>
             </div>
             <div className="bo-parada-cuerpo">
-              {foto(p.clave, p.spot)}
+              {foto(i)}
               <div>
                 <small className="sl-muted">{p.spot ? <>Spot del mapa: <a href={`/fotografos/spots/${p.spot}/`} target="_blank" rel="noopener">{p.spot}</a>
                   {" · "}<button type="button" className="bo-link" onClick={() => setSpotAbierto(p.spot!)}>Editar spot completo</button></> : <UbicacionLibre p={p} onCambio={(lat, lng) => cambiar(i, { lat, lng })} />}</small>
@@ -238,8 +260,14 @@ function UbicacionLibre({ p, onCambio }: { p: ParadaCurada; onCambio: (lat: numb
 }
 
 // Foto propia de la portada o de una parada que aún no es spot: arrastrar o elegir.
-function FotoRutaBo({ ruta, parada, foto, autoria, alSubir }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void }) {
+function FotoRutaBo({ ruta, parada, foto, autoria, alSubir, opciones = [] }: { ruta: string; parada: string; foto?: FotoR; autoria: Autoria; alSubir: (f: Record<string, FotoR>) => void; opciones?: SFoto[] }) {
   const [estado, setEstado] = useState("");
+  const [elegida, setElegida] = useState<number | null>(null);
+  const elegir = async (x: SFoto) => {
+    setEstado("Cambiando…");
+    const j = await fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "elegir", ruta, parada, foto_id: x.id }) }).then((r) => r.json()).catch(() => null);
+    if (j?.ok) { alSubir(j.fotos ?? {}); setElegida(x.id); setEstado("✓ Portada cambiada."); } else setEstado("No se pudo cambiar.");
+  };
   const subir = async (archivos: File[]) => {
     const a = archivos[0];
     if (!a) return;
@@ -255,9 +283,52 @@ function FotoRutaBo({ ruta, parada, foto, autoria, alSubir }: { ruta: string; pa
     <div className="bo-rf">
       {ver ? <img src={ver} alt="" /> : <span className="bo-rf-vacia" />}
       <small className="sl-muted">{foto ? `Foto: ${foto.credito}` : "Sin foto"}{estado && ` · ${estado}`}</small>
-      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={foto ? "Cambiar foto" : "Subir foto"} onArchivos={subir} />
+      {opciones.length > 0 && (<>
+        <small className="sl-muted">Elige una de las fotos de la ruta:</small>
+        <div className="bo-rf-tira" role="group" aria-label="Elegir portada de las fotos de la ruta">
+          {opciones.map((x) => (
+            <button key={x.id} type="button" className={x.id === elegida ? "is-principal" : ""} title={`Usar de portada · ${x.autor.nombre}`} onClick={() => x.id !== elegida && elegir(x)}>
+              <img src={x.mini} alt="" />{x.id === elegida && <span>★</span>}
+            </button>
+          ))}
+        </div>
+      </>)}
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" compacta titulo={foto ? "O sube otra" : "O sube una"} onArchivos={subir} />
     </div>
   );
+}
+
+// Fotos de un lugar que aún no es spot (o de una ruta sin guardar): se juntan aquí y se suben al guardar la ruta.
+function FotosPorSubir({ fotos, alCambiar }: { fotos: File[]; alCambiar: (f: File[]) => void }) {
+  const urls = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  return (
+    <div className="bo-rf">
+      {urls[0] ? <img src={urls[0]} alt="" /> : <span className="bo-rf-vacia" />}
+      <small className="sl-muted">{fotos.length ? `${fotos.length} foto${fotos.length > 1 ? "s" : ""} lista${fotos.length > 1 ? "s" : ""}: se suben al guardar la ruta` : "Sin fotos aún"}</small>
+      {fotos.length > 1 && (
+        <div className="bo-rf-tira" role="group" aria-label="Fotos por subir">
+          {urls.map((u, k) => (
+            <button key={u} type="button" className={k === 0 ? "is-principal" : ""} title={k === 0 ? "Principal" : "Hacer principal"}
+              onClick={() => k && alCambiar([fotos[k], ...fotos.filter((_, n) => n !== k)])}>
+              <img src={u} alt="" />{k === 0 && <span>★</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {fotos.length > 0 && <button type="button" className="bo-link" onClick={() => alCambiar([])}>Quitar fotos</button>}
+      <ZonaArchivos accept="image/jpeg,image/png,image/webp" multiple compacta titulo="Subir fotos al spot" ayuda="Se suben al guardar" onArchivos={(a) => alCambiar([...fotos, ...a].slice(0, 12))} />
+    </div>
+  );
+}
+
+// Sube fotos al spot de una parada ya guardada.
+async function subirFotos(ruta: string, parada: string, archivos: File[], autoria: Autoria) {
+  const f = new FormData();
+  Object.entries({ accion: "subir", ruta, parada, ...autoria }).forEach(([k, v]) => f.append(k, v));
+  for (const a of archivos.slice(0, 12)) f.append("huella[]", await huella(a));
+  for (const a of archivos.slice(0, 12)) f.append("fotos[]", await reducir(a, 2400).catch(() => a), "foto.jpg");
+  return fetch("/api/rutas.php", { method: "POST", credentials: "same-origin", body: f }).then((r) => r.json()).catch(() => null);
 }
 
 // Fotos del spot de una parada: se suben varias (arrastrar o elegir) y se toca una miniatura para hacerla la ★ principal,

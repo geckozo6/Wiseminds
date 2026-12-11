@@ -6,7 +6,8 @@
 //                         El equipo ve también borradores y ocultas.
 //   GET  ?r=slug        → esa ruta, sus fotos y si quien ve es del equipo (puede editar fotos). ?v=1 cuenta la vista.
 //   POST (equipo)       → accion=subir (ruta, parada, foto | fotos[], autor|credito) | autor (ruta, parada, [foto_id], autor|credito)
-//                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin).
+//                         | principal (ruta, parada, foto_id) | ocultar (ruta, parada, foto_id) | quitar (foto propia de la ruta; solo admin)
+//                         | elegir (portada = copia de una foto publicada de un spot de la ruta: foto_id).
 declare(strict_types=1);
 require __DIR__ . '/inc/base.php';
 $pdo = exigir_db();
@@ -84,6 +85,14 @@ if (!empty($parada['spot'])) {
         $ok++;
       }
       if (!$ok) responder(400, ['ok' => false, 'error' => $repetidas ? 'repetida' : ($chica ? 'chica' : 'tipo')]);
+      // Si el spot aún no tiene principal, la primera que se subió lo es (en un lugar nuevo, la ★ que se eligió antes de guardar).
+      $hay = $pdo->prepare("SELECT COUNT(*) FROM spot_fotos WHERE spot_id = ? AND principal = 1 AND estado = 'publicada'");
+      $hay->execute([$sid]);
+      if (!(int)$hay->fetchColumn()) {
+        $pri = $pdo->prepare("SELECT id FROM spot_fotos WHERE spot_id = ? AND estado = 'publicada' ORDER BY orden, id LIMIT 1");
+        $pri->execute([$sid]);
+        if ($x = (int)$pri->fetchColumn()) hacer_principal($pdo, $sid, $x);
+      }
       $extra = ['subidas' => $ok, 'repetidas' => $repetidas];
       registrar_accion($pdo, $yo, 'Spot: subió fotos', "$ok foto(s) a $donde");
       break;
@@ -125,6 +134,25 @@ switch ((string)($d['accion'] ?? '')) {
       ->execute([$r, $p, $g[0], $g[1], $g[2], $credito, $autor]);
     if ($viejo) $borrar($viejo);
     registrar_accion($pdo, $yo, $viejo ? 'Ruta: cambió foto' : 'Ruta: subió foto', $donde);
+    break;
+  case 'elegir':
+    // Portada tomada de una foto publicada de algún spot de la ruta: se copia (la de la ruta no depende de que el spot la conserve).
+    if ($p !== '') responder(400, ['ok' => false, 'error' => 'datos']);
+    $spots = array_values(array_unique(array_filter(array_map(fn($x) => (string)($x['spot'] ?? ''), json_decode((string)(ruta_curada($pdo, $r, true)['paradas'] ?? ''), true) ?: []))));
+    if (!$spots) responder(400, ['ok' => false, 'error' => 'datos']);
+    $q = $pdo->prepare("SELECT f.* FROM spot_fotos f JOIN spots s ON s.id = f.spot_id WHERE f.id = ? AND f.estado = 'publicada' AND s.slug IN (" . implode(',', array_fill(0, count($spots), '?')) . ')');
+    $q->execute([(int)($d['foto_id'] ?? 0), ...$spots]);
+    $sf = $q->fetch();
+    if (!$sf || !preg_match('/^[a-f0-9]{24}$/', (string)$sf['archivo'])) responder(400, ['ok' => false, 'error' => 'datos']);
+    $dir = dir_datos();
+    if (!is_dir("$dir/rutas")) @mkdir("$dir/rutas", 0700, true);
+    $nuevo = bin2hex(random_bytes(12));
+    if (!@copy("$dir/spots/{$sf['archivo']}", "$dir/rutas/$nuevo")) responder(500, ['ok' => false, 'error' => 'guardar']);
+    $pdo->prepare('INSERT INTO ruta_fotos (ruta, parada, archivo, ancho, alto, credito, cliente_id) VALUES (?,?,?,?,?,?,?)
+      ON DUPLICATE KEY UPDATE archivo = VALUES(archivo), ancho = VALUES(ancho), alto = VALUES(alto), credito = VALUES(credito), cliente_id = VALUES(cliente_id), creado = NOW()')
+      ->execute([$r, '', $nuevo, (int)$sf['ancho'], (int)$sf['alto'], (string)($sf['credito'] ?? ''), $sf['cliente_id']]);
+    if ($viejo) $borrar($viejo);
+    registrar_accion($pdo, $yo, 'Ruta: eligió portada', "$donde · foto {$sf['id']} de spot");
     break;
   case 'autor':
   case 'credito':

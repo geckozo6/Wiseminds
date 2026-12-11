@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 const TEXTOS: Record<string, string> = {
   editar: "Cambios guardados", guardar: "Guardado", aprobar: "Aprobado y publicado", rechazar: "Rechazado", ocultar: "Ocultado",
-  principal: "Foto principal actualizada", encuadre: "Miniatura ajustada", autor_foto: "Firma guardada", autor_spot: "Autor actualizado",
+  principal: "Foto principal actualizada", elegir: "Portada cambiada", encuadre: "Miniatura ajustada", autor_foto: "Firma guardada", autor_spot: "Autor actualizado",
   autor: "Firma guardada", credito: "Firma guardada", destacar: "Destacado actualizado", limpiar_reportes: "Reportes quitados",
   resolver_borrado: "Solicitud resuelta", subir: "Fotos subidas", crear: "Creado", estado: "Estado actualizado", orden: "Orden guardado",
   borrar: "Borrado", quitar: "Quitado", agregar: "Agregado", cambiar: "Cambio guardado", mi_perfil: "Perfil ligado",
