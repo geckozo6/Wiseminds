@@ -2675,3 +2675,6 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-pr-acomodo input[type=range] { flex: 1; accent-color: #e8a35c; }
 .fx-pr-acomodo > div { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
 .fx-pr-tarjeta:has(.fx-pr-acomodo) .fx-pr-avatar { margin-top: 10px; }
+/* Portada: la misma proporción en «Así te ven» y en el perfil público (en compu), para que lo que acomodas sea lo que sale. */
+.fx-pr-banda { height: auto; aspect-ratio: 12 / 5; }
+@media (min-width: 901px) { .fx-pp-banner:not(.is-vacio) { min-height: 0; aspect-ratio: 12 / 5; } }
