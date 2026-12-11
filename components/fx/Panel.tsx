@@ -7,7 +7,7 @@ import { revisarTexto, sector } from "@/lib/sitiolisto";
 import { reducir } from "./reducir";
 import MisSpots from "./MisSpots";
 import MiNivel from "./MiNivel";
-import { Novedades } from "./Avisos";
+import { IR_NOVEDADES, Novedades } from "./Avisos";
 import MisRutas from "./MisRutas";
 import MiPerfil from "./MiPerfil";
 import TuSitio from "./TuSitio";
@@ -144,12 +144,21 @@ function Membresia({ yo }: { yo: Yo }) {
 
 function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
   const inicial = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab")) as Tab | null;
-  const [tab, setTab] = useState<Tab>(inicial === "rutas" || inicial === "spots" || inicial === "miperfil" ? inicial : !yo.panel ? "spots" : inicial ?? "resumen");
+  // La campanita lleva a #novedades: abre la pestaña de nivel, donde está la lista completa.
+  const porHash = typeof location !== "undefined" && location.hash === "#novedades" ? "nivel" : null;
+  const [tab, setTabE] = useState<Tab>(porHash ?? (inicial === "rutas" || inicial === "spots" || inicial === "miperfil" || inicial === "nivel" ? inicial : !yo.panel ? "spots" : inicial ?? "resumen"));
+  // La pestaña queda en la URL (?tab=) para volver a ella al recargar o con «atrás».
+  useEffect(() => {
+    const ir = () => setTabE("nivel");
+    addEventListener(IR_NOVEDADES, ir);
+    return () => removeEventListener(IR_NOVEDADES, ir);
+  }, []);
+  const setTab = (t: Tab) => { setTabE(t); const u = new URL(location.href); u.searchParams.set("tab", t); u.hash = ""; history.replaceState(null, "", u); };
   const salir = async () => { await api("salir.php", json({})); setYo(null); };
   const enlace = yo.panel && yo.perfil.slug ? `/f/${yo.perfil.slug}/` : "";
   const tabs: [Tab, string, number?][] = yo.panel
-    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"]]
-    : [["spots", "Mis spots"], ["rutas", "Mis rutas"], ["miperfil", "Perfil y redes"]];
+    ? [["resumen", "Resumen"], ["reservas", "Reservas"], ["perfil", "Mi página"], ["fotos", "Fotos", yo.fotos.length], ["diseno", "Diseño"], ["impresiones", "Impresiones"], ["miperfil", "Perfil y redes"], ["spots", "Spots"], ["rutas", "Rutas"], ["nivel", "Mi nivel"]]
+    : [["spots", "Mis spots"], ["rutas", "Mis rutas"], ["nivel", "Mi nivel"], ["miperfil", "Perfil y redes"]];
   return (
     <div>
       <div className="fx-detail-head">
@@ -163,14 +172,14 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
         </div>
       </div>
       <Membresia yo={yo} />
-      {!yo.servicios?.fotografos && <TuSitio />}
-      <Novedades />
-      <MiNivel />
-      <div className="fx-tabs" role="tablist">
+      {/* Arriba solo lo nuevo (si hay); la lista completa y el nivel viven en su pestaña, para llegar rápido al menú. */}
+      {tab !== "nivel" && <Novedades soloNuevos alVerTodo={() => setTab("nivel")} />}
+      <div className="fx-tabs fx-tabs-panel" role="tablist">
         {tabs.map(([id, txt, n]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{txt}{n !== undefined && <span>{n}</span>}</button>
         ))}
       </div>
+      {tab === "nivel" && <><Novedades /><MiNivel /></>}
       {tab === "rutas" && <MisRutas />}
       {tab === "spots" && <MisSpots abrirForm={typeof location !== "undefined" && location.search.includes("nuevo=1")} />}
       {yo.panel && tab === "resumen" && <Resumen yo={yo} ir={setTab} setYo={setYo} />}
@@ -180,11 +189,12 @@ function Cuenta({ yo, setYo }: { yo: Yo; setYo: (y: Yo | null) => void }) {
       {tab === "fotos" && <Fotos yo={yo} setYo={setYo} />}
       {tab === "diseno" && <Diseno yo={yo} setYo={setYo} />}
       {tab === "impresiones" && <Impresiones yo={yo} setYo={setYo} />}
+      {!yo.servicios?.fotografos && <TuSitio />}
     </div>
   );
 }
 
-type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots" | "rutas";
+type Tab = "resumen" | "reservas" | "perfil" | "miperfil" | "fotos" | "diseno" | "impresiones" | "spots" | "rutas" | "nivel";
 
 // Guarda solo algunos campos del perfil (diseño, venta, margen) sin tocar el resto.
 async function guardarPerfil(yo: Yo, setYo: (y: Yo) => void, cambios: Perfil): Promise<string> {

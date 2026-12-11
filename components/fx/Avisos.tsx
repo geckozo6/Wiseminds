@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export type Aviso = { id: number; texto: string; liga: string; creado: string; nuevo: boolean };
+export const IR_NOVEDADES = "fx-ir-novedades"; // si ya está en el panel, la campanita abre la pestaña de novedades
 const EVENTO = "fx-avisos"; // el panel avisa a la campanita cuando marca todo como visto
 
 const haySesion = () => typeof document !== "undefined" && /(?:^|;\s*)wm_hay=1/.test(document.cookie);
@@ -21,7 +22,7 @@ export function Campanita({ alAbrir }: { alAbrir?: () => void }) {
   }, []);
   if (!n) return null;
   return (
-    <Link href="/fotografos/cuenta/#novedades" className="fx-campana" aria-label={`${n} ${n === 1 ? "aviso nuevo" : "avisos nuevos"}`} onClick={alAbrir}>
+    <Link href="/fotografos/cuenta/#novedades" className="fx-campana" aria-label={`${n} ${n === 1 ? "aviso nuevo" : "avisos nuevos"}`} onClick={() => { alAbrir?.(); dispatchEvent(new Event(IR_NOVEDADES)); }}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" /></svg>
       <span>{n > 9 ? "9+" : n}</span>
     </Link>
@@ -35,7 +36,8 @@ const cuando = (f: string) => {
 };
 
 // En el panel: lo último que pasó con lo que la persona aporta. Al verlo, se marca como visto.
-export function Novedades() {
+// soloNuevos: versión corta para arriba del panel (solo lo que no ha visto, máximo 3); sin avisos nuevos no se pinta.
+export function Novedades({ soloNuevos = false, alVerTodo }: { soloNuevos?: boolean; alVerTodo?: () => void } = {}) {
   const [avisos, setAvisos] = useState<Aviso[] | null>(null);
   useEffect(() => {
     pedir().then((j) => {
@@ -45,18 +47,20 @@ export function Novedades() {
       if (location.hash === "#novedades") setTimeout(() => document.getElementById("novedades")?.scrollIntoView({ block: "start" }), 50);
     });
   }, []);
-  if (!avisos?.length) return null;
+  const lista = soloNuevos ? (avisos ?? []).filter((a) => a.nuevo) : avisos ?? [];
+  if (!lista.length) return null;
   return (
-    <section id="novedades" className="fx-novedades fx-ancla" aria-label="Novedades">
-      <h2 className="fx-h3">Novedades</h2>
+    <section id={soloNuevos ? undefined : "novedades"} className={`fx-novedades fx-ancla${soloNuevos ? " is-corta" : ""}`} aria-label="Novedades">
+      <h2 className="fx-h3">{soloNuevos ? `${lista.length === 1 ? "1 novedad" : `${lista.length} novedades`}` : "Novedades"}</h2>
       <ul>
-        {avisos.slice(0, 8).map((a) => (
+        {lista.slice(0, soloNuevos ? 3 : 8).map((a) => (
           <li key={a.id} className={a.nuevo ? "is-nuevo" : ""}>
             {a.liga ? <Link href={a.liga}>{a.texto}</Link> : <span>{a.texto}</span>}
             <small className="fx-muted">{cuando(a.creado)}</small>
           </li>
         ))}
       </ul>
+      {soloNuevos && alVerTodo && <button type="button" className="fx-link-btn fx-small" onClick={alVerTodo}>{lista.length > 3 ? `Ver las ${lista.length}` : "Ver todas"} y tu nivel</button>}
     </section>
   );
 }

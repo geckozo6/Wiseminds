@@ -28,6 +28,9 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
   const [datos, setDatos] = useState<Datos | null>(null);
   const [form, setForm] = useState(abrirForm);
   const [aviso, setAviso] = useState("");
+  // Con muchos spots: buscar por nombre o lugar y filtrar por estado (aplica a la lista y a tus fotos).
+  const [q, setQ] = useState("");
+  const [filtro, setFiltro] = useState<"todos" | "publicado" | "revision" | "sinfotos">("todos");
   const cargar = async () => {
     const r = await fetch("/api/mis-spots.php", { credentials: "same-origin" }).catch(() => null);
     setDatos(r?.ok ? await r.json() : { spots: [], fotos: [] });
@@ -62,6 +65,22 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
     grupos.get(f.spotId)!.fotos.push(f);
   }
 
+  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const busca = (txt: string) => !q.trim() || norm(txt).includes(norm(q.trim()));
+  const nFotos = (x: Datos["spots"][number]) => ((x.fotos as SpotFoto[]) ?? []).length;
+  const FILTROS = {
+    todos: () => true,
+    publicado: (x: Datos["spots"][number]) => x.estado === "publicado",
+    revision: (x: Datos["spots"][number]) => x.estado === "pendiente" || !!x.borrarPedido,
+    sinfotos: (x: Datos["spots"][number]) => x.estado === "publicado" && nFotos(x) === 0,
+  } as const;
+  const conteo = (k: keyof typeof FILTROS) => datos.spots.filter(FILTROS[k]).length;
+  const visibles = datos.spots.filter((x) => FILTROS[filtro](x) && busca(`${x.nombre} ${x.ciudad} ${x.entidad}`));
+  const idsVisibles = new Set(visibles.map((x) => x.id));
+  const filtrando = q.trim() !== "" || filtro !== "todos";
+  const gruposVisibles = [...grupos.entries()].filter(([id, g]) => !filtrando || idsVisibles.has(id) || (filtro === "todos" && busca(g.nombre)));
+  const muchos = datos.spots.length > 5;
+
   return (
     <div className="fx-mis-spots">
       <div className="fx-fila-entre">
@@ -72,11 +91,22 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
         <button className="fx-btn fx-btn-accent" onClick={() => setForm(true)}>+ Proponer un spot</button>
       </div>
       {aviso && <p className="fx-ok" role="status">{aviso}</p>}
+      {muchos && (
+        <div className="fx-mis-filtros">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o ciudad" aria-label="Buscar en tus spots" />
+          <div className="fx-chips" role="group" aria-label="Filtrar por estado">
+            {([["todos", "Todos"], ["publicado", "Publicados"], ["revision", "En revisión"], ["sinfotos", "Sin fotos"]] as const).map(([k, t]) => (
+              <button key={k} type="button" className={filtro === k ? "is-on" : ""} onClick={() => setFiltro(k)}>{t} <span>{conteo(k)}</span></button>
+            ))}
+          </div>
+        </div>
+      )}
       {datos.spots.length === 0 ? (
         <p className="fx-empty">Todavía no propones ninguno.</p>
       ) : (
         <ul className="fx-spot-lista">
-          {datos.spots.map((s) => {
+          {visibles.length === 0 && <li className="fx-muted">Ninguno coincide. <button type="button" className="fx-link-btn" onClick={() => { setQ(""); setFiltro("todos"); }}>Ver todos</button></li>}
+          {visibles.map((s) => {
             const fotos = (s.fotos as SpotFoto[]) ?? [];
             return (
               <li key={s.id}>
@@ -103,7 +133,7 @@ export default function MisSpots({ abrirForm = false }: { abrirForm?: boolean })
       <p className="fx-muted fx-small">Por spot. Arrastra para cambiar el orden, sube más (hasta {MAX} por spot) o bórralas. Solo puedes mover y borrar las tuyas; las de otras personas no se tocan.</p>
       {rechazadas.length > 0 && <FotosNoPublicadas fotos={rechazadas} alCambiar={setDatos} />}
       {grupos.size === 0 ? <p className="fx-empty">Todavía no subes fotos.</p> : (
-        [...grupos.entries()].map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)
+        gruposVisibles.map(([id, g]) => <GrupoFotos key={id} spotId={id} {...g} alCambiar={setDatos} />)
       )}
     </div>
   );

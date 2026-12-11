@@ -2018,3 +2018,19 @@ a.fx-gl-foto:hover .fx-gl-capa strong { color: #ffd9a8; }
 .fx-corregir-form label { display: grid; gap: 4px; font-size: 0.9rem; }
 .fx-corregir-form input, .fx-corregir-form textarea { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 10px; padding: 9px 11px; color-scheme: dark; }
 .fx-corregir-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.fx-novedades.is-corta { margin: 12px 0 16px; padding: 10px 14px; }
+.fx-novedades.is-corta .fx-h3 { font-size: 1rem; margin: 0; }
+.fx-tabs-panel { margin-top: 18px; }
+.fx-mis-filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 4px 0 14px; position: sticky; top: 70px; z-index: 5; background: var(--sl-bg); padding: 8px 0; }
+.fx-mis-filtros input { font: inherit; color: var(--sl-ink); background: var(--sl-bg); border: 1px solid var(--sl-input); border-radius: 999px; padding: 8px 14px; min-width: min(280px, 100%); color-scheme: dark; }
+.fx-mis-filtros .fx-chips button span { opacity: .65; margin-left: 2px; }
+/* Celular: los dos complementos lado a lado para que el menú del panel quede más arriba */
+@media (max-width: 760px) {
+  .fx-membresia { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+  .fx-memb-base, .fx-memb-extra { grid-column: 1 / -1; }
+  .fx-memb:not(.fx-memb-base) { padding: 10px 12px; }
+  .fx-memb:not(.fx-memb-base) b { font-size: .95rem; }
+  .fx-memb:not(.fx-memb-base) .fx-memb-t { font-size: .62rem; letter-spacing: .08em; }
+  .fx-memb:not(.fx-memb-base) b .fx-muted { display: block; font-size: .8rem; }
+  .fx-detail-actions .fx-btn { padding: 9px 16px; }
+}
