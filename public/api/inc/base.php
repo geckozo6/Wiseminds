@@ -1,7 +1,7 @@
 <?php
 // Utilidades compartidas del backend (prueba de concepto en el hosting compartido).
 // La configuración con la contraseña de la base vive FUERA de la carpeta pública:
-//   /home/<cuenta>/wiseminds-datos/config.php   (no está en el repositorio)
+//   /home/<cuenta>/horadorada-datos/config.php   (antes wiseminds-datos; no está en el repositorio)
 
 declare(strict_types=1);
 date_default_timezone_set('America/Mexico_City');
@@ -10,15 +10,16 @@ function raiz_publica(): string {
   return rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__, 2)), '/');
 }
 
-// Dónde está la carpeta privada wiseminds-datos: junto a la carpeta pública (public_html o horadorada.mx) o, si el
-// dominio quedó dentro de public_html (public_html/horadorada.mx), un nivel más arriba. Los dos sitios comparten la
-// misma: misma base, mismas fotos y misma configuración.
+// Dónde está la carpeta privada (configuración, fotos, respaldos): junto a la carpeta pública del dominio o un nivel más
+// arriba. Se llama horadorada-datos; mientras no exista, se usa la de antes, wiseminds-datos. Basta con renombrar la
+// carpeta en cPanel para que todo pase a la nueva. Los dos dominios comparten la misma.
 function raiz_datos(): string {
   static $r = null;
   if ($r !== null) return $r;
   $uno = dirname(raiz_publica());
-  foreach ([$uno, dirname($uno)] as $d) if (is_file("$d/wiseminds-datos/config.php")) return $r = "$d/wiseminds-datos";
-  return $r = "$uno/wiseminds-datos";
+  foreach (['horadorada-datos', 'wiseminds-datos'] as $n)
+    foreach ([$uno, dirname($uno)] as $d) if (is_file("$d/$n/config.php")) return $r = "$d/$n";
+  return $r = "$uno/horadorada-datos";
 }
 
 // Carpeta privada para la configuración, respaldos y límites.

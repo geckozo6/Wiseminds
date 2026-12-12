@@ -11,7 +11,7 @@ export const fx = {
   // Interruptor único de Google y agentes de IA para todo Hora Dorada. Con false todo está hecho pero apagado:
   // noindex en cada página (las fichas PHP de spots, miembros y estados lo heredan de su plantilla), fuera del
   // sitemap, sin sitemap-spots en robots.txt y fuera de /llms.txt. Con true se enciende todo junto.
-  indexar: false,
+  indexar: true,
   descripcion: "Comunidad de fotógrafos en México: mapa de spots para fotografiar, páginas con reservas y espacios en renta por hora.",
 };
 

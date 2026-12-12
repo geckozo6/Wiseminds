@@ -119,6 +119,7 @@ for (const [rel, texto] of fuentes) {
   }
   // Solo el teléfono oficial.
   for (const m of texto.matchAll(/(?<![\w/])\+?\d[\d .-]{6,}\d(?![\w/])/g)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(m[0].trim())) continue; // Fecha (2027-01-05), no teléfono.
     const dig = m[0].replace(/\D/g, "");
     if (dig.length < 8 || dig.length > 13) continue;
     if (!telefonoOk || !(dig === telefonoOk || telefonoOk.endsWith(dig))) falla(`${rel}: teléfono que no es oficial → "${m[0].trim()}"`);

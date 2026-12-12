@@ -13,7 +13,8 @@ responder(200, [
   'base' => (bool)$pdo,
   'error_base' => $pdo ? null : ($GLOBALS['db_error'] ?? null),
   'tablas' => $tablas,
-  'carpeta_privada' => substr(dir_datos(), -16) === '/wiseminds-datos',
+  'carpeta_privada' => in_array(basename(dir_datos()), ['horadorada-datos', 'wiseminds-datos'], true),
+  'carpeta' => basename(dir_datos()),
   'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
   'correo' => function_exists('mail'),
 ]);
