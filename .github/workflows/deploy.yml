@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
-      FTP_DIR_HD: ${{ secrets.FTP_DIR_HD }}
+      FTP_USERNAME_HD: ${{ secrets.FTP_USERNAME_HD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,21 +25,22 @@ jobs:
       # Si algún dato se contradice o queda pendiente, no se publica.
       - run: npm run verificar
       # Solo main sube a los sitios reales; las demás ramas solo compilan y verifican.
+      # Cada dominio tiene su cuenta FTP de cPanel, encerrada en su carpeta (por eso server-dir es '/').
       # Primero horadorada.mx (a donde se mudó Hora Dorada) y después wiseminds.mx, que ya redirige allá:
       # así nunca hay un momento en que la liga vieja mande a una página que todavía no existe.
       - name: Subir horadorada.mx por FTP
-        if: env.FTP_SERVER != '' && env.FTP_DIR_HD != '' && github.ref == 'refs/heads/main'
+        if: env.FTP_SERVER != '' && env.FTP_USERNAME_HD != '' && github.ref == 'refs/heads/main'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
+          username: ${{ secrets.FTP_USERNAME_HD }}
+          password: ${{ secrets.FTP_PASSWORD_HD }}
           protocol: ftps
           local-dir: ./out-hd/
-          server-dir: ${{ secrets.FTP_DIR_HD }}
-      # Sin FTP_DIR_HD no se toca wiseminds.mx: sus redirecciones mandarían a un dominio que aún no está arriba.
+          server-dir: ${{ secrets.FTP_DIR_HD || '/' }}
+      # Sin la cuenta FTP de horadorada.mx (FTP_USERNAME_HD) no se toca wiseminds.mx: sus redirecciones mandarían a un dominio que aún no está arriba.
       - name: Subir wiseminds.mx por FTP
-        if: env.FTP_SERVER != '' && env.FTP_DIR_HD != '' && github.ref == 'refs/heads/main'
+        if: env.FTP_SERVER != '' && env.FTP_USERNAME_HD != '' && github.ref == 'refs/heads/main'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
