@@ -37,7 +37,7 @@ export default function FichaSpot() {
   };
   useEffect(() => {
     const partes = location.pathname.split("/").filter(Boolean);
-    const slug = new URLSearchParams(location.search).get("s") || (partes[2] !== "ficha" ? partes[2] : "") || "";
+    const slug = new URLSearchParams(location.search).get("s") || (partes[0] === "spots" && partes[1] !== "ficha" ? partes[1] : "") || "";
     if (!slug) return setS(null);
     cargar(slug);
     fetch("/api/yo.php", { credentials: "same-origin" }).then((r) => {

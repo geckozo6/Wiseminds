@@ -100,7 +100,7 @@ export default function PerfilComunidad() {
   const [p, setP] = useState<Perfil | null | undefined>(undefined);
   useEffect(() => {
     const partes = location.pathname.split("/").filter(Boolean);
-    const slug = new URLSearchParams(location.search).get("s") || (partes[2] !== "perfil" ? partes[2] : "") || "";
+    const slug = new URLSearchParams(location.search).get("s") || (partes[0] === "comunidad" && partes[1] !== "perfil" ? partes[1] : "") || "";
     if (!slug) return setP(null);
     fetch(`/api/miembro.php?s=${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((j) => {
       setP(j?.perfil ?? null);
